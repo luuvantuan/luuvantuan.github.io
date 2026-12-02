@@ -6,8 +6,10 @@ interface Props {
   title?: string;
   description?: string;
   type?: "website" | "article";
+  /** Open every link on this page in a new tab, so the page stays open. */
+  newTab?: boolean;
 }
-const { title, description = SITE.description, type = "website" } = Astro.props;
+const { title, description = SITE.description, type = "website", newTab = false } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
@@ -81,5 +83,14 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
         localStorage.setItem("theme", dark ? "dark" : "light");
       });
     </script>
+    {newTab && (
+      <script is:inline>
+        document.querySelectorAll("a[href]").forEach((a) => {
+          if (a.getAttribute("href").startsWith("#")) return;
+          a.target = "_blank";
+          if (!a.rel.includes("noopener")) a.rel = (a.rel + " noopener").trim();
+        });
+      </script>
+    )}
   </body>
 </html>

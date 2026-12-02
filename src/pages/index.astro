@@ -8,7 +8,7 @@ import { getPosts } from "../utils";
 const all = await getPosts();
 const posts = all.slice(0, 5);
 ---
-<Base>
+<Base newTab>
   <section class="intro">
     {/* Tiêu đề ẩn: không hiện trên trang nhưng Google và trình đọc màn hình vẫn đọc được */}
     <h1 class="sr-only">{SITE.title}</h1>
