@@ -5,7 +5,7 @@ export const SITE = {
   author: "Lưu Văn Tuấn",
   lang: "en",
   youtube: "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
-  hoc: "https://hoc.luuvantuan.com", // trang khoá học thành viên "Học cùng Tuấn"
+  hoc: "https://hoc.luuvantuan.com", // members course site "Learn with Tuan"
   shop: "https://shop.luuvantuan.com", // sản phẩm liên kết (affiliate)
 };
 
