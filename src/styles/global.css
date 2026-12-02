@@ -138,3 +138,20 @@ main { overflow-x: clip; }
 
 /* Ẩn khỏi mắt nhưng Google và trình đọc màn hình vẫn đọc được */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Trang chủ: ba lối vào (Blog · Học cùng Tuấn · Sản phẩm liên kết) */
+.hub { display: grid; gap: 1rem; }
+.hub-card {
+  display: grid; gap: 0.35rem; padding: 1.4rem 1.5rem; text-decoration: none;
+  border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--bg) 92%, var(--text) 3%);
+  transition: border-color .15s, transform .15s;
+}
+.hub-card:hover { border-color: var(--accent); color: inherit; transform: translateY(-2px); }
+.hub-featured { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); border-width: 2px; }
+.hub-kicker { font-family: var(--sans); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 600; }
+.hub-title { font-size: 1.3rem; line-height: 1.35; font-weight: 600; }
+.hub-text { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+.hub-areas { display: grid; gap: 0.3rem; font-size: 0.98rem; line-height: 1.55; padding-left: 0.9rem; border-left: 2px solid var(--line); margin: 0.2rem 0; }
+.hub-areas b { font-weight: 600; }
+.hub-link { font-family: var(--sans); font-size: 0.9rem; font-weight: 500; margin-top: 0.4rem; color: var(--accent); }
+.disclosure { margin-top: 0.75rem; font-size: 0.78rem; }
