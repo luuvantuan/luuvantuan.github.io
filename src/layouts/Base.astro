@@ -54,7 +54,7 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
         <a class="brand" href="/">{SITE.title}</a>
         <nav class="nav" aria-label="Main navigation">
           <a href="/blog/" aria-current={current("/blog")}>Blog</a>
-          <a href={SITE.hoc}>Learn with Tuan</a>
+          <a class="nav-cta" href={SITE.hoc}>🎓 Learn with Tuan</a>
           <a href={SITE.shop} target="_blank" rel="noopener sponsored">Shop</a>
           {SHOW.topics && <a href="/tag/" aria-current={current("/tag")}>Topics</a>}
           {SHOW.about && <a href="/gioi-thieu/" aria-current={current("/gioi-thieu")}>About</a>}
