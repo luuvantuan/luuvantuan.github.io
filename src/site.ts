@@ -1,13 +1,9 @@
-// Thông tin chung của blog (hiển thị bằng tiếng Anh). Sửa ở đây là đổi trên toàn trang.
+// Thông tin chung của blog. Chữ hiển thị theo từng ngôn ngữ nằm ở src/i18n.ts. Sửa ở đây là đổi trên toàn trang.
 export const SITE = {
   title: "Lưu Văn Tuấn",
-  tagline: "Sứ giả ánh sáng", // danh xưng, hiện ở tiêu đề trang chủ trên Google
-  homeTitle: "Lưu Văn Tuấn | Sứ giả ánh sáng",
-  homeDescription:
-    "Lưu Văn Tuấn — Sứ giả ánh sáng. Notes on learning languages, business, Eastern medicine and training. Learn with Tuan (Học cùng Tuấn) in Vietnamese, English, 简体中文, 繁體中文 and Español.",
-  description: "Notes from my journey learning languages, building a business, studying Eastern medicine, and training my body.",
+  description: "Ghi chép trên hành trình học ngoại ngữ, kinh doanh, học Đông y và rèn luyện cơ thể của mình.",
   author: "Lưu Văn Tuấn",
-  lang: "en",
+  lang: "vi",
   youtube: "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
   hoc: "https://hoc.luuvantuan.com", // members course site "Learn with Tuan"
   shop: "https://shop.luuvantuan.com", // sản phẩm liên kết (affiliate)

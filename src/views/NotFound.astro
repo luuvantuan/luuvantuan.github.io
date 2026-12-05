@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import PostList from "../components/PostList.astro";
+import { getPosts } from "../utils";
+import { T, localize, splitPath } from "../i18n";
+
+const { lang } = splitPath(Astro.url.pathname);
+const t = T[lang].notFound;
+const posts = (await getPosts()).slice(0, 3);
+
+// Câu đùa hiện ngẫu nhiên, bấm nút để đổi câu khác
+const jokes = t.jokes;
+---
+<Base title={t.title} noindex hreflang={false}>
+  <slot name="head" slot="head" />
+  <section class="nf">
+    <p class="nf-code" aria-hidden="true">
+      <span>4</span>
+      <svg class="nf-plate" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="10" />
+        <circle cx="50" cy="50" r="24" stroke="currentColor" stroke-width="4" opacity=".45" />
+        <circle cx="50" cy="50" r="7" fill="currentColor" />
+      </svg>
+      <span>4</span>
+    </p>
+
+    <h1>{t.title}</h1>
+    <p class="nf-joke" data-jokes={JSON.stringify(jokes)}>{jokes[0]}</p>
+
+    <div class="nf-actions">
+      <a class="nf-btn nf-primary" href={localize("/", lang)}>{t.home}</a>
+      <button class="nf-btn" type="button" id="nf-again">{t.again}</button>
+    </div>
+  </section>
+
+  {posts.length > 0 && (
+    <>
+      <h2 class="section-title">{t.maybe}</h2>
+      <PostList posts={posts} />
+      <p class="meta more"><a href={localize("/blog/", lang)}>{T[lang].home.allPosts}</a></p>
+    </>
+  )}
+</Base>
+
+<script is:inline>
+  (() => {
+    const el = document.querySelector(".nf-joke");
+    const btn = document.getElementById("nf-again");
+    const plate = document.querySelector(".nf-plate");
+    if (!el || !btn) return;
+    const jokes = JSON.parse(el.dataset.jokes);
+    let i = Math.floor(Math.random() * jokes.length);
+    el.textContent = jokes[i];
+    btn.addEventListener("click", () => {
+      i = (i + 1 + Math.floor(Math.random() * (jokes.length - 1))) % jokes.length;
+      el.textContent = jokes[i];
+      plate?.classList.remove("spin");
+      void plate?.getBoundingClientRect();
+      plate?.classList.add("spin");
+    });
+  })();
+</script>
+
+<style>
+  .nf { text-align: center; padding: 1rem 0 0.5rem; }
+  .nf-code {
+    display: flex; align-items: center; justify-content: center; gap: 0.15em;
+    font-family: var(--sans); font-weight: 600; font-size: clamp(5rem, 22vw, 8.5rem);
+    line-height: 1; margin: 0 0 1.25rem; color: var(--text); letter-spacing: -0.04em;
+  }
+  .nf-plate {
+    width: 0.78em; height: 0.78em; color: var(--accent);
+    animation: lift 2.4s ease-in-out infinite;
+  }
+  .nf-plate.spin { animation: spin 0.7s ease-out, lift 2.4s ease-in-out 0.7s infinite; }
+  @keyframes lift {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.12em); }
+  }
+  @keyframes spin {
+    from { transform: rotate(0); }
+    to { transform: rotate(360deg); }
+  }
+  .nf h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 0.5rem; }
+  .nf-joke { color: var(--muted); margin: 0 auto; max-width: 28rem; min-height: 3.5em; }
+  .nf-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem; }
+  .nf-btn {
+    font: 500 0.95rem var(--sans); padding: 0.6rem 1.1rem; border-radius: 999px;
+    border: 1px solid var(--line); background: none; color: var(--text);
+    text-decoration: none; cursor: pointer;
+  }
+  .nf-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nf-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .nf-primary:hover { color: var(--bg); opacity: 0.9; }
+  @media (prefers-reduced-motion: reduce) {
+    .nf-plate, .nf-plate.spin { animation: none; }
+  }
+</style>

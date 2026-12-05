@@ -172,3 +172,13 @@ main { overflow-x: clip; }
 .cta-hoc:hover .cta-hoc-arrow { transform: translateX(4px); }
 @keyframes cta-hoc-shift { 50% { background-position: 100% 100%; } }
 @media (prefers-reduced-motion: reduce) { .cta-hoc { animation: none; } }
+
+/* Chọn ngôn ngữ (đầu trang) */
+.lang-switch { position: relative; }
+.lang-switch summary { list-style: none; cursor: pointer; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .2em .7em; white-space: nowrap; user-select: none; }
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary:hover, .lang-switch[open] summary { color: var(--text); }
+.lang-switch ul { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 20; list-style: none; margin: 0; padding: .35rem; min-width: 9.5rem; background: var(--bg); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+.lang-switch li a { display: block; padding: .4rem .65rem; border-radius: .4rem; color: var(--text); }
+.lang-switch li a:hover { background: var(--line); color: var(--text); }
+.lang-switch li a[aria-current="true"] { color: var(--accent); font-weight: 600; }

@@ -1,22 +1,25 @@
 ---
-import { formatDate, type Post } from "../utils";
+import type { Post } from "../utils";
+import { T, formatDate, localize, splitPath } from "../i18n";
 
 interface Props { posts: Post[] }
 const { posts } = Astro.props;
+const { lang } = splitPath(Astro.url.pathname);
+const t = T[lang];
 ---
 {posts.length === 0 ? (
-  <p class="empty">No posts yet.</p>
+  <p class="empty">{t.blog.noPosts}</p>
 ) : (
   <ul class="post-list">
     {posts.map((post) => (
       <li>
-        <a href={`/blog/${post.id}/`}>
+        <a href={localize(`/blog/${post.id}/`, lang)}>
           <span class="meta">
-            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-            {post.data.tags.length > 0 && <> · {post.data.tags.join(", ")}</>}
+            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time>
+            {post.data.tags.length > 0 && <> · {post.data.tags.map((x) => t.topics[x] ?? x).join(", ")}</>}
           </span>
-          <h2>{post.data.title}</h2>
-          {post.data.description && <p>{post.data.description}</p>}
+          <h2 lang="vi">{post.data.title}</h2>
+          {post.data.description && <p lang="vi">{post.data.description}</p>}
         </a>
       </li>
     ))}

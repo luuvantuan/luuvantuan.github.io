@@ -1,0 +1,45 @@
+---
+import { render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import { SHOW } from "../site";
+import { readingTime, slugify, type Post } from "../utils";
+import { DEFAULT_LANG, T, formatDate, localize, splitPath } from "../i18n";
+
+interface Props { post: Post; newer?: Post; older?: Post }
+const { post, newer, older } = Astro.props;
+const { lang } = splitPath(Astro.url.pathname);
+const t = T[lang];
+const { Content } = await render(post);
+const minutes = readingTime(post.body);
+// Bài viết hiện chỉ có tiếng Việt: bản ngôn ngữ khác dịch phần khung trang, canonical trỏ về bản tiếng Việt.
+const translated = lang === DEFAULT_LANG;
+---
+<Base title={post.data.title} description={post.data.description} type="article" hreflang={false} canonicalVi={!translated}>
+  <article>
+    <header class="post-header">
+      <p class="meta">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time> · {t.post.minRead(minutes)}
+        {post.data.draft && ` · ${t.post.draft}`}
+      </p>
+      <h1 lang="vi">{post.data.title}</h1>
+      {post.data.description && <p class="lead" lang="vi">{post.data.description}</p>}
+      {!translated && <p class="meta only-vi">🌐 {t.post.onlyVi} <a href={`/blog/${post.id}/`} hreflang="vi" target="_self" data-lang="vi">Tiếng Việt</a></p>}
+      {SHOW.topics && post.data.tags.length > 0 && (
+        <ul class="tags">
+          {post.data.tags.map((x) => <li><a href={`/tag/${slugify(x)}/`}>{t.topics[x] ?? x}</a></li>)}
+        </ul>
+      )}
+    </header>
+    <div class="prose" lang="vi">
+      <Content />
+    </div>
+  </article>
+
+  <footer class="post-footer">
+    <a class="meta" href={localize("/blog/", lang)}>{t.post.back}</a>
+    <nav class="post-nav" aria-label={t.post.navLabel}>
+      {older && <a href={localize(`/blog/${older.id}/`, lang)}><span>{t.post.prev}</span>{older.data.title}</a>}
+      {newer && <a class="next" href={localize(`/blog/${newer.id}/`, lang)}><span>{t.post.next}</span>{newer.data.title}</a>}
+    </nav>
+  </footer>
+</Base>

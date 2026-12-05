@@ -1,0 +1,7 @@
+---
+import NotFound from "../../views/NotFound.astro";
+import { OTHER_LANGS } from "../../i18n";
+
+export const getStaticPaths = () => OTHER_LANGS.map((lang) => ({ params: { lang } }));
+---
+<NotFound />

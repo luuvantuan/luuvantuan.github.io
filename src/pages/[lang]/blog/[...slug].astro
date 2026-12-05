@@ -1,0 +1,16 @@
+---
+import PostView from "../../../views/PostView.astro";
+import { getPosts } from "../../../utils";
+import { OTHER_LANGS } from "../../../i18n";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return OTHER_LANGS.flatMap((lang) =>
+    posts.map((post, i) => ({
+      params: { lang, slug: post.id },
+      props: { post, newer: posts[i - 1], older: posts[i + 1] },
+    }))
+  );
+}
+---
+<PostView {...Astro.props} />
