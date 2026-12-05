@@ -1025,7 +1025,11 @@
             <div class="topic-list">
               ${
                 topics.length
-                  ? topics.map((t) => `<label class="checkbox"><input type="checkbox" name="topic" value="${esc(t)}" ${post.data.tags.includes(t) ? "checked" : ""} /> ${esc(topicName(t))}</label>`).join("")
+                  ? topics.map((t) => `
+                    <div class="topic-row">
+                      <label class="checkbox"><input type="checkbox" name="topic" value="${esc(t)}" ${post.data.tags.includes(t) ? "checked" : ""} /> ${esc(topicName(t))}</label>
+                      ${state.topicData.some((x) => x.key === t) ? `<button class="link-btn danger" type="button" data-del-topic="${esc(t)}" title="Xóa chủ đề khỏi toàn bộ bài viết">Xóa</button>` : ""}
+                    </div>`).join("")
                   : '<span class="hint">Chưa có chủ đề nào.</span>'
               }
             </div>
@@ -1219,6 +1223,20 @@
     if (!editor.isTr) {
       $("#f-date").addEventListener("input", sync);
       $$('input[name="topic"]').forEach((i) => i.addEventListener("change", sync));
+      $$("[data-del-topic]").forEach((b) => b.addEventListener("click", async () => {
+        const key = b.dataset.delTopic;
+        const i = state.topicData.findIndex((t) => t.key === key);
+        if (i < 0) return;
+        await deleteTopic(i, {
+          render: false,
+          onDeleted: () => {
+            editor.post.data.tags = editor.post.data.tags.filter((t) => t !== key);
+            b.closest(".topic-row")?.remove();
+            if (!$(".topic-list").children.length) $(".topic-list").innerHTML = '<span class="hint">Chưa có chủ đề nào.</span>';
+            editor.sync();
+          },
+        });
+      }));
       slugInput.addEventListener("input", () => {
         editor.slugTouched = true;
         editor.slug = slugify(slugInput.value) || "";
@@ -1238,8 +1256,22 @@
           await saveTopics(`Thêm chủ đề: ${name}`);
           const box = $(".topic-list");
           box.querySelector(".hint")?.remove();
-          box.insertAdjacentHTML("beforeend", `<label class="checkbox"><input type="checkbox" name="topic" value="${esc(name)}" checked /> ${esc(name)}</label>`);
+          box.insertAdjacentHTML("beforeend", `<div class="topic-row"><label class="checkbox"><input type="checkbox" name="topic" value="${esc(name)}" checked /> ${esc(name)}</label><button class="link-btn danger" type="button" data-del-topic="${esc(name)}" title="Xóa chủ đề khỏi toàn bộ bài viết">Xóa</button></div>`);
           box.lastElementChild.querySelector("input").addEventListener("change", editor.sync);
+          box.lastElementChild.querySelector("[data-del-topic]").addEventListener("click", async (e) => {
+            const key = e.currentTarget.dataset.delTopic;
+            const i = state.topicData.findIndex((t) => t.key === key);
+            if (i < 0) return;
+            await deleteTopic(i, {
+              render: false,
+              onDeleted: () => {
+                editor.post.data.tags = editor.post.data.tags.filter((t) => t !== key);
+                e.currentTarget.closest(".topic-row")?.remove();
+                if (!$(".topic-list").children.length) $(".topic-list").innerHTML = '<span class="hint">Chưa có chủ đề nào.</span>';
+                editor.sync();
+              },
+            });
+          });
           $("#new-topic").value = "";
           editor.sync();
           toast("Đã thêm chủ đề. Nhớ bấm lưu bài.");
@@ -1990,7 +2022,8 @@
     });
   }
 
-  async function deleteTopic(i) {
+  async function deleteTopic(i, options = {}) {
+    const { render = true, onDeleted = null } = options;
     const t = state.topicData[i];
     const used = postsWithTopic(t.key);
     const msg = used.length
@@ -2009,11 +2042,12 @@
       watchDeploy(res.commit.sha);
       if (state.topic === t.key) state.topic = "";
       toast("Đã xóa chủ đề.");
-      renderTopics();
+      if (onDeleted) onDeleted();
+      if (render) renderTopics();
     } catch (err) {
       toast(err.message, true);
       await loadTopics();
-      renderTopics();
+      if (render) renderTopics();
     }
   }
 
