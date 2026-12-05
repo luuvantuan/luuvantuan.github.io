@@ -1,6 +1,10 @@
 // Thông tin chung của blog (hiển thị bằng tiếng Anh). Sửa ở đây là đổi trên toàn trang.
 export const SITE = {
   title: "Lưu Văn Tuấn",
+  tagline: "Sứ giả ánh sáng", // danh xưng, hiện ở tiêu đề trang chủ trên Google
+  homeTitle: "Lưu Văn Tuấn | Sứ giả ánh sáng",
+  homeDescription:
+    "Lưu Văn Tuấn — Sứ giả ánh sáng. Notes on learning languages, business, Eastern medicine and training. Learn with Tuan (Học cùng Tuấn) in Vietnamese, English, 简体中文, 繁體中文 and Español.",
   description: "Notes from my journey learning languages, building a business, studying Eastern medicine, and training my body.",
   author: "Lưu Văn Tuấn",
   lang: "en",

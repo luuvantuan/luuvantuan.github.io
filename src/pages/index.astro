@@ -7,18 +7,43 @@ import { getPosts } from "../utils";
 
 const all = await getPosts();
 const posts = all.slice(0, 5);
+
+// Dữ liệu có cấu trúc cho Google: người (Lưu Văn Tuấn · Sứ giả ánh sáng) và trang web.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://luuvantuan.com/#person",
+      name: SITE.author,
+      alternateName: [SITE.tagline, "Luu Van Tuan", "Su gia anh sang"],
+      description: SITE.homeDescription,
+      url: "https://luuvantuan.com/",
+      sameAs: [SITE.youtube.split("?")[0], "https://www.facebook.com/luuvantuandotcom", SITE.hoc],
+      knowsLanguage: ["vi", "en", "zh-Hans", "zh-Hant", "es"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://luuvantuan.com/#website",
+      url: "https://luuvantuan.com/",
+      name: SITE.homeTitle,
+      alternateName: [SITE.title, SITE.tagline],
+      author: { "@id": "https://luuvantuan.com/#person" },
+      publisher: { "@id": "https://luuvantuan.com/#person" },
+    },
+  ],
+};
 ---
-<Base newTab>
+<Base newTab rawTitle={SITE.homeTitle} description={SITE.homeDescription} jsonLd={jsonLd}>
   <section class="intro">
-    {/* Tiêu đề ẩn: không hiện trên trang nhưng Google và trình đọc màn hình vẫn đọc được */}
-    <h1 class="sr-only">{SITE.title}</h1>
+    <h1>{SITE.title} <span class="tagline" lang="vi">· {SITE.tagline}</span></h1>
     <p>
       {SITE.description} I also make videos on{" "}
       <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>.
     </p>
     <a class="cta-hoc" href={SITE.hoc}>
       <span class="cta-hoc-icon" aria-hidden="true">🎓</span>
-      <span class="cta-hoc-text"><b>Learn with Tuan</b><small>Free lessons, flashcards &amp; practice tests · hoc.luuvantuan.com</small></span>
+      <span class="cta-hoc-text"><b>Learn with Tuan</b><small>Học cùng Tuấn · learn in Tiếng Việt, English, 简体中文, 繁體中文, Español · hoc.luuvantuan.com</small></span>
       <span class="cta-hoc-arrow" aria-hidden="true">→</span>
     </a>
   </section>

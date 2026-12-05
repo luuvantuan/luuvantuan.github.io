@@ -8,9 +8,13 @@ interface Props {
   type?: "website" | "article";
   /** Open every link on this page in a new tab, so the page stays open. */
   newTab?: boolean;
+  /** Full <title> as is (no " · Lưu Văn Tuấn" suffix). */
+  rawTitle?: string;
+  /** Structured data (JSON-LD) for Google. */
+  jsonLd?: object;
 }
-const { title, description = SITE.description, type = "website", newTab = false } = Astro.props;
-const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const { title, description = SITE.description, type = "website", newTab = false, rawTitle, jsonLd } = Astro.props;
+const fullTitle = rawTitle ?? (title ? `${title} · ${SITE.title}` : SITE.title);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
@@ -30,7 +34,12 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta name="author" content={SITE.author} />
     <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
