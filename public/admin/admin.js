@@ -675,7 +675,13 @@
     gh(`/repos/${OWNER}/${REPO}/commits?sha=${BRANCH}&per_page=8`)
       .then((list) => {
         const box = $("#activity");
-        if (box) box.innerHTML = list.map((c) => `<li><span class="act-msg">${esc(c.commit.message.split("\n")[0])}</span><span>${ago(c.commit.author.date)}</span></li>`).join("");
+        if (box) box.innerHTML = list.map((c) => {
+          const subject = c.commit.message.split("\n")[0];
+          const labels = {
+            "Fix admin topic deletion and activity layout": "Sửa giao diện hoạt động và thêm nút xóa chủ đề",
+          };
+          return `<li><span class="act-msg" title="${esc(labels[subject] || subject)}">${esc(labels[subject] || subject)}</span><span>${ago(c.commit.author.date)}</span></li>`;
+        }).join("");
       })
       .catch(() => { const box = $("#activity"); if (box) box.innerHTML = '<li class="hint">Không tải được.</li>'; });
   }
@@ -1008,10 +1014,6 @@
             ${editor.original ? `<div class="status-line"><span>Lịch sử sửa</span><button class="link-btn" id="btn-revisions" type="button">Xem các bản cũ</button></div>` : ""}
             ${editor.original ? `<div class="field"><button class="link-btn danger" id="btn-delete" type="button">Xóa bài này</button></div>` : ""}
           </div>
-          <div class="card side-card">
-            <h3>Ảnh thu nhỏ</h3>
-            <div id="featured"></div>
-          </div>
           ${editor.original ? `
           <div class="card side-card">
             <h3>Bản dịch</h3>
@@ -1047,6 +1049,10 @@
                 ? "Không đổi được đường dẫn sau khi đã tạo bài (để link cũ không bị hỏng)."
                 : "Tự tạo từ tiêu đề. Chỉ dùng chữ thường không dấu, số và dấu gạch ngang."
             }</div>
+          </div>
+          <div class="card side-card">
+            <h3>Ảnh thu nhỏ</h3>
+            <div id="featured"></div>
           </div>`;
 
     app.innerHTML = shell(
