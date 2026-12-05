@@ -33,27 +33,30 @@ Xem `src/content/blog/mau-bai-viet.md` để biết cách viết chữ đậm, c
 
 ## Đăng bài trên web (trang quản trị)
 
-Vào **https://luuvantuan.com/admin/** để viết, sửa, xóa bài và tải ảnh ngay trên trình duyệt, kể cả trên điện thoại. Bấm lưu là bài được commit lên GitHub, khoảng 1–2 phút sau web cập nhật.
+Vào **https://luuvantuan.com/admin/** để viết, sửa, xóa bài, quản lý chủ đề, ảnh và bản dịch ngay trên trình duyệt, kể cả trên điện thoại. Bấm lưu là bài được commit lên GitHub, khoảng 1–2 phút sau web cập nhật.
 
-**Đăng nhập (làm 1 lần trên mỗi máy):**
+**Đăng nhập: mật khẩu + Google Authenticator (bảo mật 2 lớp)**
 
-1. Vào https://github.com/settings/personal-access-tokens/new (Fine-grained token).
-2. Đặt tên, ví dụ `blog-admin`. Chọn hạn dùng (Expiration) tùy ý.
-3. Repository access: **Only select repositories** rồi chọn `luuvantuan/luuvantuan.github.io`.
-4. Permissions → Repository permissions → **Contents: Read and write**.
-5. Bấm Generate token, copy token.
-6. Ở trang /admin/, chọn **Sign In with Token** và dán token vào.
+- Dùng tài khoản admin của hoc.luuvantuan.com (Supabase). Chưa có mật khẩu hoặc quên: bấm *Chưa có mật khẩu?* ở màn hình đăng nhập (mở https://hoc.luuvantuan.com/forgot-password).
+- Lần đầu đăng nhập: quét mã QR bằng app Google Authenticator. Từ đó mỗi lần đăng nhập cần mật khẩu và mã 6 số.
+- Đổi mật khẩu, chuyển Google Authenticator sang điện thoại mới, đăng xuất mọi thiết bị: mục **Bảo mật**.
+- Trang quản trị không giữ GitHub token. Mọi lệnh ghi đi qua `https://hoc.luuvantuan.com/api/blog-admin` (repo membership-site); máy chủ chỉ cho qua khi tài khoản là admin **và** đã nhập mã 2 lớp. GitHub token cất trên máy chủ (biến `BLOG_GITHUB_TOKEN` trên Vercel, hoặc dán ở mục Bảo mật).
+- Mất điện thoại: vào Supabase → Authentication → Users → chọn tài khoản → xoá yếu tố MFA, rồi đăng nhập lại để cài mã mới.
 
-**Chèn video:** trong ô Nội dung, bấm nút **+** (hoặc thanh công cụ) và chọn:
+**Các mục (học theo WordPress)**
 
-- **Video (tải lên)**: chọn file mp4 trên máy (dưới 50MB). File được lưu vào `public/videos/`. Video quay bằng iPhone (.mov) cần đổi sang mp4 trước.
-- **YouTube**: dán link video. Dùng cách này cho video dài hoặc file lớn, web sẽ nhẹ hơn.
+| Mục | Dùng để |
+|---|---|
+| Bảng tin | Tổng quan, bản nháp nhanh, bài sắp đăng, bài SEO yếu, hoạt động gần đây |
+| Tất cả bài | Lọc theo trạng thái / chủ đề, xem cột Bản dịch, điểm SEO, ảnh thu nhỏ; Sửa · Nhân bản · Xóa |
+| Viết bài | Ảnh thu nhỏ, chấm SEO kiểu Yoast (từ khoá chính, xem trước trên Google), hẹn giờ đăng, lịch sử sửa, tự lưu trên máy |
+| Bản dịch | Mỗi bài thêm được bản English / 简体 / 繁體 (chuyển tự động từ 简体) / Español, lưu ở `src/content/dich/<ngôn ngữ>/` |
+| Chủ đề | Thêm, đổi tên (5 ngôn ngữ), xoá chủ đề. Lưu ở `src/data/topics.json` |
+| Thư viện Media | Xem, tải lên, sao chép link, xoá ảnh / video (mỗi file tối đa 3MB; video dài đăng YouTube) |
 
-Không chia sẻ token cho ai. Lỡ lộ thì vào trang token trên GitHub, bấm xóa (Delete) rồi tạo cái mới.
+**Hẹn giờ:** chọn ngày đăng trong tương lai rồi bấm *Lên lịch*. GitHub Actions dựng lại web mỗi ngày lúc 00:05 giờ Việt Nam, bài tự hiện khi tới ngày.
 
-**Thử trên máy (không cần token):** chạy `npm run dev`, mở http://localhost:4321/admin/ bằng Chrome hoặc Edge, chọn **Work with Local Repository** rồi chọn thư mục `luuvantuan-blog`. Cách này chỉ sửa file trên máy, muốn đăng thì vẫn phải commit và push.
-
-Cấu hình trang quản trị ở `public/admin/config.yml`. Danh sách chủ đề trong đó phải giống `TOPICS` trong `src/site.ts`.
+**Thử trên máy:** chạy `npm run dev`, mở http://localhost:4321/admin/index.html (bản dev không tự mở `/admin/`). Đăng nhập thật vẫn dùng máy chủ hoc.luuvantuan.com nên mọi thay đổi ghi thẳng lên GitHub.
 
 ## Ảnh và video
 
@@ -68,15 +71,9 @@ Có nhiều ảnh cho một bài thì tạo thư mục con: `public/images/di-da
 
 ## Chủ đề (tag)
 
-Blog có 4 chủ đề cố định, khai báo trong `src/site.ts` (mục `TOPICS`):
-
-- Học ngoại ngữ
-- Kinh doanh
-- Trở thành bác sĩ Đông y
-- Rèn luyện cơ thể
-
-Gắn vào bài bằng dòng `tags:`, ví dụ `tags: ["Kinh doanh", "Học ngoại ngữ"]`. Phải viết **đúng y hệt** tên trên (cả dấu và chữ hoa), sai là build báo lỗi.
-Muốn thêm, đổi tên hoặc sửa mô tả chủ đề: sửa `TOPICS` trong `src/site.ts`.
+Danh sách chủ đề nằm trong `src/data/topics.json`, sửa dễ nhất ở trang quản trị → **Chủ đề**.
+Mỗi chủ đề có `key` (giá trị ghi trong bài, không đổi) và `names` (tên hiện trên web theo 5 ngôn ngữ).
+Gắn vào bài bằng dòng `tags:` với đúng `key`, ví dụ `tags: ["Fitness"]`. Sai tên là build báo lỗi.
 
 ## Sửa thông tin chung
 

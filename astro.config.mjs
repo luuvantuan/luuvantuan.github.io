@@ -1,12 +1,19 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import { existsSync } from "node:fs";
+
+// Trang bài ở ngôn ngữ khác chỉ vào sitemap khi đã có bản dịch (src/content/dich/<ngôn ngữ>/<bài>.md).
+const untranslated = (page) => {
+  const m = page.match(/\/(en|zh-hans|zh-hant|es)\/blog\/([^/]+)\/?$/);
+  return m && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.md`) && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.mdx`);
+};
 
 export default defineConfig({
   site: "https://luuvantuan.com",
   integrations: [
     sitemap({
-      // Trang 404 các ngôn ngữ không đưa vào sitemap.
-      filter: (page) => !/\/404\/?$/.test(page),
+      // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch.
+      filter: (page) => !/\/404\/?$/.test(page) && !untranslated(page),
       // Khai báo các bản ngôn ngữ của cùng một trang (hreflang) cho Google.
       i18n: {
         defaultLocale: "vi",

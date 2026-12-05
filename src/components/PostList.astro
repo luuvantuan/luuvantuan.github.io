@@ -1,25 +1,32 @@
 ---
-import type { Post } from "../utils";
+import { getTranslation, type Post } from "../utils";
 import { T, formatDate, localize, splitPath } from "../i18n";
 
 interface Props { posts: Post[] }
 const { posts } = Astro.props;
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
+// Tiêu đề / mô tả theo bản dịch nếu có
+const items = await Promise.all(posts.map(async (post) => ({ post, tr: await getTranslation(lang, post.id) })));
 ---
 {posts.length === 0 ? (
   <p class="empty">{t.blog.noPosts}</p>
 ) : (
   <ul class="post-list">
-    {posts.map((post) => (
+    {items.map(({ post, tr }) => (
       <li>
-        <a href={localize(`/blog/${post.id}/`, lang)}>
+        <a href={localize(`/blog/${post.id}/`, lang)} class={post.data.image ? "has-thumb" : undefined}>
+          {post.data.image && (
+            <img class="post-thumb" src={post.data.image} alt={post.data.imageAlt ?? ""} width="160" height="120" loading="lazy" decoding="async" />
+          )}
+          <span class="post-text">
           <span class="meta">
             <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time>
             {post.data.tags.length > 0 && <> · {post.data.tags.map((x) => t.topics[x] ?? x).join(", ")}</>}
           </span>
-          <h2 lang="vi">{post.data.title}</h2>
-          {post.data.description && <p lang="vi">{post.data.description}</p>}
+          <h2 lang={tr || lang === "vi" ? undefined : "vi"}>{tr?.data.title ?? post.data.title}</h2>
+          {(tr?.data.description ?? post.data.description) && <p lang={tr || lang === "vi" ? undefined : "vi"}>{tr?.data.description ?? post.data.description}</p>}
+          </span>
         </a>
       </li>
     ))}

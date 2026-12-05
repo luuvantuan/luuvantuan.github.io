@@ -2,27 +2,62 @@
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import { SHOW } from "../site";
-import { readingTime, slugify, type Post } from "../utils";
-import { DEFAULT_LANG, T, formatDate, localize, splitPath } from "../i18n";
+import { readingTime, slugify, getTranslation, translatedLangs, type Post } from "../utils";
+import { DEFAULT_LANG, LANG_INFO, T, formatDate, localize, splitPath, type Lang } from "../i18n";
 
 interface Props { post: Post; newer?: Post; older?: Post }
 const { post, newer, older } = Astro.props;
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
-const { Content } = await render(post);
-const minutes = readingTime(post.body);
-// Bài viết hiện chỉ có tiếng Việt: bản ngôn ngữ khác dịch phần khung trang, canonical trỏ về bản tiếng Việt.
-const translated = lang === DEFAULT_LANG;
+// Có bản dịch thì hiện bản dịch; chưa có thì hiện bài tiếng Việt, canonical trỏ về bản tiếng Việt.
+const tr = await getTranslation(lang, post.id);
+const translated = lang === DEFAULT_LANG || !!tr;
+const shown = tr ?? post;
+const { Content } = await render(shown);
+const minutes = readingTime(shown.body);
+const title = tr?.data.title ?? post.data.title;
+const description = tr?.data.description ?? post.data.description;
+const seoTitle = tr?.data.seoTitle || (tr ? undefined : post.data.seoTitle);
+const versions = [DEFAULT_LANG, ...(await translatedLangs(post.id))] as Lang[];
+const textLang = translated ? undefined : "vi";
+// Dữ liệu có cấu trúc cho Google: bài viết, ảnh thu nhỏ, tác giả, ngày đăng.
+const pageUrl = new URL(localize(`/blog/${post.id}/`, translated ? lang : DEFAULT_LANG), Astro.site).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: title,
+  description,
+  ...(post.data.image ? { image: [new URL(post.data.image, Astro.site).href] } : {}),
+  datePublished: post.data.date.toISOString().slice(0, 10),
+  inLanguage: translated ? LANG_INFO[lang].html : "vi",
+  mainEntityOfPage: pageUrl,
+  url: pageUrl,
+  keywords: post.data.tags.map((x) => T[lang].topics[x] ?? x).join(", ") || undefined,
+  author: { "@type": "Person", "@id": "https://luuvantuan.com/#person", name: "Lưu Văn Tuấn", url: "https://luuvantuan.com/" },
+  publisher: { "@id": "https://luuvantuan.com/#person" },
+};
+const titleOf = async (p: Post) => (await getTranslation(lang, p.id))?.data.title ?? p.data.title;
+const olderTitle = older && (await titleOf(older));
+const newerTitle = newer && (await titleOf(newer));
 ---
-<Base title={post.data.title} description={post.data.description} type="article" hreflang={false} canonicalVi={!translated}>
+<Base
+  title={seoTitle ? undefined : title}
+  rawTitle={seoTitle}
+  description={description}
+  type="article"
+  hreflang={translated ? versions : false}
+  canonicalVi={!translated}
+  image={post.data.image}
+  jsonLd={jsonLd}
+>
   <article>
     <header class="post-header">
       <p class="meta">
         <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time> · {t.post.minRead(minutes)}
         {post.data.draft && ` · ${t.post.draft}`}
       </p>
-      <h1 lang="vi">{post.data.title}</h1>
-      {post.data.description && <p class="lead" lang="vi">{post.data.description}</p>}
+      <h1 lang={textLang}>{title}</h1>
+      {description && <p class="lead" lang={textLang}>{description}</p>}
       {!translated && <p class="meta only-vi">🌐 {t.post.onlyVi} <a href={`/blog/${post.id}/`} hreflang="vi" target="_self" data-lang="vi">Tiếng Việt</a></p>}
       {SHOW.topics && post.data.tags.length > 0 && (
         <ul class="tags">
@@ -30,7 +65,10 @@ const translated = lang === DEFAULT_LANG;
         </ul>
       )}
     </header>
-    <div class="prose" lang="vi">
+    {post.data.image && (
+      <img class="featured" src={post.data.image} alt={post.data.imageAlt ?? ""} width="1200" height="630" decoding="async" />
+    )}
+    <div class="prose" lang={textLang}>
       <Content />
     </div>
   </article>
@@ -38,8 +76,8 @@ const translated = lang === DEFAULT_LANG;
   <footer class="post-footer">
     <a class="meta" href={localize("/blog/", lang)}>{t.post.back}</a>
     <nav class="post-nav" aria-label={t.post.navLabel}>
-      {older && <a href={localize(`/blog/${older.id}/`, lang)}><span>{t.post.prev}</span>{older.data.title}</a>}
-      {newer && <a class="next" href={localize(`/blog/${newer.id}/`, lang)}><span>{t.post.next}</span>{newer.data.title}</a>}
+      {older && <a href={localize(`/blog/${older.id}/`, lang)}><span>{t.post.prev}</span>{olderTitle}</a>}
+      {newer && <a class="next" href={localize(`/blog/${newer.id}/`, lang)}><span>{t.post.next}</span>{newerTitle}</a>}
     </nav>
   </footer>
 </Base>

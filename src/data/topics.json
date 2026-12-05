@@ -1,0 +1,68 @@
+[
+  {
+    "key": "Language Learning",
+    "description": "How I learn languages, the resources I use, and what I take away.",
+    "names": {
+      "vi": "Học ngoại ngữ",
+      "en": "Language Learning",
+      "zh-hans": "语言学习",
+      "zh-hant": "語言學習",
+      "es": "Aprender idiomas"
+    }
+  },
+  {
+    "key": "Business",
+    "description": "Lessons from running a business, selling, and building something of my own.",
+    "names": {
+      "vi": "Kinh doanh",
+      "en": "Business",
+      "zh-hans": "生意",
+      "zh-hant": "生意",
+      "es": "Negocios"
+    }
+  },
+  {
+    "key": "Becoming an Eastern Medicine Doctor",
+    "description": "My journey studying and practicing traditional Eastern medicine.",
+    "names": {
+      "vi": "Hành trình học Đông y",
+      "en": "Becoming an Eastern Medicine Doctor",
+      "zh-hans": "学中医之路",
+      "zh-hant": "學中醫之路",
+      "es": "Mi camino en la medicina oriental"
+    }
+  },
+  {
+    "key": "Fitness",
+    "description": "Training, eating well, and staying healthy every day.",
+    "names": {
+      "vi": "Tập luyện",
+      "en": "Fitness",
+      "zh-hans": "健身",
+      "zh-hant": "健身",
+      "es": "Entrenamiento"
+    }
+  },
+  {
+    "key": "Principles",
+    "description": "The principles I believe in and try to live by.",
+    "names": {
+      "vi": "Nguyên tắc sống",
+      "en": "Principles",
+      "zh-hans": "人生原则",
+      "zh-hant": "人生原則",
+      "es": "Principios"
+    }
+  },
+  {
+    "key": "Book Summaries",
+    "description": "Summaries of the books I read, with takeaways I can apply.",
+    "names": {
+      "vi": "Tóm tắt sách",
+      "en": "Book Summaries",
+      "zh-hans": "读书摘要",
+      "zh-hant": "讀書摘要",
+      "es": "Resúmenes de libros"
+    }
+  }
+]

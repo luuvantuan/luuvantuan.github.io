@@ -14,12 +14,16 @@ interface Props {
   /** Structured data (JSON-LD) for Google. */
   jsonLd?: object;
   /** Trang này có đủ bản ở mọi ngôn ngữ (khai báo hreflang). Bài viết chỉ có tiếng Việt thì để false. */
-  hreflang?: boolean;
+  hreflang?: boolean | Lang[];
+  /** Ảnh khi chia sẻ (đường dẫn /images/... hoặc link đầy đủ). */
+  image?: string;
   /** Đặt canonical về bản tiếng Việt (bài viết chưa dịch). */
   canonicalVi?: boolean;
   noindex?: boolean;
 }
-const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false } = Astro.props;
+const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, image } = Astro.props;
+const altLangs: Lang[] = hreflang === true ? [...LANGS] : hreflang === false ? [] : hreflang;
+const imageUrl = image ? new URL(image, Astro.site).href : undefined;
 // Ngôn ngữ và đường dẫn gốc (tiếng Việt) suy ra từ URL: /en/blog/ -> en + /blog/
 const { lang, path: viPath } = splitPath(Astro.url.pathname);
 const t = T[lang];
@@ -41,8 +45,8 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    {hreflang && LANGS.map((l) => <link rel="alternate" hreflang={LANG_INFO[l].html} href={abs(l)} />)}
-    {hreflang && <link rel="alternate" hreflang="x-default" href={abs(DEFAULT_LANG)} />}
+    {altLangs.length > 1 && altLangs.map((l) => <link rel="alternate" hreflang={LANG_INFO[l].html} href={abs(l)} />)}
+    {altLangs.length > 1 && <link rel="alternate" hreflang="x-default" href={abs(DEFAULT_LANG)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <meta property="og:type" content={type} />
@@ -50,10 +54,12 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={LANG_INFO[lang].og} />
-    {hreflang && LANGS.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LANG_INFO[l].og} />)}
+    {altLangs.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LANG_INFO[l].og} />)}
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
     <meta property="og:site_name" content={SITE.title} />
     <meta name="author" content={SITE.author} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}

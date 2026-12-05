@@ -182,3 +182,12 @@ main { overflow-x: clip; }
 .lang-switch li a { display: block; padding: .4rem .65rem; border-radius: .4rem; color: var(--text); }
 .lang-switch li a:hover { background: var(--line); color: var(--text); }
 .lang-switch li a[aria-current="true"] { color: var(--accent); font-weight: 600; }
+
+/* Ảnh đại diện đầu bài */
+.featured { display: block; width: 100%; height: auto; aspect-ratio: auto; border-radius: 8px; margin: 0 0 2rem; }
+
+/* Ảnh thu nhỏ trong danh sách bài */
+.post-list a.has-thumb { display: flex; gap: 1rem; align-items: flex-start; }
+.post-list .post-text { display: block; flex: 1; min-width: 0; }
+.post-thumb { flex: none; width: 8rem; height: 6rem; object-fit: cover; border-radius: 6px; background: var(--line); order: 2; }
+@media (max-width: 520px) { .post-thumb { width: 5.5rem; height: 4.5rem; } }

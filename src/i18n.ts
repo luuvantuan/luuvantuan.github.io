@@ -1,6 +1,8 @@
 // Chuyển ngữ toàn trang: tiếng Việt là mặc định (đường dẫn gốc "/"),
 // các ngôn ngữ khác nằm dưới /en/, /zh-hans/, /zh-hant/, /es/.
-// Thêm / sửa chữ hiển thị: sửa trong T bên dưới, đủ cả 5 ngôn ngữ.
+// Thêm / sửa chữ hiển thị: sửa trong DICT bên dưới, đủ cả 5 ngôn ngữ.
+// Tên chủ đề theo ngôn ngữ lấy từ src/data/topics.json.
+import { TOPIC_DATA } from "./site";
 
 export const LANGS = ["vi", "en", "zh-hans", "zh-hant", "es"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -79,7 +81,7 @@ type Dict = {
   notFound: { title: string; home: string; again: string; maybe: string; jokes: string[] };
 };
 
-export const T: Record<Lang, Dict> = {
+const DICT: Record<Lang, Omit<Dict, "topics">> = {
   vi: {
     tagline: "Sứ giả ánh sáng",
     homeTitle: "Lưu Văn Tuấn | Sứ giả ánh sáng",
@@ -131,14 +133,6 @@ export const T: Record<Lang, Dict> = {
       next: "Bài sau",
       navLabel: "Bài trước và bài sau",
       onlyVi: "",
-    },
-    topics: {
-      "Language Learning": "Học ngoại ngữ",
-      Business: "Kinh doanh",
-      "Becoming an Eastern Medicine Doctor": "Hành trình học Đông y",
-      Fitness: "Tập luyện",
-      Principles: "Nguyên tắc sống",
-      "Book Summaries": "Tóm tắt sách",
     },
     notFound: {
       title: "Không tìm thấy trang",
@@ -208,14 +202,6 @@ export const T: Record<Lang, Dict> = {
       navLabel: "Previous and next posts",
       onlyVi: "This post is only available in Vietnamese for now.",
     },
-    topics: {
-      "Language Learning": "Language Learning",
-      Business: "Business",
-      "Becoming an Eastern Medicine Doctor": "Becoming an Eastern Medicine Doctor",
-      Fitness: "Fitness",
-      Principles: "Principles",
-      "Book Summaries": "Book Summaries",
-    },
     notFound: {
       title: "Page not found",
       home: "Back to home",
@@ -283,14 +269,6 @@ export const T: Record<Lang, Dict> = {
       next: "下一篇",
       navLabel: "上一篇和下一篇",
       onlyVi: "本文目前只有越南语版本。",
-    },
-    topics: {
-      "Language Learning": "语言学习",
-      Business: "生意",
-      "Becoming an Eastern Medicine Doctor": "学中医之路",
-      Fitness: "健身",
-      Principles: "人生原则",
-      "Book Summaries": "读书摘要",
     },
     notFound: {
       title: "页面未找到",
@@ -360,14 +338,6 @@ export const T: Record<Lang, Dict> = {
       navLabel: "上一篇和下一篇",
       onlyVi: "本文目前只有越南語版本。",
     },
-    topics: {
-      "Language Learning": "語言學習",
-      Business: "生意",
-      "Becoming an Eastern Medicine Doctor": "學中醫之路",
-      Fitness: "健身",
-      Principles: "人生原則",
-      "Book Summaries": "讀書摘要",
-    },
     notFound: {
       title: "頁面未找到",
       home: "返回首頁",
@@ -436,14 +406,6 @@ export const T: Record<Lang, Dict> = {
       navLabel: "Entradas anterior y siguiente",
       onlyVi: "Por ahora esta entrada solo está disponible en vietnamita.",
     },
-    topics: {
-      "Language Learning": "Aprender idiomas",
-      Business: "Negocios",
-      "Becoming an Eastern Medicine Doctor": "Mi camino en la medicina oriental",
-      Fitness: "Entrenamiento",
-      Principles: "Principios",
-      "Book Summaries": "Resúmenes de libros",
-    },
     notFound: {
       title: "Página no encontrada",
       home: "Volver al inicio",
@@ -460,3 +422,11 @@ export const T: Record<Lang, Dict> = {
     },
   },
 };
+
+// Gộp tên chủ đề (từ src/data/topics.json) vào từ điển từng ngôn ngữ.
+export const T = Object.fromEntries(
+  LANGS.map((l) => [
+    l,
+    { ...DICT[l], topics: Object.fromEntries(TOPIC_DATA.map((t) => [t.key, t.names[l] || t.names.vi || t.key])) },
+  ]),
+) as Record<Lang, Dict>;

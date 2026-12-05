@@ -17,8 +17,9 @@
   <body>
     <!--
       Trang quản trị blog tự viết (không dùng CMS bên ngoài).
-      Bài viết được lưu thẳng vào GitHub qua GitHub API; mỗi lần lưu, GitHub Actions dựng lại web.
-      Mã nguồn: admin.js (chức năng), admin.css (giao diện), vendor/ (thư viện marked, js-yaml).
+      Đăng nhập: mật khẩu + Google Authenticator (Supabase). Bài lưu vào GitHub qua máy chủ hoc.luuvantuan.com/api/blog-admin;
+      mỗi lần lưu, GitHub Actions dựng lại web.
+      Mã nguồn: admin.js (chức năng), admin.css (giao diện), vendor/ (thư viện marked, js-yaml, supabase-js).
     -->
     <div id="app"><p class="boot">Đang tải…</p></div>
 
@@ -27,6 +28,7 @@
 
     <script src="/admin/vendor/marked.min.js"></script>
     <script src="/admin/vendor/js-yaml.min.js"></script>
+    <script src="/admin/vendor/supabase.min.js"></script>
     <script src="/admin/admin.js"></script>
   </body>
 </html>

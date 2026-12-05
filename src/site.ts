@@ -14,15 +14,11 @@ export const SITE = {
 // và bỏ dấu "_" ở đầu tên file src/pages/_gioi-thieu.astro, src/pages/tag/_index.astro, src/pages/tag/_[tag].astro.
 export const SHOW = { about: false, topics: false };
 
-// Các chủ đề (tag) của blog. Bài viết chỉ được gắn các tên trong danh sách này.
-// Muốn thêm chủ đề: thêm một dòng mới. Muốn đổi tên: sửa "name" và sửa luôn trong các bài đã dùng.
-export const TOPICS = [
-  { name: "Language Learning", description: "How I learn languages, the resources I use, and what I take away." },
-  { name: "Business", description: "Lessons from running a business, selling, and building something of my own." },
-  { name: "Becoming an Eastern Medicine Doctor", description: "My journey studying and practicing traditional Eastern medicine." },
-  { name: "Fitness", description: "Training, eating well, and staying healthy every day." },
-  { name: "Principles", description: "The principles I believe in and try to live by." },
-  { name: "Book Summaries", description: "Summaries of the books I read, with takeaways I can apply." },
-] as const;
+// Các chủ đề (tag) của blog nằm trong src/data/topics.json (sửa được ở trang quản trị → Chủ đề).
+// "key" là giá trị ghi trong bài (tags), không đổi sau khi tạo; "names" là tên hiện trên web theo từng ngôn ngữ.
+import topicsData from "./data/topics.json";
+export type Topic = { key: string; description?: string; names: Record<string, string> };
+export const TOPIC_DATA = topicsData as Topic[];
+export const TOPICS = TOPIC_DATA.map((t) => ({ name: t.key, description: t.description ?? "" }));
 
-export type TopicName = (typeof TOPICS)[number]["name"];
+export type TopicName = string;
