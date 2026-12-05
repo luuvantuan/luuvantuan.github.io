@@ -469,7 +469,7 @@
             <li>Mở ứng dụng, bấm <b>+</b> → <b>Quét mã QR</b> và quét mã dưới đây.</li>
             <li>Nhập mã 6 số ứng dụng hiện ra.</li>
           </ol>
-          <div class="qr"><img src="${data.totp.qr_code}" alt="Mã QR cho Google Authenticator" /></div>
+          <div class="qr"><img id="qr-img" alt="Mã QR cho Google Authenticator" /></div>
           <details><summary>Không quét được? Nhập mã thủ công</summary>
             <p style="margin-top:8px">Chọn <i>Nhập khoá thiết lập</i>, tên: <b>luuvantuan.com</b>, khoá:</p>
             <code class="secret">${esc(data.totp.secret.replace(/(.{4})/g, "$1 ").trim())}</code>
@@ -479,6 +479,10 @@
           <div class="field"><button class="btn primary" style="width:100%" type="submit">Bật bảo mật 2 lớp</button></div>
           ${replaceId ? '<div class="field"><button class="link-btn" type="button" id="enroll-cancel">Huỷ</button></div>' : ""}
         </form>`);
+      // Mã QR của Supabase là SVG dạng chữ (có dấu ngoặc kép) — gán qua thuộc tính, không ghép vào HTML.
+      const qr = String(data.totp.qr_code || "");
+      const svgText = qr.startsWith("data:") ? (/;base64,/.test(qr.slice(0, 40)) ? null : qr.slice(qr.indexOf(",") + 1)) : qr;
+      $("#qr-img").src = svgText === null ? qr : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText.startsWith("%3C") ? decodeURIComponent(svgText) : svgText);
       const input = $("#code");
       input.addEventListener("input", () => (input.value = cleanCode(input.value)));
       $("#enroll-cancel")?.addEventListener("click", async () => { await sb.auth.mfa.unenroll({ factorId: enrollId }); route(); });
