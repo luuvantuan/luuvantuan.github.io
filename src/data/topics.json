@@ -1,16 +1,5 @@
 [
   {
-    "key": "Language Learning",
-    "description": "How I learn languages, the resources I use, and what I take away.",
-    "names": {
-      "vi": "Học ngoại ngữ",
-      "en": "Language Learning",
-      "zh-hans": "语言学习",
-      "zh-hant": "語言學習",
-      "es": "Aprender idiomas"
-    }
-  },
-  {
     "key": "Principles",
     "description": "The principles I believe in and try to live by.",
     "names": {
