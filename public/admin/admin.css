@@ -437,3 +437,19 @@ dialog.wide { width: min(860px, 94vw); }
 .list-thumb { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; background: #f1ede6; }
 .list-thumb.empty { display: block; border: 1px dashed var(--line-strong); background: transparent; }
 @media (max-width: 860px) { .topics-grid { grid-template-columns: 1fr; } }
+/* Chọn nhiều bài + bảng không bị tràn */
+.bulk-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.bulk-bar select { width: auto; }
+.bulk-bar.active #bulk-apply { border-color: var(--accent); color: var(--accent); }
+.table-wrap { overflow-x: auto; }
+.post-table th { white-space: normal; }
+.post-table .col-check { width: 40px; padding-right: 0; }
+.post-table .col-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.post-table td.title-cell { min-width: 300px; }
+.post-table tr.selected td { background: var(--accent-soft); }
+.langs { flex-wrap: nowrap; }
+.post-table td, .post-table th { padding-left: 10px; padding-right: 10px; }
+.post-table td.title-cell { min-width: 220px; }
+.list-thumb { width: 52px; height: 40px; }
+.langs .lang { min-width: 22px; padding: 0 3px; }
+.post-table .chip { white-space: nowrap; }

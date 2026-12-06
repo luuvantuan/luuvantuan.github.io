@@ -55,6 +55,7 @@
     topic: "",
     search: "",
     mediaFilter: "all",
+    selected: new Set(), // bài đang được tick để làm hàng loạt
     deploy: null,
   };
   const localMedia = new Map(); // "/images/x.jpg" -> blob URL (xem trước ảnh vừa tải lên)
@@ -185,6 +186,28 @@
   const putFile = (p, contentB64, message, sha) =>
     gh(repoPath(p), { method: "PUT", body: { message, content: contentB64, branch: BRANCH, ...(sha ? { sha } : {}) } });
   const deleteFile = (p, sha, message) => gh(repoPath(p), { method: "DELETE", body: { message, sha, branch: BRANCH } });
+
+  // Lưu nhiều thay đổi trong 1 commit (web chỉ dựng lại 1 lần).
+  // changes: [{ path, content }] để ghi, [{ path, delete: true }] để xoá.
+  async function commitChanges(changes, message) {
+    const R = `/repos/${OWNER}/${REPO}`;
+    const ref = await gh(`${R}/git/ref/heads/${BRANCH}`);
+    const head = await gh(`${R}/git/commits/${ref.object.sha}`);
+    const tree = await gh(`${R}/git/trees`, {
+      method: "POST",
+      body: {
+        base_tree: head.tree.sha,
+        tree: changes.map((c) =>
+          c.delete
+            ? { path: c.path, mode: "100644", type: "blob", sha: null }
+            : { path: c.path, mode: "100644", type: "blob", content: c.content },
+        ),
+      },
+    });
+    const commit = await gh(`${R}/git/commits`, { method: "POST", body: { message, tree: tree.sha, parents: [ref.object.sha] } });
+    await gh(`${R}/git/refs/heads/${BRANCH}`, { method: "PATCH", body: { sha: commit.sha } });
+    return commit.sha;
+  }
 
   async function fileExists(p) {
     try { await getFile(p); return true; } catch (e) { if (e.status === 404) return false; throw e; }
@@ -717,15 +740,27 @@
           <input class="input search" id="search" type="search" placeholder="Tìm bài…" value="${esc(state.search)}" />
         </div>
       </div>
-      <div class="card" id="post-table"></div>`,
+      <div class="bulk-bar" id="bulk-bar">
+        <select class="input" id="bulk-action" aria-label="Hành động hàng loạt">
+          <option value="">Hành động hàng loạt</option>
+          <option value="publish">Đăng</option>
+          <option value="draft">Chuyển về nháp</option>
+          <option value="delete">Xóa</option>
+        </select>
+        <button class="btn" id="bulk-apply" type="button">Áp dụng</button>
+        <span class="hint" id="bulk-count"></span>
+      </div>
+      <div class="card table-wrap" id="post-table"></div>`,
     );
     bindShell();
     $$(".tab").forEach((b) =>
       b.addEventListener("click", () => {
         state.filter = b.dataset.filter;
+        state.selected.clear();
         renderList();
       }),
     );
+    $("#bulk-apply").addEventListener("click", applyBulk);
     $("#topic-filter").addEventListener("change", (e) => { state.topic = e.target.value; renderTable(); });
     $("#search").addEventListener("input", (e) => {
       state.search = e.target.value;
@@ -751,14 +786,15 @@
     }
     box.innerHTML = `
       <table class="post-table">
-        <thead><tr><th>Tiêu đề</th><th>Chủ đề</th><th>Bản dịch</th><th title="Điểm SEO">SEO</th><th>Ngày đăng</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th class="col-check"><input type="checkbox" id="sel-all" aria-label="Chọn tất cả" /></th><th>Tiêu đề</th><th>Chủ đề</th><th>Bản dịch</th><th title="Điểm SEO">SEO</th><th>Ngày đăng</th><th>Trạng thái</th></tr></thead>
         <tbody>
           ${rows
             .map((p) => {
               const st = postStatus(p.data);
               const tr = state.trans[p.slug] || {};
               return `
-            <tr>
+            <tr class="${state.selected.has(p.slug) ? "selected" : ""}">
+              <td class="col-check"><input type="checkbox" data-sel="${esc(p.slug)}" ${state.selected.has(p.slug) ? "checked" : ""} aria-label="Chọn bài ${esc(p.data.title)}" /></td>
               <td class="title-cell">
                 ${p.data.image ? `<img class="list-thumb" src="${esc(mediaSrc(p.data.image))}" alt="" loading="lazy" />` : '<span class="list-thumb empty" title="Chưa có ảnh thu nhỏ"></span>'}
                 <div class="title-main">
@@ -785,6 +821,81 @@
       </table>`;
     $$("[data-delete]", box).forEach((b) => b.addEventListener("click", () => removePost(b.dataset.delete)));
     $$(".list-thumb", box).forEach((img) => img.tagName === "IMG" && img.addEventListener("error", mediaFallback, { once: true }));
+    // Chọn nhiều bài
+    const visible = rows.map((p) => p.slug);
+    // Bỏ chọn các bài không còn hiện (đổi bộ lọc / tìm kiếm)
+    for (const slug of [...state.selected]) if (!visible.includes(slug)) state.selected.delete(slug);
+    const all = $("#sel-all");
+    const syncSel = () => {
+      const n = state.selected.size;
+      all.checked = n > 0 && n === visible.length;
+      all.indeterminate = n > 0 && n < visible.length;
+      $("#bulk-count").textContent = n ? `Đã chọn ${n} bài` : "";
+      $("#bulk-bar").classList.toggle("active", n > 0);
+    };
+    $$("[data-sel]", box).forEach((c) =>
+      c.addEventListener("change", () => {
+        c.checked ? state.selected.add(c.dataset.sel) : state.selected.delete(c.dataset.sel);
+        c.closest("tr").classList.toggle("selected", c.checked);
+        syncSel();
+      }),
+    );
+    all.addEventListener("change", () => {
+      $$("[data-sel]", box).forEach((c) => {
+        c.checked = all.checked;
+        all.checked ? state.selected.add(c.dataset.sel) : state.selected.delete(c.dataset.sel);
+        c.closest("tr").classList.toggle("selected", all.checked);
+      });
+      syncSel();
+    });
+    syncSel();
+  }
+
+  async function applyBulk() {
+    const action = $("#bulk-action").value;
+    const posts = state.posts.filter((p) => state.selected.has(p.slug));
+    if (!action) return toast("Chọn một hành động.", true);
+    if (!posts.length) return toast("Chưa chọn bài nào.", true);
+    const list = posts.map((p) => "• " + (p.data.title || p.slug)).join("\n");
+    let changes, message, done;
+    if (action === "delete") {
+      const nTr = posts.reduce((n, p) => n + Object.keys(state.trans[p.slug] || {}).length, 0);
+      if (!confirm(`Xóa hẳn ${posts.length} bài?${nTr ? ` (kèm ${nTr} bản dịch)` : ""}\n\n${list}\n\nVẫn khôi phục được từ lịch sử GitHub nếu cần.`)) return;
+      changes = posts.flatMap((p) => [
+        { path: p.path, delete: true },
+        ...Object.values(state.trans[p.slug] || {}).map((f) => ({ path: f.path, delete: true })),
+      ]);
+      message = `Xóa ${posts.length} bài`;
+      done = `Đã xóa ${posts.length} bài.`;
+    } else {
+      const draft = action === "draft";
+      const targets = posts.filter((p) => p.data.draft !== draft);
+      if (!targets.length) return toast(draft ? "Các bài đã chọn đều đang là nháp." : "Các bài đã chọn đều đã đăng.", true);
+      if (!draft) {
+        const empty = targets.filter((p) => !p.body.trim() || !p.data.title.trim());
+        if (empty.length) return toast(`Có ${empty.length} bài chưa có tiêu đề hoặc nội dung, chưa đăng được.`, true);
+      }
+      if (!confirm(`${draft ? "Chuyển về nháp" : "Đăng"} ${targets.length} bài?\n\n${targets.map((p) => "• " + p.data.title).join("\n")}`)) return;
+      changes = targets.map((p) => ({ path: p.path, content: serializePost({ ...p, data: { ...p.data, draft } }) }));
+      message = `${draft ? "Chuyển về nháp" : "Đăng"} ${targets.length} bài`;
+      done = draft ? `Đã chuyển ${targets.length} bài về nháp.` : `Đã đăng ${targets.length} bài. Web cập nhật sau 1–2 phút.`;
+    }
+    const btn = $("#bulk-apply");
+    btn.disabled = true;
+    btn.textContent = "Đang làm…";
+    try {
+      const sha = await commitChanges(changes, message);
+      if (action === "delete") for (const p of posts) clearAutosave("vi", p.slug);
+      state.selected.clear();
+      await loadAll();
+      watchDeploy(sha);
+      toast(done);
+      renderList();
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "Áp dụng";
+      toast(e.message, true);
+    }
   }
 
   async function removePost(slug) {
