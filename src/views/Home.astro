@@ -1,16 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
-import PostList from "../components/PostList.astro";
 import TopicList from "../components/TopicList.astro";
 import { SITE, SHOW } from "../site";
-import { getPosts } from "../utils";
-import { LANGS, LANG_INFO, T, localize, splitPath } from "../i18n";
+import { getPosts, getTranslation } from "../utils";
+import { LANGS, LANG_INFO, T, formatDate, localize, splitPath } from "../i18n";
 
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
 const h = t.home;
 const all = await getPosts();
-const posts = all.slice(0, 5);
+const posts = await Promise.all(all.slice(0, 6).map(async (post) => ({ post, tr: await getTranslation(lang, post.id) })));
+const blogHref = localize("/blog/", lang);
+const LEARN_LANGS = ["Tiếng Việt", "English", "简体中文", "繁體中文", "Español"];
 
 // Dữ liệu có cấu trúc cho Google: người (Lưu Văn Tuấn · Sứ giả ánh sáng) và trang web.
 const jsonLd = {
@@ -39,58 +40,102 @@ const jsonLd = {
   ],
 };
 ---
-<Base newTab rawTitle={t.homeTitle} description={t.homeDescription} jsonLd={jsonLd}>
-  <section class="intro">
-    <h1>{SITE.title} <span class="tagline">· {t.tagline}</span></h1>
-    <p>
-      {t.description} {h.youtubeBefore}{" "}
-      <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>{h.youtubeAfter}
-    </p>
-    <a class="cta-hoc" href={SITE.hoc}>
-      <span class="cta-hoc-icon" aria-hidden="true">🎓</span>
-      <span class="cta-hoc-text"><b>{h.ctaTitle}</b><small>{h.ctaSmall}</small></span>
-      <span class="cta-hoc-arrow" aria-hidden="true">→</span>
-    </a>
+<Base wide newTab rawTitle={t.homeTitle} description={t.homeDescription} jsonLd={jsonLd}>
+  <section class="home-hero">
+    <div>
+      <p class="hero-kicker">{h.heroKicker}</p>
+      <h1>{SITE.title}<span class="hero-tagline">{t.tagline}</span></h1>
+      <p class="hero-lead">
+        {t.description} {h.youtubeBefore}{" "}
+        <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>{h.youtubeAfter}
+      </p>
+      <div class="hero-actions">
+        <a class="btn" href={SITE.hoc}>{h.ctaTitle} →</a>
+        <a class="btn ghost" href={blogHref} target="_self">{h.readBlog}</a>
+        <a class="btn ghost" href={SITE.youtube} target="_blank" rel="noopener">▶ YouTube</a>
+      </div>
+      <ul class="hero-langs">
+        <li class="lbl">{h.learnLine}</li>
+        {LEARN_LANGS.map((name) => <li>{name}</li>)}
+      </ul>
+    </div>
+    <div class="hero-badge" aria-hidden="true"><div><b>☀</b><span>{t.tagline}</span></div></div>
   </section>
 
-  <h2 class="section-title">{h.startHere}</h2>
-  <div class="hub">
-    <a class="hub-card" href={localize("/blog/", lang)}>
-      <span class="hub-kicker">Blog</span>
-      <span class="hub-title">{h.blogTitle}</span>
-      <span class="hub-text">
-        {h.blogText}
-        {all.length > 0 ? h.postCount(all.length) : h.noPostsYet}
-      </span>
-      <span class="hub-link">{h.readBlog}</span>
-    </a>
+  <div class="sec-head">
+    <div>
+      <h2>{h.areasTitle}</h2>
+      <p>{h.areasSub}</p>
+    </div>
+    <a class="more-link" href={SITE.hoc}>hoc.luuvantuan.com →</a>
+  </div>
+  <div class="area-grid">
+    {h.areas.map((a) => (
+      <a class={`area-card area-${a.key}`} href={`${SITE.hoc}/mang/${a.key}`}>
+        <span class="area-head">
+          <span class="area-label">{h.areaLabel}</span>
+          <b class="area-name">{a.name}</b>
+        </span>
+        <span class="area-body">
+          <p>{a.text}</p>
+          <span class="area-go">{h.areaGo}</span>
+        </span>
+      </a>
+    ))}
+  </div>
 
-    <a class="hub-card hub-featured" href={SITE.hoc}>
-      <span class="hub-kicker">{h.hocKicker}</span>
-      <span class="hub-title">{h.hocTitle}</span>
-      <span class="hub-text">{h.hocText}</span>
-      <span class="hub-areas">
-        {h.areas.map(([name, text]) => <span><b>{name}</b> — {text}</span>)}
-      </span>
-      <span class="hub-link">{h.hocLink}</span>
-    </a>
+  <div class="sec-head">
+    <h2>{h.latest}</h2>
+    {all.length > 0 && <a class="more-link" href={blogHref} target="_self">{h.allPosts}</a>}
+  </div>
+  {posts.length > 0 ? (
+    <div class="post-cards">
+      {posts.map(({ post, tr }) => {
+        const vi = tr || lang === "vi" ? undefined : "vi";
+        const desc = tr?.data.description ?? post.data.description;
+        return (
+          <a class="post-card" href={localize(`/blog/${post.id}/`, lang)} target="_self">
+            {post.data.image
+              ? <img src={post.data.image} alt={post.data.imageAlt ?? ""} width="640" height="360" loading="lazy" decoding="async" />
+              : <span class="ph" aria-hidden="true">✍️</span>}
+            <span class="pc-body">
+              <span class="meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time>
+                {post.data.tags.length > 0 && <> · {post.data.tags.map((x) => t.topics[x] ?? x).join(", ")}</>}
+              </span>
+              <h3 lang={vi}>{tr?.data.title ?? post.data.title}</h3>
+              {desc && <p lang={vi}>{desc}</p>}
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  ) : (
+    <p class="empty-card">{h.noPostsYet.trim()}</p>
+  )}
 
-    <a class="hub-card" href={SITE.shop} target="_blank" rel="noopener sponsored">
-      <span class="hub-kicker">{h.shopKicker}</span>
-      <span class="hub-title">{h.shopTitle}</span>
-      <span class="hub-text">{h.shopText}</span>
-      <span class="hub-link">{h.shopLink}</span>
+  <div class="sec-head"><h2>{h.channelsTitle}</h2></div>
+  <div class="channel-grid">
+    <a class="channel" href={blogHref} target="_self">
+      <span class="ic ic-blog" aria-hidden="true">✍️</span>
+      <h3>{h.blogTitle}</h3>
+      <p>{h.blogText}{all.length > 0 ? h.postCount(all.length) : ""}</p>
+      <span class="go">{h.readBlog}</span>
+    </a>
+    <a class="channel" href={SITE.youtube} target="_blank" rel="noopener">
+      <span class="ic ic-yt" aria-hidden="true">▶</span>
+      <h3>{h.ytTitle}</h3>
+      <p>{h.ytText}</p>
+      <span class="go">{h.ytLink}</span>
+    </a>
+    <a class="channel" href={SITE.shop} target="_blank" rel="noopener sponsored">
+      <span class="ic ic-shop" aria-hidden="true">🛍️</span>
+      <h3>{h.shopTitle}</h3>
+      <p>{h.shopText}</p>
+      <span class="go">{h.shopLink}</span>
     </a>
   </div>
-  <p class="meta disclosure">{h.disclosure}</p>
-
-  {posts.length > 0 && (
-    <>
-      <h2 class="section-title">{h.latest}</h2>
-      <PostList posts={posts} />
-      <p class="meta more"><a href={localize("/blog/", lang)}>{h.allPosts}</a></p>
-    </>
-  )}
+  <p class="disclosure">{h.disclosure}</p>
 
   {SHOW.topics && (
     <>

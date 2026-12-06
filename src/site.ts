@@ -1,7 +1,7 @@
 // Thông tin chung của blog. Chữ hiển thị theo từng ngôn ngữ nằm ở src/i18n.ts. Sửa ở đây là đổi trên toàn trang.
 export const SITE = {
   title: "Lưu Văn Tuấn",
-  description: "Ghi chép trên hành trình học ngoại ngữ, kinh doanh, học Đông y và rèn luyện cơ thể của mình.",
+  description: "Ghi chép của mình về tư duy, kỹ năng sống và hành trình tự học mỗi ngày: ngoại ngữ, marketing, dưỡng sinh – Đông y, gym & yoga.",
   author: "Lưu Văn Tuấn",
   lang: "vi",
   youtube: "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
