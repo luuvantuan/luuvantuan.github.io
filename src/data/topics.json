@@ -11,17 +11,6 @@
     }
   },
   {
-    "key": "Business",
-    "description": "Lessons from running a business, selling, and building something of my own.",
-    "names": {
-      "vi": "Kinh doanh",
-      "en": "Business",
-      "zh-hans": "生意",
-      "zh-hant": "生意",
-      "es": "Negocios"
-    }
-  },
-  {
     "key": "Becoming an Eastern Medicine Doctor",
     "description": "My journey studying and practicing traditional Eastern medicine.",
     "names": {
