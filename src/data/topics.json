@@ -9,16 +9,5 @@
       "zh-hant": "人生原則",
       "es": "Principios"
     }
-  },
-  {
-    "key": "Book Summaries",
-    "description": "Summaries of the books I read, with takeaways I can apply.",
-    "names": {
-      "vi": "Tóm tắt sách",
-      "en": "Book Summaries",
-      "zh-hans": "读书摘要",
-      "zh-hant": "讀書摘要",
-      "es": "Resúmenes de libros"
-    }
   }
 ]
