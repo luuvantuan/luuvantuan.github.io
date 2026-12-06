@@ -11,17 +11,6 @@
     }
   },
   {
-    "key": "Fitness",
-    "description": "Training, eating well, and staying healthy every day.",
-    "names": {
-      "vi": "Tập luyện",
-      "en": "Fitness",
-      "zh-hans": "健身",
-      "zh-hant": "健身",
-      "es": "Entrenamiento"
-    }
-  },
-  {
     "key": "Principles",
     "description": "The principles I believe in and try to live by.",
     "names": {
