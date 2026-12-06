@@ -2447,6 +2447,7 @@
     if (!state.ready) return renderLogin();
     closeDialog();
     const h = location.hash.replace(/^#/, "") || "/";
+    if (!h.startsWith("/posts")) state.selectedSlugs.clear();
     let m;
     if (h === "/new") return renderEditor(null);
     if ((m = h.match(/^\/new\/copy\/(.+)$/))) return renderEditor(null, "vi", decodeURIComponent(m[1]));
