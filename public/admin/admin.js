@@ -2336,7 +2336,21 @@
       editor.saving = false;
       btns.forEach((b) => (b.disabled = false));
       s.textContent = "● Chưa lưu";
-      if (e.status === 409 || (e.status === 422 && /sha/i.test(e.message))) {
+      if (e.status === 403 && /resource not accessible by personal access token/i.test(e.message)) {
+        writeAutosave();
+        $("#github-write-help")?.remove();
+        const help = document.createElement("div");
+        help.className = "notice";
+        help.id = "github-write-help";
+        help.innerHTML =
+          'GitHub từ chối quyền ghi bài. Bản nháp đã được giữ trong bản tự lưu trên trình duyệt này. ' +
+          'Vào <a href="#/security">Bảo mật → Kết nối GitHub</a> và thay token có quyền ' +
+          '<b>Contents: Read and write</b> cho repo <code>luuvantuan.github.io</code>. ' +
+          'Nếu máy chủ báo token do Vercel quản lý, cần cập nhật biến <code>BLOG_GITHUB_TOKEN</code> trên Vercel. ' +
+          'Sau đó quay lại bài, khôi phục bản tự lưu nếu được nhắc và bấm lưu/đăng lại.';
+        $("#deploy-slot")?.insertAdjacentElement("afterend", help);
+        toast("Thiếu quyền ghi GitHub. Bản tự lưu vẫn được giữ trên máy này.", true);
+      } else if (e.status === 409 || (e.status === 422 && /sha/i.test(e.message))) {
         toast("Bài đã bị sửa ở nơi khác. Tải lại trang để lấy bản mới nhất (bản của bạn đã được tự lưu trên máy).", true);
       } else {
         toast(e.message, true);
