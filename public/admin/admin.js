@@ -57,9 +57,11 @@
     mediaFilter: "all",
     selected: new Set(), // bài đang được tick để làm hàng loạt
     deploy: null,
+    selectedSlugs: new Set(),
   };
   const localMedia = new Map(); // "/images/x.jpg" -> blob URL (xem trước ảnh vừa tải lên)
   let editor = null;
+  let bulkDeleting = false;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -186,6 +188,7 @@
   const putFile = (p, contentB64, message, sha) =>
     gh(repoPath(p), { method: "PUT", body: { message, content: contentB64, branch: BRANCH, ...(sha ? { sha } : {}) } });
   const deleteFile = (p, sha, message) => gh(repoPath(p), { method: "DELETE", body: { message, sha, branch: BRANCH } });
+  const bulkDeleteFiles = (files) => gh("/_bulk-delete", { method: "POST", body: { files } });
 
   // Lưu nhiều thay đổi trong 1 commit (web chỉ dựng lại 1 lần).
   // changes: [{ path, content }] để ghi, [{ path, delete: true }] để xoá.
@@ -778,10 +781,24 @@
       return true;
     });
     const box = $("#post-table");
+    const selectedCount = state.selectedSlugs.size;
+    const bulkToolbar =
+      '<div class="bulk-toolbar">' +
+      '<label class="checkbox"><input id="select-all-posts" type="checkbox" ' +
+      (rows.length && !bulkDeleting ? "" : "disabled") +
+      '><span>Chọn tất cả bài đang hiển thị (' + rows.length + ')</span></label>' +
+      '<div class="bulk-toolbar-actions">' +
+      '<span id="bulk-progress" class="bulk-progress" aria-live="polite"></span>' +
+      '<span id="bulk-selected-count" class="bulk-selected-count">' + selectedCount + ' bài đã chọn</span>' +
+      '<button class="btn danger small" id="delete-selected-posts" type="button" ' +
+      (selectedCount === 0 || bulkDeleting ? "disabled" : "") +
+      '>Xóa đã chọn (' + selectedCount + ')</button></div></div>';
     if (!rows.length) {
-      box.innerHTML = `<div class="empty">${
-        state.posts?.length ? "Không có bài nào khớp." : 'Chưa có bài nào. <a href="#/new">Viết bài đầu tiên</a>.'
-      }</div>`;
+      const emptyMessage = state.posts?.length
+        ? "Không có bài nào khớp."
+        : 'Chưa có bài nào. <a href="#/new">Viết bài đầu tiên</a>.';
+      box.innerHTML = bulkToolbar + '<div class="empty">' + emptyMessage + "</div>";
+      bindBulkControls(rows, box);
       return;
     }
     box.innerHTML = `
@@ -796,6 +813,7 @@
             <tr class="${state.selected.has(p.slug) ? "selected" : ""}">
               <td class="col-check"><input type="checkbox" data-sel="${esc(p.slug)}" ${state.selected.has(p.slug) ? "checked" : ""} aria-label="Chọn bài ${esc(p.data.title)}" /></td>
               <td class="title-cell">
+                <input class="post-select" type="checkbox" data-select-post="${esc(p.slug)}" aria-label="Chọn bài: ${esc(p.data.title || p.slug)}" ${state.selectedSlugs.has(p.slug) ? "checked" : ""} ${bulkDeleting ? "disabled" : ""} />
                 ${p.data.image ? `<img class="list-thumb" src="${esc(mediaSrc(p.data.image))}" alt="" loading="lazy" />` : '<span class="list-thumb empty" title="Chưa có ảnh thu nhỏ"></span>'}
                 <div class="title-main">
                 <a class="post-title" href="#/edit/${encodeURIComponent(p.slug)}">${esc(p.data.title || "(Chưa có tiêu đề)")}</a>
@@ -819,6 +837,8 @@
             .join("")}
         </tbody>
       </table>`;
+    box.insertAdjacentHTML("afterbegin", bulkToolbar);
+    bindBulkControls(rows, box);
     $$("[data-delete]", box).forEach((b) => b.addEventListener("click", () => removePost(b.dataset.delete)));
     $$(".list-thumb", box).forEach((img) => img.tagName === "IMG" && img.addEventListener("error", mediaFallback, { once: true }));
     // Chọn nhiều bài
@@ -898,7 +918,47 @@
     }
   }
 
+  function bindBulkControls(rows, box) {
+    const selectAll = $("#select-all-posts", box);
+    const deleteButton = $("#delete-selected-posts", box);
+    const syncControls = () => {
+      const selectedVisibleCount = rows.filter((p) => state.selectedSlugs.has(p.slug)).length;
+      if (selectAll) {
+        selectAll.checked = rows.length > 0 && selectedVisibleCount === rows.length;
+        selectAll.indeterminate = selectedVisibleCount > 0 && selectedVisibleCount < rows.length;
+      }
+      const selectedCount = state.selectedSlugs.size;
+      const count = $("#bulk-selected-count", box);
+      if (count) count.textContent = selectedCount + " bài đã chọn";
+      if (deleteButton) {
+        deleteButton.disabled = selectedCount === 0 || bulkDeleting;
+        deleteButton.textContent = "Xóa đã chọn (" + selectedCount + ")";
+      }
+    };
+    if (selectAll) {
+      selectAll.addEventListener("change", () => {
+        if (bulkDeleting) return;
+        rows.forEach((p) => {
+          if (selectAll.checked) state.selectedSlugs.add(p.slug);
+          else state.selectedSlugs.delete(p.slug);
+        });
+        $$(".post-select", box).forEach((input) => {
+          input.checked = state.selectedSlugs.has(input.dataset.selectPost);
+        });
+        syncControls();
+      });
+    }
+    $$(".post-select", box).forEach((input) => input.addEventListener("change", () => {
+      if (bulkDeleting) return;
+      if (input.checked) state.selectedSlugs.add(input.dataset.selectPost);
+      else state.selectedSlugs.delete(input.dataset.selectPost);
+      syncControls();
+    }));
+    if (deleteButton) deleteButton.addEventListener("click", removeSelectedPosts);
+  }
+
   async function removePost(slug) {
+    if (bulkDeleting) return;
     const post = state.posts.find((p) => p.slug === slug);
     if (!post) return;
     const tr = Object.entries(state.trans[slug] || {});
@@ -908,6 +968,7 @@
       let res = await deleteFile(post.path, post.sha, `Xóa bài: ${post.data.title}`);
       for (const [lang, f] of tr) res = await deleteFile(f.path, f.sha, `Xóa bản dịch ${lang}: ${post.data.title}`);
       state.posts = state.posts.filter((p) => p !== post);
+      state.selectedSlugs.delete(slug);
       delete state.trans[slug];
       clearAutosave("vi", slug);
       toast("Đã xóa bài.");
@@ -915,6 +976,59 @@
       if (location.hash.startsWith("#/edit/")) location.hash = "#/posts";
       else renderList();
     } catch (e) {
+      toast(e.message, true);
+    }
+  }
+
+  async function removeSelectedPosts() {
+    if (bulkDeleting) return;
+    const selected = (state.posts || []).filter((p) => state.selectedSlugs.has(p.slug));
+    if (!selected.length) return;
+
+    const files = [];
+    for (const post of selected) {
+      files.push({ path: post.path, sha: post.sha });
+      for (const file of Object.values(state.trans[post.slug] || {})) {
+        files.push({ path: file.path, sha: file.sha });
+      }
+    }
+    const translationCount = files.length - selected.length;
+    const translationNote = translationCount
+      ? "\nCác bản dịch đi kèm cũng sẽ bị xóa (" + translationCount + " bản)."
+      : "";
+    if (!confirm(
+      "Xóa hẳn " + selected.length + " bài đã chọn?" + translationNote +
+      "\n\nThao tác sẽ tạo một commit và gỡ bài khỏi web. Vẫn có thể khôi phục từ lịch sử GitHub."
+    )) return;
+
+    bulkDeleting = true;
+    const button = $("#delete-selected-posts");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Đang xóa " + selected.length + " bài…";
+    }
+    const progress = $("#bulk-progress");
+    if (progress) progress.textContent = "Đang tạo một commit GitHub…";
+    $$(".post-select, #select-all-posts, [data-delete]", document).forEach((control) => {
+      control.disabled = true;
+    });
+
+    try {
+      const result = await bulkDeleteFiles(files);
+      const selectedSlugs = new Set(selected.map((p) => p.slug));
+      state.posts = (state.posts || []).filter((p) => !selectedSlugs.has(p.slug));
+      for (const post of selected) {
+        delete state.trans[post.slug];
+        clearAutosave("vi", post.slug);
+      }
+      state.selectedSlugs.clear();
+      bulkDeleting = false;
+      if (result?.commit?.sha) watchDeploy(result.commit.sha);
+      if (location.hash.startsWith("#/posts")) renderList();
+      toast("Đã xóa " + selected.length + " bài và " + translationCount + " bản dịch.");
+    } catch (e) {
+      bulkDeleting = false;
+      if (location.hash.startsWith("#/posts")) renderList();
       toast(e.message, true);
     }
   }
@@ -2444,6 +2558,7 @@
     if (!state.ready) return renderLogin();
     closeDialog();
     const h = location.hash.replace(/^#/, "") || "/";
+    if (!h.startsWith("/posts")) state.selectedSlugs.clear();
     let m;
     if (h === "/new") return renderEditor(null);
     if ((m = h.match(/^\/new\/copy\/(.+)$/))) return renderEditor(null, "vi", decodeURIComponent(m[1]));
