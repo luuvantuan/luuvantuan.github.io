@@ -2648,8 +2648,8 @@
   }
 
   // Các chữ dịch được sang 4 ngôn ngữ. Dịch bằng bộ dịch có sẵn trong Chrome (miễn phí, chạy trên máy).
-  const TR_FIELDS = [["tagline", "Slogan"], ["heading", "Tiêu đề lớn"], ["intro", "Đoạn giới thiệu"], ["emptyNote", "Dòng khi chưa có bài"], ["description", "Mô tả trang"]];
-  const TR_SOURCE = { tagline: "#s-tagline", heading: "#s-heading", intro: "#s-intro", emptyNote: "#s-empty", description: "#s-desc" };
+  const TR_FIELDS = [["tagline", "Slogan"], ["heading", "Tiêu đề lớn"], ["intro", "Đoạn giới thiệu"], ["emptyNote", "Dòng khi chưa có bài"], ["description", "Mô tả trang"], ["footerText", "Chữ chân trang"]];
+  const TR_SOURCE = { tagline: "#s-tagline", heading: "#s-heading", intro: "#s-intro", emptyNote: "#s-empty", description: "#s-desc", footerText: "#s-footer" };
   const TR_CODE = { en: "en", "zh-hans": "zh", "zh-hant": "zh-Hant", es: "es" };
 
   function translationHtml(data) {
@@ -2682,10 +2682,11 @@
           for (const line of source.split("\n")) lines.push(line.trim() ? await translator.translate(line.trim()) : "");
           $(`[data-tr="${l.code}"][data-key="${key}"]`).value = lines.join("\n").trim();
         }
-        for (const item of menuItems) {
+        for (const item of [...menuItems, ...footerItems]) {
           if (item.label.trim() && !item.i18n?.[l.code]) item.i18n = { ...item.i18n, [l.code]: await translator.translate(item.label.trim()) };
         }
         renderMenuRows();
+        renderMenuRows("#footer-rows", footerItems, false);
         translator.destroy?.();
       } catch (e) {
         failed.push(/user gesture/i.test(e.message) ? `${l.label} (bấm nút Dịch thêm một lần)` : `${l.label} (${e.message})`);
@@ -2700,6 +2701,7 @@
 
   // ===== Menu trên thanh đầu trang =====
   let menuItems = [];
+  let footerItems = [];
   const safeUrl = (u) => {
     const v = u.trim();
     if (!v) return "";
@@ -2708,18 +2710,20 @@
     return `https://${v}`;
   };
 
-  function renderMenuRows() {
-    const box = $("#menu-rows");
-    box.innerHTML = menuItems.map((m, i) => `
+  // Dùng chung cho menu đầu trang và link chân trang.
+  function renderMenuRows(boxId = "#menu-rows", menuItems_ = menuItems, withHighlight = true) {
+    const items = menuItems_;
+    const box = $(boxId);
+    box.innerHTML = items.map((m, i) => `
       <div class="card" style="padding:10px;display:grid;gap:6px" data-row="${i}">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <input data-m="label" maxlength="30" placeholder="Tên nút" value="${esc(m.label)}" style="flex:1;min-width:120px" />
           <input data-m="url" placeholder="Link: https://… hoặc /blog/" value="${esc(m.url)}" style="flex:2;min-width:180px" />
           <button class="btn small" type="button" data-move="-1" title="Đưa lên" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button class="btn small" type="button" data-move="1" title="Đưa xuống" ${i === menuItems.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="btn small" type="button" data-move="1" title="Đưa xuống" ${i === items.length - 1 ? "disabled" : ""}>↓</button>
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>
         </div>
-        <label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>
+        ${withHighlight ? `<label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>` : ""}
         <details><summary>Tên bằng ngôn ngữ khác</summary>
           <div style="display:grid;gap:6px;margin-top:6px">${LANGS.map((l) => `<label>${esc(l.label)}<br /><input data-lang="${l.code}" maxlength="30" value="${esc(m.i18n?.[l.code] || "")}" placeholder="Để trống: dùng tên tiếng Việt" style="width:100%" /></label>`).join("")}</div>
         </details>
@@ -2728,25 +2732,25 @@
       const i = Number(row.dataset.row);
       $$("[data-m]", row).forEach((input) => input.addEventListener("input", () => {
         const key = input.dataset.m;
-        menuItems[i][key] = key === "highlight" ? input.checked : input.value;
+        items[i][key] = key === "highlight" ? input.checked : input.value;
         // Đổi tên thì bản dịch cũ không còn đúng.
-        if (key === "label") { menuItems[i].i18n = {}; $$("[data-lang]", row).forEach((x) => (x.value = "")); }
+        if (key === "label") { items[i].i18n = {}; $$("[data-lang]", row).forEach((x) => (x.value = "")); }
       }));
       $$("[data-lang]", row).forEach((input) => input.addEventListener("input", () => {
-        menuItems[i].i18n = { ...menuItems[i].i18n, [input.dataset.lang]: input.value };
+        items[i].i18n = { ...items[i].i18n, [input.dataset.lang]: input.value };
       }));
       $$("[data-move]", row).forEach((b) => b.addEventListener("click", () => {
         const j = i + Number(b.dataset.move);
-        [menuItems[i], menuItems[j]] = [menuItems[j], menuItems[i]];
-        renderMenuRows();
+        [items[i], items[j]] = [items[j], items[i]];
+        renderMenuRows(boxId, items, withHighlight);
       }));
       $("[data-remove]", row).addEventListener("click", () => {
-        if (confirm(`Xoá nút "${menuItems[i].label || "chưa đặt tên"}" khỏi menu?`)) { menuItems.splice(i, 1); renderMenuRows(); }
+        if (confirm(`Xoá nút "${items[i].label || "chưa đặt tên"}" khỏi menu?`)) { items.splice(i, 1); renderMenuRows(boxId, items, withHighlight); }
       });
     });
   }
 
-  const readMenu = () => menuItems.map((m) => {
+  const readMenu = (list = menuItems) => list.map((m) => {
     const item = { label: m.label.trim(), url: safeUrl(m.url), i18n: Object.fromEntries(Object.entries(m.i18n || {}).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) };
     if (m.highlight) item.highlight = true;
     return item;
@@ -2785,6 +2789,12 @@
           <button class="btn" id="menu-add" type="button" style="margin-top:8px">＋ Thêm nút</button>
         </div>
         <div>
+          <h3 style="margin:8px 0">Chân trang</h3>
+          <label>Chữ sau dấu © và năm<br /><input id="s-footer" maxlength="120" style="width:100%" value="${esc(data.footerText ?? data.title)}" /></label>
+          <div id="footer-rows" style="display:grid;gap:8px;margin-top:8px"></div>
+          <button class="btn" id="footer-add" type="button" style="margin-top:8px">＋ Thêm link</button>
+        </div>
+        <div>
           <button class="btn" id="s-translate" type="button">🌐 Dịch sang Anh, Trung, Tây Ban Nha</button>
           <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
           ${translationHtml(data)}
@@ -2796,11 +2806,18 @@
     bindShell();
     let icon = null;
     menuItems = structuredClone(data.menu || []);
+    footerItems = structuredClone(data.footerLinks || []);
     renderMenuRows();
+    renderMenuRows("#footer-rows", footerItems, false);
+    $("#footer-add").addEventListener("click", () => {
+      footerItems.push({ label: "", url: "", i18n: {} });
+      renderMenuRows("#footer-rows", footerItems, false);
+      $(`#footer-rows [data-row="${footerItems.length - 1}"] [data-m="label"]`).focus();
+    });
     $("#menu-add").addEventListener("click", () => {
       menuItems.push({ label: "", url: "", i18n: {} });
       renderMenuRows();
-      $(`[data-row="${menuItems.length - 1}"] [data-m="label"]`).focus();
+      $(`#menu-rows [data-row="${menuItems.length - 1}"] [data-m="label"]`).focus();
     });
     $("#s-translate").addEventListener("click", (e) => translateAll(e.currentTarget, $("#s-tr-status")));
     $("#s-icon").addEventListener("change", async (e) => {
@@ -2821,8 +2838,9 @@
       button.disabled = true;
       try {
         const menu = readMenu();
-        if (menu.some((m) => !m.label || !m.url)) throw new Error("Mỗi nút trên menu cần có tên và link hợp lệ.");
-        const next = { ...data, menu, i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        const footerLinks = readMenu(footerItems);
+        if ([...menu, ...footerLinks].some((m) => !m.label || !m.url)) throw new Error("Mỗi nút trên menu và chân trang cần có tên và link hợp lệ.");
+        const next = { ...data, menu, footerLinks, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
           // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.

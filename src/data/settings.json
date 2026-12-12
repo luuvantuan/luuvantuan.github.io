@@ -58,5 +58,25 @@
       "label": "YouTube",
       "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1"
     }
+  ],
+  "footerText": "Lưu Văn Tuấn",
+  "footerLinks": [
+    {
+      "label": "Shop",
+      "url": "https://shop.luuvantuan.com",
+      "i18n": {
+        "zh-hans": "好物推荐",
+        "zh-hant": "好物推薦",
+        "es": "Tienda"
+      }
+    },
+    {
+      "label": "RSS",
+      "url": "/rss.xml"
+    },
+    {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1"
+    }
   ]
 }

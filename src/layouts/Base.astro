@@ -37,8 +37,11 @@ const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
 const home = localize("/", lang);
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
-// Menu do anh đặt ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
-const menu = ((settings as { menu?: { label: string; url: string; highlight?: boolean; i18n?: Record<string, string> }[] }).menu ?? []).map((item) => {
+// Menu và chân trang do anh đặt ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
+type Link = { label: string; url: string; highlight?: boolean; i18n?: Record<string, string> };
+const conf = settings as { menu?: Link[]; footerLinks?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
+const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
+const toLink = (item: Link) => {
   const external = /^[a-z]+:/i.test(item.url);
   const href = item.url === "/" ? home : item.url;
   return {
@@ -48,7 +51,9 @@ const menu = ((settings as { menu?: { label: string; url: string; highlight?: bo
     highlight: item.highlight,
     now: !external && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
   };
-});
+};
+const menu = (conf.menu ?? []).map(toLink);
+const footerLinks = (conf.footerLinks ?? []).map(toLink);
 ---
 <!doctype html>
 <html lang={LANG_INFO[lang].html}>
@@ -140,8 +145,12 @@ const menu = ((settings as { menu?: { label: string; url: string; highlight?: bo
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <span>© {new Date().getFullYear()} {SITE.author}</span>
-        <span><a href={SITE.shop} target="_blank" rel="noopener sponsored">{t.nav.shop}</a> · <a href="/rss.xml">RSS</a> · <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a></span>
+        <span>© {new Date().getFullYear()} {footerText}</span>
+        <span>
+          {footerLinks.map((m, i) => (
+            <>{i > 0 && " · "}<a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a></>
+          ))}
+        </span>
       </div>
     </footer>
     <script is:inline>
