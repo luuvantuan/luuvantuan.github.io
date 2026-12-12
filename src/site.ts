@@ -1,8 +1,13 @@
 // Thông tin chung của blog. Chữ hiển thị theo từng ngôn ngữ nằm ở src/i18n.ts. Sửa ở đây là đổi trên toàn trang.
+// Tên trang, slogan, mô tả, biểu tượng: sửa ở trang quản trị → Cài đặt (lưu trong src/data/settings.json).
+import settings from "./data/settings.json";
+
 export const SITE = {
-  title: "Lưu Văn Tuấn",
-  description: "Ghi chép của mình về tư duy, kỹ năng sống và hành trình tự học mỗi ngày: ngoại ngữ, marketing, dưỡng sinh – Đông y, gym & yoga.",
-  author: "Lưu Văn Tuấn",
+  tagline: settings.tagline,
+  icon: settings.icon,
+  title: settings.title,
+  description: settings.description,
+  author: settings.title,
   lang: "vi",
   youtube: "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
   shop: "https://shop.luuvantuan.com", // sản phẩm liên kết (affiliate)

@@ -139,6 +139,7 @@
     tag: svg('<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
     lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
     web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'),
     out: svg('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),
   };
 
@@ -606,6 +607,7 @@
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
+          ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
           <a class="nav" href="${SITE_URL}" target="_blank" rel="noopener">${ICONS.web}Xem web</a>
           <div class="spacer"></div>
@@ -2456,7 +2458,101 @@
     if (h === "/media") return renderMedia();
     if (h === "/topics") return renderTopics();
     if (h === "/security") return renderSecurity();
+    if (h === "/settings") return renderSettings();
     return renderDashboard();
+  }
+
+  // ===== Cài đặt chung (như Cài đặt → Tổng quan của WordPress) =====
+  const SETTINGS_FILE = "src/data/settings.json";
+
+  // Biểu tượng: SVG giữ nguyên; ảnh khác cắt vuông ở giữa và thu về 512px PNG.
+  async function iconFile(file) {
+    if (file.type === "image/svg+xml") {
+      if (file.size > 200 * 1024) throw new Error("File SVG lớn hơn 200KB.");
+      return { ext: "svg", bytes: new Uint8Array(await file.arrayBuffer()) };
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode().catch(() => { throw new Error("Không đọc được ảnh này. Hãy chọn PNG, JPG hoặc SVG."); });
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement("canvas");
+      c.width = c.height = Math.min(512, side);
+      c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+      return { ext: "png", bytes: new Uint8Array(await blob.arrayBuffer()) };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function renderSettings() {
+    app.innerHTML = shell("settings", `<p class="boot">Đang tải cài đặt…</p>`);
+    bindShell();
+    let data, sha;
+    try {
+      const file = await getFile(SETTINGS_FILE);
+      data = JSON.parse(b64ToText(file.content));
+      sha = file.sha;
+    } catch (e) {
+      app.innerHTML = shell("settings", `<div class="empty">Không đọc được cài đặt: ${esc(e.message)}</div>`);
+      return bindShell();
+    }
+    if (location.hash !== "#/settings") return; // đã chuyển trang khác trong lúc chờ
+    app.innerHTML = shell("settings", `
+      <div class="page-head"><h1>Cài đặt</h1></div>
+      <form id="settings-form" style="max-width:640px;display:grid;gap:16px">
+        <label>Tên trang<br /><input id="s-title" required maxlength="60" style="width:100%" value="${esc(data.title)}" /></label>
+        <label>Slogan<br /><input id="s-tagline" required maxlength="80" style="width:100%" value="${esc(data.tagline)}" /></label>
+        <label>Mô tả ngắn (hiện ở trang chủ và trên Google)<br /><textarea id="s-desc" rows="3" maxlength="300" style="width:100%">${esc(data.description)}</textarea></label>
+        <div>Biểu tượng trang (ảnh vuông; hiện trên tab trình duyệt)<br />
+          <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain;margin:8px 0" src="${esc(mediaSrc(data.icon))}" /><br />
+          <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+        </div>
+        <div><button class="btn primary" id="s-save" type="submit">Lưu thay đổi</button></div>
+        <p class="hint">Sau khi lưu, web mất 1–2 phút để cập nhật.</p>
+        <div id="deploy-slot">${deployHtml()}</div>
+      </form>`);
+    bindShell();
+    let icon = null;
+    $("#s-icon").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        icon = await iconFile(file);
+        $("#s-preview").src = URL.createObjectURL(new Blob([icon.bytes], { type: icon.ext === "svg" ? "image/svg+xml" : "image/png" }));
+      } catch (err) {
+        icon = null;
+        e.target.value = "";
+        toast(err.message, true);
+      }
+    });
+    $("#settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const button = $("#s-save");
+      button.disabled = true;
+      try {
+        const next = { title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
+        if (icon) {
+          // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.
+          const name = `icon-${Date.now()}.${icon.ext}`;
+          await putFile(`${IMAGES_DIR}/${name}`, bytesToB64(icon.bytes), "Đổi biểu tượng trang");
+          next.icon = `/images/${name}`;
+        }
+        const res = await putFile(SETTINGS_FILE, textToB64(JSON.stringify(next, null, 2) + "\n"), "Cập nhật cài đặt trang", sha);
+        data = next;
+        sha = res.content.sha;
+        icon = null;
+        toast("Đã lưu. Web đang cập nhật…");
+        watchDeploy(res.commit.sha);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
   }
 
   // ===== Khởi động =====

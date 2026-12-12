@@ -2,7 +2,7 @@
 // các ngôn ngữ khác nằm dưới /en/, /zh-hans/, /zh-hant/, /es/.
 // Thêm / sửa chữ hiển thị: sửa trong DICT bên dưới, đủ cả 5 ngôn ngữ.
 // Tên chủ đề theo ngôn ngữ lấy từ src/data/topics.json.
-import { TOPIC_DATA } from "./site";
+import { SITE, TOPIC_DATA } from "./site";
 
 export const LANGS = ["vi", "en", "zh-hans", "zh-hant", "es"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -458,9 +458,18 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
 };
 
 // Gộp tên chủ đề (từ src/data/topics.json) vào từ điển từng ngôn ngữ.
+// Tên, slogan, mô tả đặt ở trang quản trị → Cài đặt đè lên chữ có sẵn.
+// Slogan còn nguyên mặc định thì các ngôn ngữ khác giữ bản dịch của chúng; đã đổi thì mọi ngôn ngữ dùng slogan mới.
+function fromSettings(l: Lang) {
+  const changed = SITE.tagline !== DICT.vi.tagline;
+  const tagline = l === "vi" || changed ? SITE.tagline : DICT[l].tagline;
+  const homeTitle = changed || l === "vi" ? `${SITE.title} | ${tagline}` : DICT[l].homeTitle.replace("Lưu Văn Tuấn", SITE.title);
+  return { tagline, homeTitle, ...(l === "vi" ? { description: SITE.description } : {}) };
+}
+
 export const T = Object.fromEntries(
   LANGS.map((l) => [
     l,
-    { ...DICT[l], topics: Object.fromEntries(TOPIC_DATA.map((t) => [t.key, t.names[l] || t.names.vi || t.key])) },
+    { ...DICT[l], ...fromSettings(l), topics: Object.fromEntries(TOPIC_DATA.map((t) => [t.key, t.names[l] || t.names.vi || t.key])) },
   ]),
 ) as Record<Lang, Dict>;
