@@ -2707,7 +2707,8 @@
     if (!v) return "";
     if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(v)) return v;
     if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return ""; // chặn javascript:, data:…
-    return `https://${v}`;
+    // "shop.abc.com" là web ngoài; "blog/ten-bai" là trang trong web.
+    return /^[^/\s]+\.[a-z]{2,}(\/|$)/i.test(v) ? `https://${v}` : `/${v}`;
   };
 
   // Dùng chung cho menu đầu trang và link chân trang.
@@ -2750,7 +2751,8 @@
     });
   }
 
-  const readMenu = (list = menuItems) => list.map((m) => {
+  // Dòng để trống hoàn toàn thì bỏ qua.
+  const readMenu = (list = menuItems) => list.filter((m) => m.label.trim() || m.url.trim()).map((m) => {
     const item = { label: m.label.trim(), url: safeUrl(m.url), i18n: Object.fromEntries(Object.entries(m.i18n || {}).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) };
     if (m.highlight) item.highlight = true;
     return item;
@@ -2799,7 +2801,7 @@
           <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
           ${translationHtml(data)}
         </div>
-        <div><button class="btn primary" id="s-save" type="submit">Lưu thay đổi</button></div>
+        <div><button class="btn primary" id="s-save" type="submit">Lưu thay đổi</button> <span class="hint" id="s-result" role="status"></span></div>
         <p class="hint">Sau khi lưu, web mất 1–2 phút để cập nhật.</p>
         <div id="deploy-slot">${deployHtml()}</div>
       </form>`);
@@ -2839,7 +2841,8 @@
       try {
         const menu = readMenu();
         const footerLinks = readMenu(footerItems);
-        if ([...menu, ...footerLinks].some((m) => !m.label || !m.url)) throw new Error("Mỗi nút trên menu và chân trang cần có tên và link hợp lệ.");
+        const bad = [...menu, ...footerLinks].find((m) => !m.label || !m.url);
+        if (bad) throw new Error(bad.label ? `Nút "${bad.label}" chưa có link. Gõ link, ví dụ https://… hoặc /blog/.` : `Có một nút có link "${bad.url}" nhưng chưa đặt tên.`);
         const next = { ...data, menu, footerLinks, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
@@ -2848,13 +2851,18 @@
           await putFile(`${IMAGES_DIR}/${name}`, bytesToB64(icon.bytes), "Đổi biểu tượng trang");
           next.icon = `/images/${name}`;
         }
-        const res = await putFile(SETTINGS_FILE, textToB64(JSON.stringify(next, null, 2) + "\n"), "Cập nhật cài đặt trang", sha);
+        // Lấy mã bản mới nhất ngay trước khi ghi: trang mở lâu thì mã cũ không còn đúng và GitHub từ chối.
+        const latest = await getFile(SETTINGS_FILE);
+        const merged = { ...JSON.parse(b64ToText(latest.content)), ...next };
+        const res = await putFile(SETTINGS_FILE, textToB64(JSON.stringify(merged, null, 2) + "\n"), "Cập nhật cài đặt trang", latest.sha);
         data = next;
         sha = res.content.sha;
         icon = null;
+        $("#s-result").textContent = "Đã lưu ✓ Web cập nhật sau 1–2 phút.";
         toast("Đã lưu. Web đang cập nhật…");
         watchDeploy(res.commit.sha);
       } catch (err) {
+        $("#s-result").textContent = `Chưa lưu được: ${err.message}`;
         toast(err.message, true);
       } finally {
         button.disabled = false;
