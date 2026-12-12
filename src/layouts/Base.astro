@@ -34,7 +34,7 @@ const fullTitle = rawTitle ?? (title ? `${title} · ${SITE.title}` : SITE.title)
 const abs = (l: Lang) => new URL(localize(viPath, l), Astro.site).href;
 const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
 const home = localize("/", lang);
-const blogHref = localize("/blog/", lang);
+const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
 ---
 <!doctype html>
@@ -100,7 +100,6 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
           {SHOW.topics && <a href="/tag/" aria-current={current("/tag")}>Topics</a>}
           {SHOW.about && <a href="/gioi-thieu/" aria-current={current("/gioi-thieu")}>About</a>}
           <a class="nav-extra" href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
-          <a class="btn small" href={SITE.hoc}>{t.nav.learn}</a>
           <details class="lang-switch">
             <summary aria-label={t.nav.lang}>🌐 {LANG_INFO[lang].short}</summary>
             <ul>
@@ -128,7 +127,7 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
     <footer class="site-footer">
       <div class="wrap">
         <span>© {new Date().getFullYear()} {SITE.author}</span>
-        <span><a href={SITE.hoc}>{t.footerLearn}</a> · <a href={SITE.shop} target="_blank" rel="noopener sponsored">{t.nav.shop}</a> · <a href="/rss.xml">RSS</a> · <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a></span>
+        <span><a href={SITE.shop} target="_blank" rel="noopener sponsored">{t.nav.shop}</a> · <a href="/rss.xml">RSS</a> · <a href={SITE.youtube} target="_blank" rel="noopener">YouTube</a></span>
       </div>
     </footer>
     <script is:inline>
