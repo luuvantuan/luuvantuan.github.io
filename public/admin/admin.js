@@ -2506,10 +2506,16 @@
     if (!("Translator" in window)) return (status.textContent = "Trình duyệt này chưa có bộ dịch. Hãy dùng Chrome bản mới trên máy tính, hoặc tự gõ bản dịch vào các ô bên dưới.");
     button.disabled = true;
     const failed = [];
-    for (const l of LANGS) {
+    // Gọi tạo cả bốn bộ dịch ngay trong cú bấm: Chrome chỉ cho tải gói ngôn ngữ khi vừa bấm.
+    const creating = LANGS.map((l) => {
+      const p = Translator.create({ sourceLanguage: "vi", targetLanguage: TR_CODE[l.code] });
+      p.catch(() => {});
+      return p;
+    });
+    for (const [n, l] of LANGS.entries()) {
       try {
         status.textContent = `Đang dịch sang ${l.label}… (lần đầu Chrome phải tải gói ngôn ngữ, chờ một chút)`;
-        const translator = await Translator.create({ sourceLanguage: "vi", targetLanguage: TR_CODE[l.code] });
+        const translator = await creating[n];
         for (const [key] of TR_FIELDS) {
           const source = $(TR_SOURCE[key]).value.trim();
           const lines = [];
@@ -2518,7 +2524,7 @@
         }
         translator.destroy?.();
       } catch (e) {
-        failed.push(`${l.label} (${e.message})`);
+        failed.push(/user gesture/i.test(e.message) ? `${l.label} (bấm nút Dịch thêm một lần)` : `${l.label} (${e.message})`);
       }
     }
     button.disabled = false;
