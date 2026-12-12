@@ -2039,13 +2039,55 @@
   const TOPIC_LANGS = [{ code: "vi", label: "Tiếng Việt" }, ...LANGS];
   const postsWithTopic = (key) => (state.posts || []).filter((p) => p.data.tags.includes(key));
 
+  // Dịch tên chủ đề bằng bộ dịch của Chrome. Phải gọi ngay trong cú bấm (Chrome chỉ cho tải gói ngôn ngữ lúc đó).
+  const TOPIC_TR = { en: "en", "zh-hans": "zh", "zh-hant": "zh-Hant", es: "es" };
+  function topicTranslators() {
+    if (!("Translator" in window)) throw new Error("Trình duyệt này chưa có bộ dịch. Hãy dùng Chrome bản mới trên máy tính, hoặc tự gõ tên.");
+    return Object.fromEntries(Object.entries(TOPIC_TR).map(([code, target]) => {
+      const p = Translator.create({ sourceLanguage: "vi", targetLanguage: target });
+      p.catch(() => {});
+      return [code, p];
+    }));
+  }
+  const trError = (e) => (/user gesture/i.test(e.message) ? "Chrome đang tải gói ngôn ngữ, bấm nút Dịch thêm một lần." : e.message);
+  const capital = (s) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
+  async function translateMissingTopics(button) {
+    let translators;
+    try { translators = topicTranslators(); } catch (e) { return toast(e.message, true); }
+    button.disabled = true;
+    let count = 0, failed = "";
+    for (const [code, creating] of Object.entries(translators)) {
+      try {
+        const translator = await creating;
+        for (const t of state.topicData) {
+          if (t.names[code] || !t.names.vi) continue;
+          t.names[code] = capital(await translator.translate(t.names.vi));
+          count++;
+        }
+      } catch (e) {
+        failed = trError(e);
+      }
+    }
+    button.disabled = false;
+    if (!count) return toast(failed || "Không còn tên nào thiếu.", !!failed);
+    try {
+      const res = await saveTopics("Dịch tên chủ đề còn thiếu");
+      watchDeploy(res.commit.sha);
+      toast(failed ? `Đã dịch ${count} tên. ${failed}` : `Đã dịch và lưu ${count} tên. Bấm Sửa nếu muốn chỉnh.`);
+    } catch (e) {
+      toast(e.message, true);
+    }
+    renderTopics();
+  }
+
   function renderTopics() {
     editor = null;
     app.innerHTML = shell(
       "topics",
       `
       <div id="deploy-slot">${deployHtml()}</div>
-      <div class="page-head"><h1>Chủ đề</h1></div>
+      <div class="page-head"><h1>Chủ đề</h1><button class="btn" id="topics-translate" type="button">🌐 Dịch tên còn thiếu</button></div>
       <div class="topics-grid">
         <div class="card side-card">
           <h3>Thêm chủ đề mới</h3>
@@ -2070,6 +2112,7 @@
     );
     bindShell();
     bindTopicFields($("#topic-form"));
+    $("#topics-translate").addEventListener("click", (e) => translateMissingTopics(e.currentTarget));
     $("#topic-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const t = readTopicFields($("#topic-form"));
@@ -2097,9 +2140,26 @@
           <div class="row-gap" style="margin-top:0"><input class="input" id="tn-${l.code}" value="${esc(t?.names?.[l.code] || "")}" ${l.code === "vi" ? "required" : `placeholder="Để trống: dùng tên tiếng Việt"`} />
           ${l.code === "zh-hant" ? '<button class="btn small" type="button" data-hant title="Chuyển từ tên 简体">简→繁</button>' : ""}</div>
         </div>`).join("")}
+      <button class="btn small" type="button" data-tr-topic>🌐 Dịch từ tên tiếng Việt</button>
       <div class="field"><label class="label" for="tn-desc">Mô tả (không bắt buộc)</label><textarea class="textarea" id="tn-desc" rows="2">${esc(t?.description || "")}</textarea></div>`;
   }
   function bindTopicFields(root) {
+    $("[data-tr-topic]", root)?.addEventListener("click", async (event) => {
+      const source = $("#tn-vi", root).value.trim();
+      if (!source) return toast("Nhập tên tiếng Việt trước.", true);
+      const button = event.currentTarget;
+      let translators;
+      try { translators = topicTranslators(); } catch (e) { return toast(e.message, true); }
+      button.disabled = true;
+      for (const [code, creating] of Object.entries(translators)) {
+        try {
+          $(`#tn-${code}`, root).value = capital(await (await creating).translate(source));
+        } catch (e) {
+          toast(trError(e), true);
+        }
+      }
+      button.disabled = false;
+    });
     $("[data-hant]", root)?.addEventListener("click", async () => {
       const src = $("#tn-zh-hans", root).value.trim();
       if (!src) return toast("Nhập tên 简体 trước.", true);
