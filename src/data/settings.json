@@ -11,29 +11,33 @@
       "tagline": "Complete every moment",
       "heading": "Luu Van Tuan · An ordinary person and an extraordinary dream",
       "intro": "My notes on the days of my life",
-      "emptyNote": "The first articles are coming out.",
-      "description": "his notes on his days."
+      "emptyNote": "First releases coming out",
+      "description": "My notes on the days of my life",
+      "footerText": "Luu Van Tuan"
     },
     "zh-hans": {
       "tagline": "完成每一刻",
       "heading": "卢文团·一个普通人和一个非凡的梦想",
       "intro": "我生命中的笔记",
-      "emptyNote": "第一篇文章即将出版。",
-      "description": "他对他日子的笔记。"
+      "emptyNote": "首次发布",
+      "description": "我生命中的笔记",
+      "footerText": "卢文团"
     },
     "zh-hant": {
       "tagline": "完成每一刻",
       "heading": "luu van tuan · 一個普通人和一個非凡的夢想",
       "intro": "我關於我生命中的日子的筆記",
-      "emptyNote": "第一篇文章要出來了。",
-      "description": "他在他日子裡的筆記。"
+      "emptyNote": "第一個版本出來",
+      "description": "我關於我生命中的日子的筆記",
+      "footerText": "盧範圖"
     },
     "es": {
       "tagline": "Completa cada momento",
       "heading": "Luu van Tuan · Una persona ordinaria y un sueño extraordinario",
       "intro": "Mis notas sobre los días de mi vida",
-      "emptyNote": "Están saliendo los primeros artículos.",
-      "description": "sus notas sobre sus días."
+      "emptyNote": "Primeros lanzamientos que salen",
+      "description": "Mis notas sobre los días de mi vida",
+      "footerText": "Luu Van Tuan"
     }
   },
   "menu": [
@@ -42,37 +46,60 @@
       "url": "/",
       "i18n": {
         "zh-hans": "博客",
-        "zh-hant": "部落格"
+        "zh-hant": "部落格",
+        "en": "blog",
+        "es": "Blog"
       }
     },
     {
-      "label": "Shop",
+      "label": "Shopee",
       "url": "https://shop.luuvantuan.com",
       "i18n": {
-        "zh-hans": "好物推荐",
-        "zh-hant": "好物推薦",
-        "es": "Tienda"
+        "en": "shopee",
+        "zh-hans": "肖佩",
+        "zh-hant": "商店",
+        "es": "fascinador"
       }
     },
     {
       "label": "YouTube",
       "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
-      "i18n": {}
+      "i18n": {
+        "en": "YouTube",
+        "zh-hans": "youtube",
+        "zh-hant": "優酷",
+        "es": "Youtube"
+      }
     },
     {
       "label": "Facebook",
       "url": "https://facebook.com/luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "Facebook",
+        "zh-hans": "脸书",
+        "zh-hant": "臉書",
+        "es": "FACEBOOK"
+      }
     },
     {
       "label": "Tiktok",
       "url": "https://tiktok.com/@luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "TikTok",
+        "zh-hans": "抖音",
+        "zh-hant": "抖音",
+        "es": "calzoncillos"
+      }
     },
     {
       "label": "Instagram",
       "url": "https://instagram.com/luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "Instagram",
+        "zh-hans": "instagram",
+        "zh-hant": "Instagram",
+        "es": "Instagram"
+      }
     }
   ],
   "footerText": "Lưu Văn Tuấn",
@@ -80,36 +107,62 @@
     {
       "label": "Blog",
       "url": "/",
-      "i18n": {}
+      "i18n": {
+        "en": "blog",
+        "zh-hans": "博客",
+        "zh-hant": "網誌",
+        "es": "Blog"
+      }
     },
     {
-      "label": "Shop",
+      "label": "Shopee",
       "url": "https://shop.luuvantuan.com",
       "i18n": {
-        "zh-hans": "好物推荐",
-        "zh-hant": "好物推薦",
-        "es": "Tienda"
+        "en": "shopee",
+        "zh-hans": "肖佩",
+        "zh-hant": "商店",
+        "es": "fascinador"
       }
     },
     {
       "label": "YouTube",
       "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
-      "i18n": {}
+      "i18n": {
+        "en": "YouTube",
+        "zh-hans": "youtube",
+        "zh-hant": "優酷",
+        "es": "Youtube"
+      }
     },
     {
       "label": "Facebook",
       "url": "https://facebook.com/luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "Facebook",
+        "zh-hans": "脸书",
+        "zh-hant": "臉書",
+        "es": "FACEBOOK"
+      }
     },
     {
       "label": "Tiktok",
       "url": "https://tiktok.com/@luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "TikTok",
+        "zh-hans": "抖音",
+        "zh-hant": "抖音",
+        "es": "calzoncillos"
+      }
     },
     {
       "label": "Instagram",
       "url": "https://instagram.com/luuvantuandotcom",
-      "i18n": {}
+      "i18n": {
+        "en": "Instagram",
+        "zh-hans": "instagram",
+        "zh-hant": "Instagram",
+        "es": "Instagram"
+      }
     }
   ]
 }
