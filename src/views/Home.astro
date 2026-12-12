@@ -14,9 +14,12 @@ const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
 
 // Chữ giới thiệu tiếng Việt sửa ở Quản trị → Cài đặt (để trống là ẩn dòng đó). Ngôn ngữ khác dùng bản dịch sẵn.
 const vi = lang === "vi";
-const heading = vi ? settings.heading : `${SITE.title} · ${t.tagline}`;
-const intro = (vi ? settings.intro : t.description).split(/\n+/).map((x) => x.trim()).filter(Boolean);
-const note = vi && posts.length === 0 ? settings.emptyNote : t.blog.intro(posts.length);
+// Ô tiếng Việt để trống thì ẩn ở mọi ngôn ngữ; ô dịch để trống thì dùng chữ có sẵn.
+const tr = (settings as { i18n?: Record<string, Record<string, string>> }).i18n?.[lang];
+const pickText = (key: "heading" | "intro" | "emptyNote", fallback: string) => (vi ? settings[key] : settings[key] ? tr?.[key] || fallback : "");
+const heading = pickText("heading", `${SITE.title} · ${t.tagline}`);
+const intro = pickText("intro", t.description).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
 // Dữ liệu có cấu trúc cho Google: người (Lưu Văn Tuấn · Sứ giả ánh sáng) và trang web.
 const jsonLd = {

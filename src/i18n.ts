@@ -460,7 +460,15 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
 // Gộp tên chủ đề (từ src/data/topics.json) vào từ điển từng ngôn ngữ.
 // Tên, slogan, mô tả đặt ở trang quản trị → Cài đặt đè lên chữ có sẵn.
 // Slogan còn nguyên mặc định thì các ngôn ngữ khác giữ bản dịch của chúng; đã đổi thì mọi ngôn ngữ dùng slogan mới.
+import settings from "./data/settings.json";
+
 function fromSettings(l: Lang) {
+  // Bản dịch anh lưu ở Cài đặt (settings.i18n.<ngôn ngữ>) được ưu tiên.
+  const tr = (settings as { i18n?: Record<string, Record<string, string>> }).i18n?.[l];
+  if (l !== "vi" && (tr?.tagline || tr?.description)) {
+    const tagline = tr.tagline || DICT[l].tagline;
+    return { tagline, homeTitle: `${SITE.title} | ${tagline}`, ...(tr.description ? { description: tr.description } : {}) };
+  }
   const changed = SITE.tagline !== DICT.vi.tagline;
   const tagline = l === "vi" || changed ? SITE.tagline : DICT[l].tagline;
   const homeTitle = changed || l === "vi" ? `${SITE.title} | ${tagline}` : DICT[l].homeTitle.replace("Lưu Văn Tuấn", SITE.title);

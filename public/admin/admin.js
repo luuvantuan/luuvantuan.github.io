@@ -2487,6 +2487,47 @@
     }
   }
 
+  // Các chữ dịch được sang 4 ngôn ngữ. Dịch bằng bộ dịch có sẵn trong Chrome (miễn phí, chạy trên máy).
+  const TR_FIELDS = [["tagline", "Slogan"], ["heading", "Tiêu đề lớn"], ["intro", "Đoạn giới thiệu"], ["emptyNote", "Dòng khi chưa có bài"], ["description", "Mô tả trang"]];
+  const TR_SOURCE = { tagline: "#s-tagline", heading: "#s-heading", intro: "#s-intro", emptyNote: "#s-empty", description: "#s-desc" };
+  const TR_CODE = { en: "en", "zh-hans": "zh", "zh-hant": "zh-Hant", es: "es" };
+
+  function translationHtml(data) {
+    return LANGS.map((l) => `
+      <details><summary>${esc(l.label)}</summary>
+        <div style="display:grid;gap:8px;margin:8px 0">
+          ${TR_FIELDS.map(([key, label]) => `<label>${label}<br /><textarea data-tr="${l.code}" data-key="${key}" rows="${key === "intro" || key === "description" ? 3 : 1}" style="width:100%">${esc(data.i18n?.[l.code]?.[key] || "")}</textarea></label>`).join("")}
+        </div>
+      </details>`).join("");
+  }
+
+  // Dịch từng dòng để giữ nguyên chỗ xuống đoạn; tên riêng giữ nguyên nếu dòng chỉ là tên trang.
+  async function translateAll(button, status) {
+    if (!("Translator" in window)) return (status.textContent = "Trình duyệt này chưa có bộ dịch. Hãy dùng Chrome bản mới trên máy tính, hoặc tự gõ bản dịch vào các ô bên dưới.");
+    button.disabled = true;
+    const failed = [];
+    for (const l of LANGS) {
+      try {
+        status.textContent = `Đang dịch sang ${l.label}… (lần đầu Chrome phải tải gói ngôn ngữ, chờ một chút)`;
+        const translator = await Translator.create({ sourceLanguage: "vi", targetLanguage: TR_CODE[l.code] });
+        for (const [key] of TR_FIELDS) {
+          const source = $(TR_SOURCE[key]).value.trim();
+          const lines = [];
+          for (const line of source.split("\n")) lines.push(line.trim() ? await translator.translate(line.trim()) : "");
+          $(`[data-tr="${l.code}"][data-key="${key}"]`).value = lines.join("\n").trim();
+        }
+        translator.destroy?.();
+      } catch (e) {
+        failed.push(`${l.label} (${e.message})`);
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed.length ? `Chưa dịch được: ${failed.join("; ")}` : "Đã dịch xong. Mở từng ngôn ngữ để xem lại, rồi bấm Lưu thay đổi.";
+  }
+
+  const readTranslations = () => Object.fromEntries(LANGS.map((l) => [l.code, Object.fromEntries(
+    TR_FIELDS.map(([key]) => [key, $(`[data-tr="${l.code}"][data-key="${key}"]`).value.trim()]).filter(([, v]) => v))]));
+
   async function renderSettings() {
     app.innerHTML = shell("settings", `<p class="boot">Đang tải cài đặt…</p>`);
     bindShell();
@@ -2514,12 +2555,18 @@
           <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain;margin:8px 0" src="${esc(mediaSrc(data.icon))}" /><br />
           <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
         </div>
+        <div>
+          <button class="btn" id="s-translate" type="button">🌐 Dịch sang Anh, Trung, Tây Ban Nha</button>
+          <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
+          ${translationHtml(data)}
+        </div>
         <div><button class="btn primary" id="s-save" type="submit">Lưu thay đổi</button></div>
         <p class="hint">Sau khi lưu, web mất 1–2 phút để cập nhật.</p>
         <div id="deploy-slot">${deployHtml()}</div>
       </form>`);
     bindShell();
     let icon = null;
+    $("#s-translate").addEventListener("click", (e) => translateAll(e.currentTarget, $("#s-tr-status")));
     $("#s-icon").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -2537,7 +2584,7 @@
       const button = $("#s-save");
       button.disabled = true;
       try {
-        const next = { ...data, heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        const next = { ...data, i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
           // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.
