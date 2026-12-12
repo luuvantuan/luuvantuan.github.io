@@ -1,4 +1,5 @@
 ---
+import settings from "../data/settings.json";
 import "../styles/global.css";
 import { SITE, SHOW } from "../site";
 import { LANGS, LANG_INFO, DEFAULT_LANG, T, localize, splitPath, type Lang } from "../i18n";
@@ -36,6 +37,18 @@ const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
 const home = localize("/", lang);
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
+// Menu do anh đặt ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
+const menu = ((settings as { menu?: { label: string; url: string; highlight?: boolean; i18n?: Record<string, string> }[] }).menu ?? []).map((item) => {
+  const external = /^[a-z]+:/i.test(item.url);
+  const href = item.url === "/" ? home : item.url;
+  return {
+    text: (lang !== "vi" && item.i18n?.[lang]) || item.label,
+    href,
+    external,
+    highlight: item.highlight,
+    now: !external && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
+  };
+});
 ---
 <!doctype html>
 <html lang={LANG_INFO[lang].html}>
@@ -96,11 +109,11 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
       <div class="wrap">
         <a class="brand" href={home}>{SITE.title}</a>
         <nav class="nav" aria-label={t.nav.main}>
-          <a class="nav-blog" href={blogHref} aria-current={current(blogHref)}>{t.nav.blog}</a>
-          <a class="nav-extra" href={SITE.shop} target="_blank" rel="noopener sponsored">{t.nav.shop}</a>
+          {menu.map((m) => (
+            <a class={m.highlight ? "btn small" : undefined} href={m.href} aria-current={m.now} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
+          ))}
           {SHOW.topics && <a href="/tag/" aria-current={current("/tag")}>Topics</a>}
           {SHOW.about && <a href="/gioi-thieu/" aria-current={current("/gioi-thieu")}>About</a>}
-          <a class="nav-extra" href={SITE.youtube} target="_blank" rel="noopener">YouTube</a>
           <details class="lang-switch">
             <summary aria-label={t.nav.lang}>🌐 {LANG_INFO[lang].short}</summary>
             <ul>

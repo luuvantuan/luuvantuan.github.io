@@ -35,5 +35,28 @@
       "emptyNote": "Están saliendo los primeros artículos.",
       "description": "sus notas sobre sus días."
     }
-  }
+  },
+  "menu": [
+    {
+      "label": "Blog",
+      "url": "/",
+      "i18n": {
+        "zh-hans": "博客",
+        "zh-hant": "部落格"
+      }
+    },
+    {
+      "label": "Shop",
+      "url": "https://shop.luuvantuan.com",
+      "i18n": {
+        "zh-hans": "好物推荐",
+        "zh-hant": "好物推薦",
+        "es": "Tienda"
+      }
+    },
+    {
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1"
+    }
+  ]
 }
