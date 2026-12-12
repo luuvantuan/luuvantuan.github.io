@@ -68,6 +68,11 @@
       "label": "Tiktok",
       "url": "https://tiktok.com/@luuvantuandotcom",
       "i18n": {}
+    },
+    {
+      "label": "Instagram",
+      "url": "https://instagram.com/luuvantuandotcom",
+      "i18n": {}
     }
   ],
   "footerText": "Lưu Văn Tuấn",
@@ -99,6 +104,11 @@
     {
       "label": "Tiktok",
       "url": "https://tiktok.com/@luuvantuandotcom",
+      "i18n": {}
+    },
+    {
+      "label": "Instagram",
+      "url": "https://instagram.com/luuvantuandotcom",
       "i18n": {}
     }
   ]
