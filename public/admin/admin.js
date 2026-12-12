@@ -2505,7 +2505,11 @@
       <form id="settings-form" style="max-width:640px;display:grid;gap:16px">
         <label>Tên trang<br /><input id="s-title" required maxlength="60" style="width:100%" value="${esc(data.title)}" /></label>
         <label>Slogan<br /><input id="s-tagline" required maxlength="80" style="width:100%" value="${esc(data.tagline)}" /></label>
-        <label>Mô tả ngắn (hiện ở trang chủ và trên Google)<br /><textarea id="s-desc" rows="3" maxlength="300" style="width:100%">${esc(data.description)}</textarea></label>
+        <label>Tiêu đề lớn ở trang chủ<br /><input id="s-heading" maxlength="120" style="width:100%" value="${esc(data.heading || "")}" /></label>
+        <label>Đoạn giới thiệu ở trang chủ (mỗi dòng là một đoạn)<br /><textarea id="s-intro" rows="4" maxlength="1500" style="width:100%">${esc(data.intro || "")}</textarea></label>
+        <label>Dòng hiện khi chưa có bài viết<br /><input id="s-empty" maxlength="200" style="width:100%" value="${esc(data.emptyNote || "")}" /></label>
+        <p class="hint" style="margin:0">Để trống ô nào thì dòng đó ẩn đi. Các ô này áp dụng cho trang tiếng Việt.</p>
+        <label>Mô tả trang (dùng cho Google và khi chia sẻ link)<br /><textarea id="s-desc" rows="3" maxlength="300" style="width:100%">${esc(data.description)}</textarea></label>
         <div>Biểu tượng trang (ảnh vuông; hiện trên tab trình duyệt)<br />
           <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain;margin:8px 0" src="${esc(mediaSrc(data.icon))}" /><br />
           <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
@@ -2533,7 +2537,7 @@
       const button = $("#s-save");
       button.disabled = true;
       try {
-        const next = { title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        const next = { ...data, heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
           // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.
