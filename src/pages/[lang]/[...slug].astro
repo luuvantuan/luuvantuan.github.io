@@ -1,7 +1,7 @@
 ---
-import PostView from "../../../views/PostView.astro";
-import { getPosts } from "../../../utils";
-import { OTHER_LANGS } from "../../../i18n";
+import PostView from "../../views/PostView.astro";
+import { getPosts } from "../../utils";
+import { OTHER_LANGS } from "../../i18n";
 
 export async function getStaticPaths() {
   const posts = await getPosts();

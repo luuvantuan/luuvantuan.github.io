@@ -118,7 +118,7 @@
     scheduled: ['<span class="pill scheduled">Hẹn giờ</span>', "Hẹn giờ"],
     published: ['<span class="pill published">Đã đăng</span>', "Đã đăng"],
   };
-  const postUrl = (slug, lang = "vi") => `${SITE_URL}${lang === "vi" ? "" : "/" + lang}/blog/${encodeURIComponent(slug)}/`;
+  const postUrl = (slug, lang = "vi") => `${SITE_URL}${lang === "vi" ? "" : "/" + lang}/${encodeURIComponent(slug)}/`;
 
   let toastTimer;
   function toast(msg, isError = false) {
@@ -1749,7 +1749,7 @@
       `<div class="field"><label class="label" for="l-text">Chữ hiển thị</label><input class="input" id="l-text" value="${esc(selected)}" placeholder="Ví dụ: kênh YouTube của mình" /></div>
        <div class="field"><label class="label" for="l-url">Địa chỉ link</label><input class="input" id="l-url" required placeholder="https://… hoặc chọn bài bên dưới" /></div>
        ${others.length ? `<div class="field"><label class="label">Hoặc link tới bài khác trên blog</label><div class="link-pick">${others
-         .map((p) => `<button class="link-btn" type="button" data-url="/blog/${esc(p.slug)}/" data-title="${esc(p.data.title)}">${esc(p.data.title)}</button>`).join("")}</div></div>` : ""}`,
+         .map((p) => `<button class="link-btn" type="button" data-url="/${esc(p.slug)}/" data-title="${esc(p.data.title)}">${esc(p.data.title)}</button>`).join("")}</div></div>` : ""}`,
       `<button class="btn" value="cancel" formnovalidate>Hủy</button><button class="btn primary" id="l-ok" type="submit">Chèn link</button>`,
     );
     $$("[data-url]", form).forEach((b) => b.addEventListener("click", () => {
@@ -2447,6 +2447,10 @@
     if (!p.data.title.trim()) { toast("Bài cần có tiêu đề.", true); $("#f-title").focus(); return; }
     if (!editor.isTr) {
       if (!editor.slug) { toast("Đường dẫn chưa hợp lệ.", true); $("#f-slug").focus(); return; }
+      // Bài nằm ngay sau tên miền nên không được trùng tên với trang có sẵn.
+      if (editor.isNew && ["blog", "admin", "tag", "en", "zh-hans", "zh-hant", "es", "404", "images", "videos"].includes(editor.slug)) {
+        toast(`Đường dẫn "${editor.slug}" trùng với trang có sẵn. Hãy đổi đường dẫn khác.`, true); $("#f-slug").focus(); return;
+      }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.data.date)) { toast("Hãy chọn ngày đăng.", true); $("#f-date").focus(); return; }
     }
     if (!asDraft && !p.body.trim()) { toast("Bài chưa có nội dung.", true); return; }
@@ -2719,7 +2723,7 @@
       <div class="card" style="padding:10px;display:grid;gap:6px" data-row="${i}">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <input data-m="label" maxlength="30" placeholder="Tên nút" value="${esc(m.label)}" style="flex:1;min-width:120px" />
-          <input data-m="url" placeholder="Link: https://… hoặc /blog/" value="${esc(m.url)}" style="flex:2;min-width:180px" />
+          <input data-m="url" placeholder="Link: https://… hoặc /ten-bai/" value="${esc(m.url)}" style="flex:2;min-width:180px" />
           <button class="btn small" type="button" data-move="-1" title="Đưa lên" ${i === 0 ? "disabled" : ""}>↑</button>
           <button class="btn small" type="button" data-move="1" title="Đưa xuống" ${i === items.length - 1 ? "disabled" : ""}>↓</button>
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>

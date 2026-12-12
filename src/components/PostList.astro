@@ -15,7 +15,7 @@ const items = await Promise.all(posts.map(async (post) => ({ post, tr: await get
   <ul class="post-list">
     {items.map(({ post, tr }) => (
       <li>
-        <a href={localize(`/blog/${post.id}/`, lang)} class={post.data.image ? "has-thumb" : undefined}>
+        <a href={localize(`/${post.id}/`, lang)} class={post.data.image ? "has-thumb" : undefined}>
           {post.data.image && (
             <img class="post-thumb" src={post.data.image} alt={post.data.imageAlt ?? ""} width="160" height="120" loading="lazy" decoding="async" />
           )}

@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 
 // Trang bài ở ngôn ngữ khác chỉ vào sitemap khi đã có bản dịch (src/content/dich/<ngôn ngữ>/<bài>.md).
 const untranslated = (page) => {
-  const m = page.match(/\/(en|zh-hans|zh-hant|es)\/blog\/([^/]+)\/?$/);
+  const m = page.match(/\/(en|zh-hans|zh-hant|es)\/([^/]+)\/?$/);
+  if (m && ["blog", "tag", "404"].includes(m[2])) return false;
   return m && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.md`) && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.mdx`);
 };
 

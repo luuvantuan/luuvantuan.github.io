@@ -21,7 +21,7 @@ const seoTitle = tr?.data.seoTitle || (tr ? undefined : post.data.seoTitle);
 const versions = [DEFAULT_LANG, ...(await translatedLangs(post.id))] as Lang[];
 const textLang = translated ? undefined : "vi";
 // Dữ liệu có cấu trúc cho Google: bài viết, ảnh thu nhỏ, tác giả, ngày đăng.
-const pageUrl = new URL(localize(`/blog/${post.id}/`, translated ? lang : DEFAULT_LANG), Astro.site).href;
+const pageUrl = new URL(localize(`/${post.id}/`, translated ? lang : DEFAULT_LANG), Astro.site).href;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -58,7 +58,7 @@ const newerTitle = newer && (await titleOf(newer));
       </p>
       <h1 lang={textLang}>{title}</h1>
       {description && <p class="lead" lang={textLang}>{description}</p>}
-      {!translated && <p class="meta only-vi">🌐 {t.post.onlyVi} <a href={`/blog/${post.id}/`} hreflang="vi" target="_self" data-lang="vi">Tiếng Việt</a></p>}
+      {!translated && <p class="meta only-vi">🌐 {t.post.onlyVi} <a href={`/${post.id}/`} hreflang="vi" target="_self" data-lang="vi">Tiếng Việt</a></p>}
       {SHOW.topics && post.data.tags.length > 0 && (
         <ul class="tags">
           {post.data.tags.map((x) => <li><a href={`/tag/${slugify(x)}/`}>{t.topics[x] ?? x}</a></li>)}
@@ -76,8 +76,8 @@ const newerTitle = newer && (await titleOf(newer));
   <footer class="post-footer">
     <a class="meta" href={localize("/blog/", lang)}>{t.post.back}</a>
     <nav class="post-nav" aria-label={t.post.navLabel}>
-      {older && <a href={localize(`/blog/${older.id}/`, lang)}><span>{t.post.prev}</span>{olderTitle}</a>}
-      {newer && <a class="next" href={localize(`/blog/${newer.id}/`, lang)}><span>{t.post.next}</span>{newerTitle}</a>}
+      {older && <a href={localize(`/${older.id}/`, lang)}><span>{t.post.prev}</span>{olderTitle}</a>}
+      {newer && <a class="next" href={localize(`/${newer.id}/`, lang)}><span>{t.post.next}</span>{newerTitle}</a>}
     </nav>
   </footer>
 </Base>
