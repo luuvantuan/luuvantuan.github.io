@@ -56,11 +56,27 @@
     },
     {
       "label": "YouTube",
-      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1"
+      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
+      "i18n": {}
+    },
+    {
+      "label": "Facebook",
+      "url": "https://facebook.com/luuvantuandotcom",
+      "i18n": {}
+    },
+    {
+      "label": "Tiktok",
+      "url": "https://tiktok.com/@luuvantuandotcom",
+      "i18n": {}
     }
   ],
   "footerText": "Lưu Văn Tuấn",
   "footerLinks": [
+    {
+      "label": "Blog",
+      "url": "/",
+      "i18n": {}
+    },
     {
       "label": "Shop",
       "url": "https://shop.luuvantuan.com",
@@ -71,12 +87,19 @@
       }
     },
     {
-      "label": "RSS",
-      "url": "/rss.xml"
+      "label": "YouTube",
+      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
+      "i18n": {}
     },
     {
-      "label": "YouTube",
-      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1"
+      "label": "Facebook",
+      "url": "https://facebook.com/luuvantuandotcom",
+      "i18n": {}
+    },
+    {
+      "label": "Tiktok",
+      "url": "https://tiktok.com/@luuvantuandotcom",
+      "i18n": {}
     }
   ]
 }
