@@ -5,5 +5,35 @@
   "icon": "/favicon.svg",
   "heading": "Lưu Văn Tuấn · một người bình thường và một giấc mơ phi thường",
   "intro": "Ghi chép của mình về những ngày đang sống",
-  "emptyNote": "Những bài đầu tiên sắp ra mắt."
+  "emptyNote": "Những bài đầu tiên sắp ra mắt.",
+  "i18n": {
+    "en": {
+      "tagline": "Complete every moment",
+      "heading": "Luu Van Tuan · An ordinary person and an extraordinary dream",
+      "intro": "My notes on the days of my life",
+      "emptyNote": "The first articles are coming out.",
+      "description": "his notes on his days."
+    },
+    "zh-hans": {
+      "tagline": "完成每一刻",
+      "heading": "卢文团·一个普通人和一个非凡的梦想",
+      "intro": "我生命中的笔记",
+      "emptyNote": "第一篇文章即将出版。",
+      "description": "他对他日子的笔记。"
+    },
+    "zh-hant": {
+      "tagline": "完成每一刻",
+      "heading": "luu van tuan · 一個普通人和一個非凡的夢想",
+      "intro": "我關於我生命中的日子的筆記",
+      "emptyNote": "第一篇文章要出來了。",
+      "description": "他在他日子裡的筆記。"
+    },
+    "es": {
+      "tagline": "Completa cada momento",
+      "heading": "Luu van Tuan · Una persona ordinaria y un sueño extraordinario",
+      "intro": "Mis notas sobre los días de mi vida",
+      "emptyNote": "Están saliendo los primeros artículos.",
+      "description": "sus notas sobre sus días."
+    }
+  }
 }
