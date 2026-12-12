@@ -1029,6 +1029,100 @@
 
   // ===== Trình soạn bài (tiếng Việt và bản dịch) =====
   // lang = "vi" (bài gốc) hoặc mã ngôn ngữ bản dịch. copyFrom: nhân bản từ bài khác.
+  // ===== Dịch bài viết bằng bộ dịch của Chrome =====
+  // Dịch một dòng Markdown: giữ nguyên ký hiệu đầu dòng, link, ảnh, mã và thẻ HTML; chỉ dịch phần chữ.
+  async function translateLine(translator, line) {
+    if (!line.trim()) return line;
+    const head = line.match(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+\.\s+)*/)[0];
+    const parts = line.slice(head.length).split(/(!?\[[^\]]*\]\([^)]*\)|<[^>]+>|`[^`]*`|https?:\/\/\S+|\*\*|\|)/);
+    let out = "";
+    for (const part of parts) {
+      const link = part.match(/^(!?)\[([^\]]*)\]\(([^)]*)\)$/);
+      if (link) out += `${link[1]}[${link[2] ? await translator.translate(link[2]) : ""}](${link[3]})`;
+      else if (/^(<[^>]+>|`[^`]*`|https?:\/\/\S+|\*\*|\|)$/.test(part) || !/\p{L}/u.test(part)) out += part;
+      else {
+        const [, before, text, after] = part.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        out += before + (await translator.translate(text)) + after;
+      }
+    }
+    return head + out;
+  }
+
+  async function translatePost(translator, source, onProgress = () => {}) {
+    const text = async (value) => (value && value.trim() ? translator.translate(value.trim()) : "");
+    const lines = source.body.split("\n");
+    const out = [];
+    let fence = false;
+    for (const [n, line] of lines.entries()) {
+      if (/^\s*(```|~~~)/.test(line)) { fence = !fence; out.push(line); continue; }
+      out.push(fence ? line : await translateLine(translator, line));
+      if (n % 10 === 0) onProgress(Math.round((100 * n) / lines.length));
+    }
+    const d = source.data;
+    return {
+      data: { ...blankData(), date: "", tags: [], draft: false, title: await text(d.title), description: await text(d.description), seoTitle: await text(d.seoTitle), keyword: await text(d.keyword) },
+      body: out.join("\n"),
+      extra: {},
+    };
+  }
+
+  // Nút ở bài tiếng Việt: dịch sang các ngôn ngữ còn thiếu (hoặc dịch lại tất cả) rồi lưu trong một lần.
+  async function translateWholePost(button, status) {
+    if (!editor.original || isDirty()) return toast("Bấm Lưu nháp hoặc Đăng bài trước, rồi mới dịch.", true);
+    const slug = editor.slug;
+    const source = structuredClone(editor.post);
+    let targets = LANGS.map((l) => l.code).filter((code) => !state.trans[slug]?.[code]);
+    if (!targets.length) {
+      if (!confirm("Bài đã đủ 4 bản dịch. Dịch lại và ghi đè tất cả?")) return;
+      targets = LANGS.map((l) => l.code);
+    }
+    let translators;
+    try { translators = topicTranslators(); } catch (e) { return toast(e.message, true); }
+    button.disabled = true;
+    const changes = [], failed = [];
+    for (const code of targets) {
+      try {
+        const translator = await translators[code];
+        const result = await translatePost(translator, source, (p) => (status.textContent = `Đang dịch ${langLabel(code)}… ${p}%`));
+        changes.push({ code, path: state.trans[slug]?.[code]?.path || `${DICH_DIR}/${code}/${slug}.md`, content: serializePost(result, true) });
+      } catch (e) {
+        failed.push(`${langLabel(code)}: ${trError(e)}`);
+      }
+    }
+    try {
+      if (changes.length) {
+        status.textContent = "Đang lưu bản dịch…";
+        const sha = await commitChanges(changes.map(({ path, content }) => ({ path, content })), `Dịch bài: ${source.data.title}`);
+        state.trans[slug] = state.trans[slug] || {};
+        for (const c of changes) state.trans[slug][c.code] = { path: c.path, sha: null };
+        watchDeploy(sha);
+      }
+      status.textContent = [changes.length ? `Đã dịch và lưu ${changes.length} bản. Bấm từng ngôn ngữ để đọc lại.` : "", ...failed].filter(Boolean).join(" ");
+    } catch (e) {
+      status.textContent = `Chưa lưu được bản dịch: ${e.message}`;
+    }
+    button.disabled = false;
+  }
+
+  // Nút ở trang một bản dịch: điền bản dịch vào khung soạn để đọc lại rồi tự bấm lưu.
+  async function translateIntoEditor(button) {
+    const code = editor.lang;
+    if ($("#f-body").value.trim() && !confirm("Ghi đè nội dung đang có bằng bản dịch máy?")) return;
+    let translators;
+    try { translators = topicTranslators(); } catch (e) { return toast(e.message, true); }
+    button.disabled = true;
+    try {
+      const label = button.textContent;
+      const result = await translatePost(await translators[code], editor.base, (p) => (button.textContent = `Đang dịch… ${p}%`));
+      button.textContent = label;
+      loadIntoEditor(result);
+      toast("Đã dịch. Đọc lại rồi bấm lưu bản dịch.");
+    } catch (e) {
+      toast(trError(e), true);
+    }
+    button.disabled = false;
+  }
+
   async function renderEditor(slug, lang = "vi", copyFrom = null) {
     const isTr = lang !== "vi";
     const base = slug ? state.posts.find((p) => p.slug === slug) : null;
@@ -1108,6 +1202,7 @@
           <div class="card side-card">
             <h3>Bản dịch</h3>
             <p class="hint" style="margin-top:0">Bài gốc: <a href="#/edit/${encodeURIComponent(slug)}">${esc(base.data.title)}</a>. Bản dịch dùng chung ngày đăng, chủ đề, ảnh thu nhỏ và đường dẫn với bài gốc, và chỉ hiện trên web khi bài gốc đã đăng.</p>
+            <div class="field"><button class="btn small primary" id="tr-auto" type="button">🌐 Dịch tự động từ bài tiếng Việt</button></div>
             <div class="field"><button class="btn small" id="tr-copy" type="button">Chép bài tiếng Việt vào để dịch</button></div>
             ${lang === "zh-hant" ? `<div class="field"><button class="btn small" id="tr-hant" type="button" ${state.trans[slug]?.["zh-hans"] ? "" : "disabled title='Cần có bản 简体 trước'"}>Chuyển tự động từ bản 简体</button></div>` : ""}
             <div class="tr-switch">${["vi", ...LANGS.map((l) => l.code)].map((l) =>
@@ -1127,14 +1222,17 @@
             ${editor.original ? `<div class="status-line"><span>Lịch sử sửa</span><button class="link-btn" id="btn-revisions" type="button">Xem các bản cũ</button></div>` : ""}
             ${editor.original ? `<div class="field"><button class="link-btn danger" id="btn-delete" type="button">Xóa bài này</button></div>` : ""}
           </div>
-          ${editor.original ? `
           <div class="card side-card">
             <h3>Bản dịch</h3>
+            <div class="field" style="margin-top:0"><button class="btn small primary" id="tr-all" type="button">🌐 Dịch sang 4 ngôn ngữ</button>
+              <div class="hint" id="tr-all-status">${editor.original ? "Dịch máy, nên đọc lại." : "Lưu bài trước, rồi bấm nút này."}</div></div>
+          ${editor.original ? `
             <div class="tr-list">${LANGS.map((l) => {
               const has = state.trans[slug]?.[l.code];
               return `<a class="tr-row" href="#/dich/${l.code}/${encodeURIComponent(slug)}"><span>${esc(l.label)}</span>${has ? '<span class="pill published">Đã dịch · Sửa</span>' : '<span class="pill">+ Thêm</span>'}</a>`;
             }).join("")}</div>
-          </div>` : ""}
+          ` : ""}
+          </div>
           <div class="card side-card">
             <h3>Chủ đề</h3>
             <div class="topic-list">
@@ -1239,6 +1337,8 @@
     );
     bindShell();
     bindEditor();
+    $("#tr-all")?.addEventListener("click", (e) => translateWholePost(e.currentTarget, $("#tr-all-status")));
+    $("#tr-auto")?.addEventListener("click", (e) => translateIntoEditor(e.currentTarget));
     if (auto && $("#auto-restore")) {
       $("#auto-restore").addEventListener("click", () => {
         const restored = parsePost(auto.text);
