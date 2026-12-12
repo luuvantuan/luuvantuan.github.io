@@ -1,11 +1,11 @@
 {
   "title": "Lưu Văn Tuấn",
   "tagline": "trọn vẹn từng khoảnh khắc",
-  "description": "Ghi chép của mình về những ngày đang sống.",
+  "description": "ghi chép của mình về những ngày đang sống",
   "icon": "/favicon.svg",
   "heading": "Lưu Văn Tuấn · một người bình thường và một giấc mơ phi thường",
-  "intro": "Ghi chép của mình về những ngày đang sống",
-  "emptyNote": "Những bài đầu tiên sắp ra mắt.",
+  "intro": "ghi chép của mình về những ngày đang sống",
+  "emptyNote": "những bài đầu tiên sắp ra mắt",
   "i18n": {
     "en": {
       "tagline": "Complete every moment",
