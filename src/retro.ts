@@ -229,3 +229,12 @@ export const HEART: PixelArt = {
   colors: { K: "currentColor" },
   rows: [".KK.KK.", "KKKKKKK", "KKKKKKK", ".KKKKK.", "..KKK..", "...K..."],
 };
+
+// Hình nhỏ trên màn hình LCD của các máy ở Góc tuổi thơ (một màu, theo màu mực màn hình)
+export const LCD_TANK: PixelArt = { colors: { K: "currentColor" }, rows: [
+  ".....K.....", ".....K.....", "KK...K...KK", "KKKKKKKKKKK", "KK.KKKKK.KK", "KKKK...KKKK",
+  "KK.K...K.KK", "KKKK...KKKK", "KK.KKKKK.KK", "KKKKKKKKKKK", "KK.......KK"] };
+export const LCD_TEO: PixelArt = { colors: { K: "currentColor" }, rows: [
+  "..KKK...", ".KKKKK..", ".K.K.K..", ".KKKKK..", "..KKK...", ".KKKKK..", "K.KKK.K.", "..K.K...", ".K...K..", "KK...KK."] };
+export const LCD_BANANA: PixelArt = { colors: { K: "currentColor" }, rows: [
+  "......K", ".....K.", "....KK.", "K..KKK.", ".KKKK..", "..KK..."] };
