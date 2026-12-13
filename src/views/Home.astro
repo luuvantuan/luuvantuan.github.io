@@ -12,6 +12,7 @@ import Toys from "../components/Toys.astro";
 import { ICONS, RETRO, iconFor } from "../retro";
 import Guestbook from "../components/Guestbook.astro";
 import Cassette from "../components/Cassette.astro";
+import tape from "../data/cat-xet.json";
 import Profile9x from "../components/Profile9x.astro";
 import BrickGame from "../components/BrickGame.astro";
 import TankGame from "../components/TankGame.astro";
@@ -66,6 +67,7 @@ const jsonLd = {
     },
   ],
 };
+const hasTracks = [...tape.matA, ...tape.matB].some((t) => (t as { youtube?: string }).youtube);
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
   <div class="marquee" role="presentation">
@@ -111,10 +113,10 @@ const jsonLd = {
       <Profile9x lang={lang} />
 
       <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys tapeName={x.tape} tapeHint={x.tapeHint} gameName={x.game} tankName={x.tank} />
+        <Toys tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} gameName={x.game} tankName={x.tank} />
         <BrickGame lang={lang} />
         <TankGame lang={lang} />
-        <Cassette lang={lang} />
+        {hasTracks && <Cassette lang={lang} />}
       </Window>
 
       <Window title={x.gb} icon="letter" id="luu-but">

@@ -467,3 +467,5 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
 .deck-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .deck-foot small { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .tape-dlg.playing .reel { animation: none; } }
+.tape-body.blank { cursor: default; filter: grayscale(.6); opacity: .85; }
+.tape-body.blank .tape-label { background: #fff3d6; }
