@@ -4,8 +4,8 @@
 import Pixel from "./Pixel.astro";
 import { PET, HEART } from "../retro";
 
-interface Props { feedLabel: string; musicOn: string; musicOff: string; musicHint: string }
-const { feedLabel, musicOn, musicOff, musicHint } = Astro.props;
+interface Props { feedLabel: string; musicOn: string; musicOff: string; musicHint: string; gameOpen: string }
+const { feedLabel, musicOn, musicOff, musicHint, gameOpen } = Astro.props;
 ---
 <div class="toys">
   <div class="toy egg">
@@ -25,18 +25,19 @@ const { feedLabel, musicOn, musicOff, musicHint } = Astro.props;
     </div>
   </div>
 
-  <div class="toy brick" aria-hidden="true">
-    <div class="brick-body">
-      <div class="lcd brick-lcd">
+  <div class="toy brick">
+    <button type="button" class="brick-body" data-game-open aria-label={gameOpen} title={gameOpen}>
+      <span class="lcd brick-lcd">
         <span class="blk b1"></span><span class="blk b2"></span><span class="blk b3"></span>
         <span class="row r1"></span><span class="row r2"></span>
         <span class="score">9999</span>
-      </div>
-      <div class="brick-pad">
+      </span>
+      <span class="brick-pad">
         <span class="pad up"></span><span class="pad left"></span><span class="pad right"></span><span class="pad down"></span>
         <span class="big"></span>
-      </div>
-    </div>
+      </span>
+    </button>
+    <small class="tape-hint">🎮 {gameOpen}</small>
   </div>
 
   <div class="toy tape">

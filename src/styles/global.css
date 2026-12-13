@@ -399,3 +399,27 @@ a:hover { color: var(--brand-dark); }
 .gb-mod-list p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gb-mod-list time { font-size: 13px; opacity: .7; }
 .gb-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Máy chơi game bật lên ---------- */
+.toy.brick { display: grid; justify-items: center; gap: 8px; }
+button.brick-body { display: block; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+button.brick-body:hover { transform: translateY(-2px); }
+button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); outline-offset: 4px; }
+.brick-lcd, .brick-pad { display: block; }
+.game-dlg { padding: 0; max-width: min(440px, 96vw); width: 100%; color: var(--text); background: var(--face); }
+.game-dlg::backdrop { background: rgba(10, 20, 60, .55); }
+.game-dlg .win-title { display: flex; align-items: center; justify-content: space-between; }
+.game-x { width: 32px; height: 28px; font: 22px/1 var(--pixel); cursor: pointer; background: var(--face); color: var(--text);
+  border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); }
+.game-shell { background: linear-gradient(160deg, #f2cf3a, #d9a91a); padding: 16px; border-radius: 0 0 26px 0; color: #2a2108; }
+.game-screen { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; background: #a7b58b; border: 8px solid #3b3b3b; border-radius: 6px; padding: 8px; }
+.game-screen canvas { width: 100%; height: auto; display: block; touch-action: manipulation; image-rendering: pixelated; }
+.game-side { display: grid; align-content: start; gap: 2px; font: 20px/1.1 var(--pixel); color: #1c2414; }
+.game-side b { font-size: 34px; margin-bottom: 8px; }
+.game-msg { margin: 6px 0 0; font-size: 18px; }
+.game-pad { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.game-btn { flex: 1; min-height: 56px; border-radius: 28px; border: 0; cursor: pointer; font: 26px/1 var(--pixel); color: #fff;
+  background: #3b3b3b; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .35), 2px 2px 0 #5a4a10; touch-action: manipulation; }
+.game-btn:active { transform: translate(1px, 1px); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .4); }
+.game-go { background: #c62828; flex: 0 0 64px; border-radius: 50%; }
+.game-help { font-size: 14px; margin: 12px 0 0; }

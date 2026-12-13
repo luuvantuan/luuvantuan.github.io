@@ -1,0 +1,126 @@
+---
+// Game "Đua xe gạch" trong cửa sổ bật lên khi bấm máy chơi game ở Góc tuổi thơ.
+// Lối chơi tự làm (né xe ngược chiều trên màn hình LCD ô vuông), không sao chép game nào.
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+---
+<dialog class="win game-dlg" aria-label={s.game}
+  data-start={s.gameStart} data-over={s.gameOver}>
+  <div class="win-title">
+    <span class="win-name">{s.game}</span>
+    <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+  </div>
+  <div class="game-shell">
+    <div class="game-screen">
+      <canvas width="200" height="400" aria-label={s.game}></canvas>
+      <div class="game-side">
+        <span>{s.gameScore}</span><b class="game-score">0</b>
+        <span>{s.gameBest}</span><b class="game-best">0</b>
+        <p class="game-msg" role="status">{s.gameStart}</p>
+      </div>
+    </div>
+    <div class="game-pad">
+      <button type="button" class="game-btn" data-move="-1" aria-label={s.gameLeft}>◀</button>
+      <button type="button" class="game-btn game-go" aria-label="▶">▶</button>
+      <button type="button" class="game-btn" data-move="1" aria-label={s.gameRight}>▶</button>
+    </div>
+    <p class="game-help">{s.gameHelp}</p>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const dlg = document.querySelector(".game-dlg");
+    if (!dlg) return;
+    const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
+    const scoreEl = dlg.querySelector(".game-score"), bestEl = dlg.querySelector(".game-best"), msg = dlg.querySelector(".game-msg");
+    const COLS = 10, ROWS = 20, C = cv.width / COLS;
+    const ON = "#1c2414", OFF = "rgba(28,36,20,.09)", BG = "#a7b58b";
+    // Xe: rộng 2 ô, cao 3 ô; người chơi ở 3 hàng cuối, mỗi làn rộng 2 ô.
+    const CAR = ["XX", ".X", "XX"], ME = ["XX", "X.", "XX"];
+    const LANES = 5;
+    let lane = 2, cars = [], tick = 0, score = 0, speed = 240, timer = null, state = "idle", road = 0;
+    let best = 0;
+    try { best = +localStorage.getItem("brick-best") || 0; } catch {}
+    bestEl.textContent = best;
+
+    function cell(x, y, on) {
+      g.fillStyle = on ? ON : OFF;
+      g.fillRect(x * C + 2, y * C + 2, C - 4, C - 4);
+      if (on) { g.fillStyle = BG; g.fillRect(x * C + 6, y * C + 6, C - 12, C - 12); g.fillStyle = ON; g.fillRect(x * C + 8, y * C + 8, C - 16, C - 16); }
+    }
+    function draw() {
+      g.fillStyle = BG; g.fillRect(0, 0, cv.width, cv.height);
+      const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      const put = (shape, x, y) => shape.forEach((row, dy) => [...row].forEach((ch, dx) => {
+        if (ch === "X" && y + dy >= 0 && y + dy < ROWS) grid[y + dy][x + dx] = true;
+      }));
+      cars.forEach((c) => put(CAR, c.lane * 2, c.y));
+      put(ME, lane * 2, ROWS - 3);
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) cell(x, y, grid[y][x]);
+      // vạch đường chạy hai bên
+      g.fillStyle = "rgba(28,36,20,.35)";
+      for (let y = (road % 4); y < ROWS; y += 4) { g.fillRect(0, y * C + 4, 2, C * 2 - 8); g.fillRect(cv.width - 2, y * C + 4, 2, C * 2 - 8); }
+    }
+    function hit() { return cars.some((c) => c.lane === lane && c.y + 3 > ROWS - 3 && c.y < ROWS); }
+    function step() {
+      tick++; road++;
+      cars.forEach((c) => c.y++);
+      const before = cars.length;
+      cars = cars.filter((c) => c.y < ROWS);
+      score += before - cars.length;
+      const gap = Math.max(5, 9 - Math.floor(score / 8));
+      if (tick % gap === 0) {
+        // không chặn kín: tối đa 1 xe mới mỗi lượt, ở làn ngẫu nhiên
+        cars.push({ lane: Math.floor(Math.random() * LANES), y: -3 });
+      }
+      scoreEl.textContent = score;
+      if (hit()) return over();
+      draw();
+      const next = Math.max(85, 240 - score * 6);
+      if (next !== speed) { speed = next; clearInterval(timer); timer = setInterval(step, speed); }
+    }
+    function start() {
+      cars = []; tick = 0; score = 0; speed = 240; lane = 2; state = "play";
+      scoreEl.textContent = 0; msg.textContent = "";
+      clearInterval(timer); timer = setInterval(step, speed); draw();
+    }
+    function over() {
+      clearInterval(timer); timer = null; state = "over"; draw();
+      // nháy màn hình khi đâm
+      let n = 0; const fl = setInterval(() => { cv.style.opacity = n % 2 ? 1 : .35; if (++n > 5) { clearInterval(fl); cv.style.opacity = 1; } }, 120);
+      if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("brick-best", best); } catch {} }
+      msg.textContent = dlg.dataset.over;
+    }
+    function move(d) {
+      if (state !== "play") return;
+      lane = Math.min(LANES - 1, Math.max(0, lane + d));
+      if (hit()) return over();
+      draw();
+    }
+    function stop() { clearInterval(timer); timer = null; if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+
+    document.querySelectorAll("[data-game-open]").forEach((b) => b.addEventListener("click", () => {
+      draw(); dlg.showModal(); dlg.querySelector(".game-go").focus();
+    }));
+    dlg.querySelector(".game-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", stop);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelector(".game-go").addEventListener("click", () => { if (state !== "play") start(); });
+    dlg.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", () => move(+b.dataset.move)));
+    cv.addEventListener("pointerdown", (e) => {
+      if (state !== "play") return start();
+      const r = cv.getBoundingClientRect();
+      move(e.clientX - r.left < r.width / 2 ? -1 : 1);
+    });
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a") { e.preventDefault(); move(-1); }
+      else if (e.key === "ArrowRight" || e.key === "d") { e.preventDefault(); move(1); }
+      else if ((e.key === " " || e.key === "Enter") && state !== "play") { e.preventDefault(); start(); }
+    });
+  })();
+</script>
