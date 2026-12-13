@@ -454,3 +454,4 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
   background: repeating-linear-gradient(90deg, var(--lcd-ink) 0 6px, transparent 6px 8px); }
 .egg-btns button.egg-go { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .lcd-tank, .lcd-teo { animation: none !important; } }
+.gb-adminlink { margin: 12px 0 0; font: 18px/1.2 var(--pixel); }

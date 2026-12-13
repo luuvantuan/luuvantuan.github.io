@@ -1,0 +1,97 @@
+---
+// Duyệt lưu bút cho admin, nằm ở trang riêng /quan-tri-luu-but/ (không có trong menu, sitemap; noindex).
+// Trang ẩn chỉ để khách không thấy. Bảo mật thật là RLS của Supabase: chỉ tài khoản is_admin mới xem, duyệt, xoá được.
+import { SUPABASE_URL, SUPABASE_KEY } from "../truongxua";
+---
+<div class="gb gb-adm" data-url={SUPABASE_URL} data-key={SUPABASE_KEY} lang="vi">
+  <div class="gb-login">
+    <p class="gb-muted">Đăng nhập bằng tài khoản Google admin của hoc.luuvantuan.com.</p>
+    <button type="button" class="btn98 gb-google">G · Đăng nhập bằng Google</button>
+    <p class="gb-login-status" role="status"></p>
+  </div>
+  <div class="gb-mod" hidden>
+    <p class="gb-mod-bar"><span class="gb-mod-count"></span> <button type="button" class="btn98 gb-logout">Đăng xuất</button></p>
+    <ol class="gb-mod-list"></ol>
+  </div>
+</div>
+
+<script is:inline>
+  document.querySelectorAll(".gb-adm").forEach((box) => {
+    const { url, key } = box.dataset;
+    const api = url + "/rest/v1/luu_but";
+    const headers = { apikey: key, "Content-Type": "application/json" };
+    // ---------- Duyệt lưu bút ----------
+    const KEY = "gb-admin-session";
+    const login = box.querySelector(".gb-login");
+    const lstatus = box.querySelector(".gb-login-status");
+    const mod = box.querySelector(".gb-mod");
+    const modList = box.querySelector(".gb-mod-list");
+    const modCount = box.querySelector(".gb-mod-count");
+    const auth = (path, body) =>
+      fetch(url + "/auth/v1/token?grant_type=" + path, { method: "POST", headers, body: JSON.stringify(body) })
+        .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(j))));
+    const save = (sess) => { try { localStorage.setItem(KEY, JSON.stringify({ a: sess.access_token, r: sess.refresh_token, e: Date.now() + (sess.expires_in - 60) * 1000 })); } catch {} };
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
+    const clear = () => { try { localStorage.removeItem(KEY); } catch {} };
+    async function token() {
+      const s = load();
+      if (!s) return null;
+      if (Date.now() < s.e) return s.a;
+      try { const n = await auth("refresh_token", { refresh_token: s.r }); save(n); return n.access_token; } catch { clear(); return null; }
+    }
+    const asAdmin = (t) => ({ ...headers, Authorization: "Bearer " + t });
+    async function openMod() {
+      const t = await token();
+      if (!t) { login.hidden = false; mod.hidden = true; return; }
+      const ok = await fetch(url + "/rest/v1/rpc/is_admin", { method: "POST", headers: asAdmin(t), body: "{}" }).then((r) => r.json()).catch(() => false);
+      if (ok !== true) { clear(); login.hidden = false; mod.hidden = true; lstatus.textContent = "Tài khoản này không phải admin."; return; }
+      login.hidden = true; mod.hidden = false;
+      const rows = await fetch(api + "?select=id,name,message,lang,approved,created_at&order=approved.asc,created_at.desc&limit=200", { headers: asAdmin(t) })
+        .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      const waiting = rows.filter((x) => !x.approved).length;
+      modCount.textContent = waiting + " lời nhắn chờ duyệt, " + (rows.length - waiting) + " đã hiện.";
+      modList.replaceChildren(...rows.map((row) => {
+        const li = document.createElement("li");
+        li.className = row.approved ? "is-on" : "is-wait";
+        const b = document.createElement("b"); b.textContent = row.name;
+        const tm = document.createElement("time"); tm.textContent = new Date(row.created_at).toLocaleString("vi-VN") + " · " + row.lang;
+        const p = document.createElement("p"); p.textContent = row.message;
+        const act = document.createElement("span"); act.className = "gb-acts";
+        const mk = (label, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn98"; x.textContent = label; x.addEventListener("click", fn); return x; };
+        const patch = (approved) => async () => {
+          const t2 = await token(); if (!t2) return openMod();
+          await fetch(api + "?id=eq." + row.id, { method: "PATCH", headers: { ...asAdmin(t2), Prefer: "return=minimal" }, body: JSON.stringify({ approved }) });
+          openMod();
+        };
+        act.append(row.approved ? mk("Ẩn đi", patch(false)) : mk("✔ Duyệt", patch(true)),
+          mk("🗑 Xoá", async () => {
+            if (!confirm("Xoá hẳn lời nhắn của " + row.name + "? Không khôi phục được.")) return;
+            const t2 = await token(); if (!t2) return openMod();
+            await fetch(api + "?id=eq." + row.id, { method: "DELETE", headers: { ...asAdmin(t2), Prefer: "return=minimal" } });
+            openMod();
+          }));
+        li.append(b, " ", tm, p, act);
+        return li;
+      }));
+      if (!rows.length) { const li = document.createElement("li"); li.className = "gb-muted"; li.textContent = "Chưa có lời nhắn nào."; modList.append(li); }
+    }
+    box.querySelector(".gb-logout").addEventListener("click", async () => {
+      const t = await token();
+      if (t) fetch(url + "/auth/v1/logout", { method: "POST", headers: asAdmin(t) }).catch(() => {});
+      clear(); login.hidden = false; mod.hidden = true;
+    });
+    // Đăng nhập bằng Google: Supabase đưa về lại trang này, mã đăng nhập nằm sau dấu # của địa chỉ.
+    const back = location.origin + location.pathname;
+    box.querySelector(".gb-google").addEventListener("click", () => {
+      location.href = url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
+    });
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("access_token") && h.get("refresh_token")) {
+      save({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: +h.get("expires_in") || 3600 });
+      history.replaceState(null, "", back);
+    } else if (h.get("error_description")) {
+      lstatus.textContent = "Google chưa đăng nhập được: " + h.get("error_description");
+    }
+    openMod();
+  });
+</script>
