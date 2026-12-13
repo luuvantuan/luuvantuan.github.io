@@ -47,58 +47,48 @@
       "i18n": {
         "zh-hans": "博客",
         "zh-hant": "部落格",
-        "en": "blog",
+        "en": "Blog",
         "es": "Blog"
       }
     },
     {
-      "label": "Shopee",
-      "url": "https://shop.luuvantuan.com",
+      "label": "Lưu bút",
+      "url": "/#luu-but",
       "i18n": {
-        "en": "shopee",
-        "zh-hans": "肖佩",
-        "zh-hant": "商店",
-        "es": "fascinador"
+        "en": "Guestbook",
+        "zh-hans": "留言簿",
+        "zh-hant": "留言簿",
+        "es": "Libro de visitas"
       }
     },
     {
-      "label": "YouTube",
-      "url": "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
+      "label": "Nhạc học trò",
+      "url": "/#nhac",
       "i18n": {
-        "en": "YouTube",
-        "zh-hans": "youtube",
-        "zh-hant": "優酷",
-        "es": "Youtube"
+        "en": "School songs",
+        "zh-hans": "校园歌曲",
+        "zh-hant": "校園歌曲",
+        "es": "Canciones escolares"
       }
     },
     {
-      "label": "Facebook",
-      "url": "https://facebook.com/luuvantuandotcom",
+      "label": "Trò chơi",
+      "url": "/#choi-game",
       "i18n": {
-        "en": "Facebook",
-        "zh-hans": "脸书",
-        "zh-hant": "臉書",
-        "es": "FACEBOOK"
+        "en": "Game",
+        "zh-hans": "游戏",
+        "zh-hant": "遊戲",
+        "es": "Juego"
       }
     },
     {
-      "label": "Tiktok",
-      "url": "https://tiktok.com/@luuvantuandotcom",
+      "label": "Kết bạn",
+      "url": "/#ket-ban",
       "i18n": {
-        "en": "TikTok",
-        "zh-hans": "抖音",
-        "zh-hant": "抖音",
-        "es": "calzoncillos"
-      }
-    },
-    {
-      "label": "Instagram",
-      "url": "https://instagram.com/luuvantuandotcom",
-      "i18n": {
-        "en": "Instagram",
-        "zh-hans": "instagram",
-        "zh-hant": "Instagram",
-        "es": "Instagram"
+        "en": "Make friends",
+        "zh-hans": "交朋友",
+        "zh-hant": "交朋友",
+        "es": "Hacer amigos"
       }
     }
   ],
@@ -108,12 +98,55 @@
       "label": "Blog",
       "url": "/",
       "i18n": {
-        "en": "blog",
         "zh-hans": "博客",
-        "zh-hant": "網誌",
+        "zh-hant": "部落格",
+        "en": "Blog",
         "es": "Blog"
       }
     },
+    {
+      "label": "Lưu bút",
+      "url": "/#luu-but",
+      "i18n": {
+        "en": "Guestbook",
+        "zh-hans": "留言簿",
+        "zh-hant": "留言簿",
+        "es": "Libro de visitas"
+      }
+    },
+    {
+      "label": "Nhạc học trò",
+      "url": "/#nhac",
+      "i18n": {
+        "en": "School songs",
+        "zh-hans": "校园歌曲",
+        "zh-hant": "校園歌曲",
+        "es": "Canciones escolares"
+      }
+    },
+    {
+      "label": "Trò chơi",
+      "url": "/#choi-game",
+      "i18n": {
+        "en": "Game",
+        "zh-hans": "游戏",
+        "zh-hant": "遊戲",
+        "es": "Juego"
+      }
+    },
+    {
+      "label": "Kết bạn",
+      "url": "/#ket-ban",
+      "i18n": {
+        "en": "Make friends",
+        "zh-hans": "交朋友",
+        "zh-hant": "交朋友",
+        "es": "Hacer amigos"
+      }
+    }
+  ],
+  "_ghichuSocialCu": "Các link mạng xã hội cũ của menu và chân trang (13/12/2026). Muốn đưa lại: chép từng mục vào menu hoặc footerLinks, hoặc thêm lại ở Quản trị → Cài đặt.",
+  "socialLinksCu": [
     {
       "label": "Shopee",
       "url": "https://shop.luuvantuan.com",

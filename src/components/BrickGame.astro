@@ -173,6 +173,15 @@ const s = TX[lang];
       if (state !== "play") draw();
       dlg.showModal(); dlg.querySelector(".game-go").focus();
     }));
+    // Menu "Trò chơi" trỏ tới #choi-game: cuộn tới Góc tuổi thơ và mở game.
+    const fromMenu = () => {
+      if (location.hash !== "#choi-game") return;
+      document.getElementById("goc-tuoi-tho")?.scrollIntoView();
+      if (!dlg.open) { draw(); dlg.showModal(); dlg.querySelector(".game-go").focus(); }
+      history.replaceState(null, "", location.pathname + location.search);
+    };
+    addEventListener("hashchange", fromMenu);
+    setTimeout(fromMenu, 0);
     dlg.querySelector(".game-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", stop);
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });

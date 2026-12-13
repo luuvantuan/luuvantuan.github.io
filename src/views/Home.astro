@@ -35,7 +35,7 @@ const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 type Link = { label: string; url: string; i18n?: Record<string, string> };
 const icons = ((settings as { menu?: Link[] }).menu ?? []).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
-  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url, external, icon: iconFor(m.url) };
+  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: iconFor(m.url) };
 });
 const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
@@ -109,12 +109,12 @@ const jsonLd = {
 
       <Profile9x lang={lang} />
 
-      <Window title={r.toys} icon="cassette" paper={false}>
+      <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
         <Toys feedLabel={r.feed} musicOn={x.musicOn} musicOff={x.musicOff} musicHint={x.musicHint} gameOpen={x.gameOpen} />
         <BrickGame lang={lang} />
       </Window>
 
-      <Window title={x.songs} icon="note">
+      <Window title={x.songs} icon="note" id="nhac">
         <Songs lang={lang} />
       </Window>
 
@@ -122,7 +122,7 @@ const jsonLd = {
         <Guestbook lang={lang} />
       </Window>
 
-      <Window title={x.friends} icon="floppy">
+      <Window title={x.friends} icon="floppy" id="ket-ban">
         <p class="friends">{x.friendsText}</p>
         <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {x.friendsBtn}</a></p>
       </Window>

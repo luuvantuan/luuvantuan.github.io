@@ -145,10 +145,60 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
+  // Máy chơi game cầm tay: trò chơi
+  game: {
+    colors: { K: "#3b3b3b", Y: "#f2c230", S: "#a7b58b", D: "#5c6b45", R: "#d6262b", B: "#2e7d32" },
+    rows: [
+      "................",
+      "...KKKKKKKKKK...",
+      "...KYYYYYYYYK...",
+      "...KYKKKKKKYK...",
+      "...KYKSSSSKYK...",
+      "...KYKSDSSKYK...",
+      "...KYKSDDSKYK...",
+      "...KYKKKKKKYK...",
+      "...KYYYYYYYYK...",
+      "...KYKYYYYRYK...",
+      "...KKKKYYRYYK...",
+      "...KYKYYYYYBK...",
+      "...KYYYYYYBYK...",
+      "...KYYYYYYYYK...",
+      "...KKKKKKKKKK...",
+      "................",
+    ],
+  },
+  // Hai bạn nắm tay: kết bạn
+  friends: {
+    colors: { K: "#2a1d14", S: "#f1c79b", W: "#fbfbf6", R: "#d6262b", B: "#2c4fa3" },
+    rows: [
+      "................",
+      "..KKK.....KKK...",
+      ".KKKKK...KKKKK..",
+      ".KSSSK...KSSSK..",
+      ".SSSSS...SSSSS..",
+      "..SSS.....SSS...",
+      ".WRRRW...WRRRW..",
+      "WWWRWWW.WWWRWWW.",
+      "SWWWWWSSSWWWWWS.",
+      "..WWW.....WWW...",
+      "..BBB.....BBB...",
+      "..BBB.....BBB...",
+      "..S.S.....S.S...",
+      "..S.S.....S.S...",
+      ".KK.KK...KK.KK..",
+      "................",
+    ],
+  },
 };
 
 /** Chọn hình cho một link trong menu (theo địa chỉ). */
 export function iconFor(url: string): string {
+  // Các mục trên trang chủ (menu "/#...")
+  if (url === "/#luu-but") return "letter";
+  if (url === "/#nhac") return "note";
+  if (url === "/#choi-game") return "game";
+  if (url === "/#ket-ban") return "friends";
+  if (url.startsWith("/#")) return "letter";
   if (url === "/" || url.startsWith("/")) return "floppy";
   if (/youtube|youtu\.be/i.test(url)) return "cassette";
   if (/shop|shopee/i.test(url)) return "bag";

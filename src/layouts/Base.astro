@@ -45,13 +45,15 @@ const conf = settings as { menu?: Link[]; footerLinks?: Link[]; footerText?: str
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
 const toLink = (item: Link) => {
   const external = /^[a-z]+:/i.test(item.url);
-  const href = item.url === "/" ? home : item.url;
+  // "/#luu-but" = một mục trên trang chủ của ngôn ngữ đang xem.
+  const hash = item.url.startsWith("/#");
+  const href = item.url === "/" ? home : hash ? home + item.url.slice(1) : item.url;
   return {
     text: (lang !== "vi" && item.i18n?.[lang]) || item.label,
     href,
     external,
     highlight: item.highlight,
-    now: !external && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
+    now: !external && !hash && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
   };
 };
 const menu = (conf.menu ?? []).map(toLink);
