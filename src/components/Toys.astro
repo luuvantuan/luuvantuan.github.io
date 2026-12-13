@@ -1,5 +1,5 @@
 ---
-// Góc tuổi thơ 9x: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, băng cát xét (mở máy cát-xét nghe nhạc ngày xưa và đài ngày xưa).
+// Góc tuổi thơ 9x: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, băng cát xét (nghe nhạc Âu Mỹ).
 // Màn hình mỗi máy ghi đúng tên game của máy đó.
 // Toàn bộ vẽ bằng CSS và hình pixel tự làm, không dùng hình hay logo của hãng nào.
 import Pixel from "./Pixel.astro";
@@ -8,8 +8,8 @@ import tape from "../data/cat-xet.json";
 
 interface Props { tapeName: string; tapeHint: string; tapeEmpty: string; gameName: string; tankName: string }
 const { tapeName, tapeHint, tapeEmpty, gameName, tankName } = Astro.props;
-// Băng chưa có bài nào (chưa có mã YouTube kênh chính chủ) thì là băng trắng, bấm không mở gì.
-const hasTracks = [...tape.matA, ...tape.matB].some((t) => (t as { youtube?: string }).youtube);
+// Băng chưa có bài nào (chưa có link SoundCloud) thì là băng trắng, bấm không mở gì.
+const hasTracks = tape.bai.length > 0;
 ---
 <div class="toys">
   <div class="toy egg">

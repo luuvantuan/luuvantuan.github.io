@@ -14,7 +14,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Cuối mỗi đợt việc: cập nhật mục "Tình hình hiện tại" bên dưới, commit cùng đợt đó, để Claude ở mọi nơi (web, terminal trên máy anh) biết đang làm gì.
 
 ## Quy tắc anh đặt (giữ lâu dài)
-- **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức (YouTube của kênh chính chủ). Nhạc NCS: luật ncs.io/usage-policy cấm đưa file lên web riêng hay làm trình phát từ file, nên chỉ nhúng video kênh YouTube NCS, ghi "Music provided by NoCopyrightSounds" và link trang bài trên ncs.io.
+- **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức, từ tài khoản chính chủ. Anh dặn (13/12/2026): không dùng NCS nữa, lấy nhạc Âu Mỹ trên SoundCloud, chạy ẩn, bấm một cái là đổi bài.
 - **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
 - **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
@@ -27,10 +27,9 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Duyệt lưu bút trong Quản trị:** `https://luuvantuan.com/admin/#/luu-but` (`public/admin/admin.js`, `renderGuestbook`): tab Chờ duyệt / Đã duyệt / Tất cả, nút Duyệt / Ẩn / Xoá, số chờ duyệt trên menu trái và ở Tổng quan. Đăng nhập admin = email + mật khẩu + Authenticator.
 - **Email báo lưu bút mới:** sau khi khách gửi, trang gọi `POST https://hoc.luuvantuan.com/api/luu-but-moi` (mã ở repo membership-site, `app/api/luu-but-moi/route.ts`). Server gửi một email tới tài khoản admin, tối đa một thư mỗi 10 phút, không gửi trùng. **Chưa thử gửi thật.**
 - **Góc tuổi thơ** (`src/components/Toys.astro`): máy chơi game "Tèo đi hái chuối" (`BrickGame.astro`, game nhảy tự làm) và "Xe tăng bút bi" (`TankGame.astro`), mở trong cửa sổ bật lên, tên game hiện trên màn LCD.
-- **Băng cát-xét chạy nền** (`src/components/Cassette.astro`, danh sách `src/data/cat-xet.json`): 102 bài NCS kinh điển, mã video lấy từ trang bài trên ncs.io. Bấm băng lần đầu là phát, bấm tiếp là chuyển bài, hết bài tự chuyển (YouTube IFrame API, youtube-nocookie). Không mở cửa sổ che trang: máy nhỏ ở góc dưới phải, khung video cao 200px (điều khoản YouTube không cho ẩn trình phát). Đang phát mà bấm sang trang khác của web thì mở thẻ mới để nhạc không tắt. Mặt B "đài ngày xưa" để trống, chưa có link chính chủ. **Chưa thử trên trình duyệt thật.**
+- **Băng cát-xét chạy ẩn** (`src/components/Cassette.astro`, danh sách `src/data/cat-xet.json`): 24 bài Âu Mỹ từ tài khoản SoundCloud chính chủ. Bấm băng lần đầu là phát, bấm tiếp là đổi bài, hết bài tự chuyển (SoundCloud Widget API, khung phát đặt ngoài màn hình). Góc dưới phải chỉ có một dòng tên bài, ca sĩ, link SoundCloud và nút tắt (SoundCloud yêu cầu ghi nguồn). **Chưa thử trên điện thoại thật.**
 - Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
 
 ### Đang chờ anh
 - **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
-- Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên máy tính và điện thoại.
-- Link YouTube chính chủ cho các chương trình đài ngày xưa nếu muốn mở mặt B.
+- Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên điện thoại.

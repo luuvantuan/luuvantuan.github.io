@@ -1,10 +1,7 @@
 ---
-// Máy cát-xét chạy nền: bấm băng ở Góc tuổi thơ lần đầu là phát, mỗi lần bấm tiếp là chuyển bài kế. Hết bài tự chuyển.
-// Không mở cửa sổ che trang: chỉ một máy nhỏ ở góc dưới bên phải (khung video tối thiểu 200px theo điều khoản nhúng YouTube),
-// có nút bài kế và tắt. Đang phát mà bấm sang bài viết thì bài viết mở ở thẻ mới để nhạc không tắt.
-// Mặt A: nhạc NoCopyrightSounds (NCS). Không lưu file nhạc: chỉ nhúng video chính thức của kênh YouTube NCS
-// (luật NCS không cho tải file lên web riêng), bài đang phát có link về trang bài trên ncs.io và dòng ghi nguồn.
-// Danh sách ở src/data/cat-xet.json; mục chưa có "youtube" thì không phát.
+// Máy cát-xét chạy ẩn: bấm băng ở Góc tuổi thơ lần đầu là phát, mỗi lần bấm tiếp là đổi bài. Hết bài tự chuyển.
+// Trình phát SoundCloud chính thức nằm ngoài màn hình; chỉ hiện một dòng nhỏ ghi tên bài, ca sĩ, link SoundCloud và nút tắt
+// (SoundCloud yêu cầu ghi nguồn). Danh sách ở src/data/cat-xet.json.
 import tape from "../data/cat-xet.json";
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
@@ -12,27 +9,15 @@ import type { Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
-type Track = { title: string; by: string; youtube?: string; ncs?: string };
-const tracks = [...(tape.matA as Track[]), ...(tape.matB as Track[])]
-  .filter((t) => t.youtube)
-  .map((t) => ({ t: t.title, b: t.by, y: t.youtube, n: t.ncs ?? "" }));
 ---
-<script type="application/json" id="tape-data" set:html={JSON.stringify(tracks)} />
-<aside class="win tape-mini" aria-label={s.tape} hidden>
-  <div class="win-title">
-    <span class="win-name">📻 {s.tape}</span>
-    <button type="button" class="game-x tape-off" aria-label={s.close} title={s.close}>×</button>
-  </div>
-  <div class="tape-mini-body">
-    <p class="deck-now" role="status"><span class="tape-no"></span> <a class="tape-song" target="_blank" rel="noopener"></a></p>
-    <div class="deck-video"></div>
-    <div class="deck-foot">
-      <button type="button" class="btn98 tape-next">⏭ {s.tapeNext}</button>
-      <button type="button" class="btn98 tape-stop">■</button>
-      <small>♪ {s.tapeNote}</small>
-    </div>
-  </div>
-</aside>
+<script type="application/json" id="tape-data" set:html={JSON.stringify(tape.bai)} />
+<p class="tape-mini" role="status" hidden>
+  <span aria-hidden="true">♪</span>
+  <a class="tape-song" target="_blank" rel="noopener"></a>
+  <small>SoundCloud</small>
+  <button type="button" class="game-x tape-off" aria-label={s.close} title={s.close}>×</button>
+</p>
+<div class="tape-player" aria-hidden="true"></div>
 
 <script is:inline>
   (() => {
@@ -40,58 +25,72 @@ const tracks = [...(tape.matA as Track[]), ...(tape.matB as Track[])]
     const data = document.getElementById("tape-data");
     if (!mini || !data) return;
     const tracks = JSON.parse(data.textContent);
-    const $ = (q) => mini.querySelector(q);
-    const video = $(".deck-video"), song = $(".tape-song"), no = $(".tape-no");
-    let player = null, api = null, i = -1, fails = 0;
-    // Trình phát YouTube chính thức (IFrame API): biết khi nào hết bài để tự chuyển bài kế.
-    const loadApi = () => api || (api = new Promise((done) => {
-      if (window.YT && window.YT.Player) return done();
-      const before = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => { if (before) before(); done(); };
+    const song = mini.querySelector(".tape-song");
+    const holder = document.querySelector(".tape-player");
+    const buttons = document.querySelectorAll("[data-tape-open]");
+    let api = null, widget = null, ready = false, i = -1, on = false, loaded = 0, fails = 0;
+    const playing = (v) => {
+      on = v;
+      document.documentElement.classList.toggle("tape-on", v);
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(v)));
+    };
+    const stop = () => { playing(false); mini.hidden = true; if (widget && ready) widget.pause(); };
+    const skip = () => { if (++fails < 5) play(i + 1); else stop(); };
+    // Nạp bài đang chọn vào trình phát (khi trình phát đã sẵn sàng).
+    const load = () => {
+      const n = i;
+      loaded = n; ready = false;
+      widget.load(tracks[n].url, { auto_play: on, callback: () => {
+        ready = true;
+        if (i !== n) return load();
+        if (on) widget.play(); else widget.pause();
+      } });
+    };
+    // Dựng trình phát sẵn từ trước, để lần bấm đầu phát được ngay (trình duyệt điện thoại đòi phát trong lúc bấm).
+    const init = () => api || (api = new Promise((done, fail) => {
       const js = document.createElement("script");
-      js.src = "https://www.youtube.com/iframe_api";
+      js.src = "https://w.soundcloud.com/player/api.js";
+      js.onload = done; js.onerror = () => { api = null; fail(); };
       document.head.append(js);
+    }).then(() => {
+      const f = document.createElement("iframe");
+      f.allow = "autoplay; encrypted-media";
+      f.title = "SoundCloud";
+      f.tabIndex = -1;
+      loaded = Math.max(i, 0);
+      f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(tracks[loaded].url) + "&auto_play=false";
+      holder.append(f);
+      widget = window.SC.Widget(f);
+      const E = window.SC.Widget.Events;
+      widget.bind(E.READY, () => {
+        if (ready) return;
+        ready = true;
+        if (on) { if (i !== loaded) load(); else widget.play(); }
+      });
+      widget.bind(E.PLAY, () => { fails = 0; if (!on) widget.pause(); });
+      widget.bind(E.FINISH, () => { if (on) play(i + 1); });
+      widget.bind(E.ERROR, () => { if (on) setTimeout(skip, 800); });
     }));
-    const playing = (on) => {
-      document.documentElement.classList.toggle("tape-on", on);
-      document.querySelectorAll("[data-tape-open]").forEach((b) => b.setAttribute("aria-pressed", String(on)));
-    };
-    const stop = () => {
-      if (player) { try { player.destroy(); } catch (e) {} player = null; }
-      video.replaceChildren(); i = -1; mini.hidden = true; playing(false);
-    };
-    const play = async (n) => {
+    const play = (n) => {
       i = (n + tracks.length) % tracks.length;
       const t = tracks[i];
-      no.textContent = String(i + 1).padStart(3, "0") + ".";
-      song.textContent = t.t + " · " + t.b;
-      if (t.n) song.href = t.n; else song.removeAttribute("href");
+      song.textContent = t.title + " · " + t.by;
+      song.href = t.url;
       mini.hidden = false; playing(true);
-      await loadApi();
-      if (i < 0 || tracks[i] !== t) return;
-      if (player) { player.loadVideoById(t.y); return; }
-      const box = document.createElement("div");
-      video.replaceChildren(box);
-      player = new YT.Player(box, {
-        host: "https://www.youtube-nocookie.com",
-        videoId: t.y,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
-        events: {
-          onReady: (e) => e.target.playVideo(),
-          onStateChange: (e) => { if (e.data === 1) fails = 0; if (e.data === 0) play(i + 1); },
-          // Video lỗi hoặc không cho nhúng: bỏ qua sang bài kế, lỗi liền 5 bài thì tắt.
-          onError: () => { if (++fails < 5) setTimeout(() => play(i + 1), 800); else stop(); },
-        },
-      });
+      if (widget && ready) { if (i === loaded) widget.play(); else load(); }
+      else init().catch(stop);
     };
-    // Bấm băng: lần đầu phát bài 1, các lần sau chuyển bài kế.
-    document.querySelectorAll("[data-tape-open]").forEach((b) => b.addEventListener("click", () => play(i + 1)));
-    $(".tape-next").addEventListener("click", () => play(i + 1));
-    $(".tape-stop").addEventListener("click", stop);
-    $(".tape-off").addEventListener("click", stop);
+    // Bấm băng: lần đầu phát bài 1, các lần sau đổi bài.
+    buttons.forEach((b) => b.addEventListener("click", () => play(i + 1)));
+    mini.querySelector(".tape-off").addEventListener("click", stop);
+    // Máy cát-xét vừa lăn tới màn hình thì chuẩn bị trình phát.
+    if (buttons.length && window.IntersectionObserver) {
+      const seen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { seen.disconnect(); init().catch(() => {}); } });
+      buttons.forEach((b) => seen.observe(b));
+    }
     // Đang phát nhạc: bấm link sang trang khác của web thì mở thẻ mới để nhạc không bị tắt.
     document.addEventListener("click", (e) => {
-      if (i < 0 || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!on || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target.closest && e.target.closest("a[href]");
       if (!a || mini.contains(a) || a.target === "_blank" || a.hasAttribute("download")) return;
       const u = new URL(a.href, location.href);

@@ -1,639 +1,125 @@
 {
-  "_ghichu": "Máy cát-xét ở Góc tuổi thơ: mặt A là nhạc của NoCopyrightSounds (NCS). Luật NCS (ncs.io/usage-policy) không cho tải file nhạc lên web riêng hay làm trình phát nhạc từ file, nên ở đây không lưu file nào: chỉ nhúng video chính thức trên kênh YouTube của NCS, mã video lấy từ trang bài trên ncs.io (kiểm 13/12/2026), mỗi bài có link về trang bài và dòng ghi nguồn \"Music provided by NoCopyrightSounds\". Mặt B (đài ngày xưa) chưa có link chính chủ nên chưa hiện. Mục chưa có \"youtube\" thì không hiện.",
-  "matA": [
+  "_ghichu": "Máy cát-xét ở Góc tuổi thơ: nhạc Âu Mỹ trên SoundCloud, từ tài khoản chính chủ của ca sĩ/DJ, chỉ bài phát được trọn vẹn và cho nhúng (kiểm 13/12/2026). Không lưu file nhạc: phát bằng trình phát chính thức của SoundCloud (chạy ẩn), trang ghi tên bài, ca sĩ và link về SoundCloud. Đổi nhạc: sửa danh sách này.",
+  "bai": [
     {
-      "title": "On & On",
-      "by": "Cartoon, Jéja ft. Daniel Levi",
-      "youtube": "K4DyBUG242c",
-      "ncs": "https://ncs.io/onandon"
+      "title": "One Call Away",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/one-call-away"
     },
     {
-      "title": "Heroes Tonight",
-      "by": "Janji ft. Johnning",
-      "youtube": "3nQNiWdeH2Q",
-      "ncs": "https://ncs.io/ht"
+      "title": "Happier",
+      "by": "Marshmello ft. Bastille",
+      "url": "https://soundcloud.com/marshmellomusic/happier-ft-bastille"
     },
     {
-      "title": "Sky High",
-      "by": "Elektronomia",
-      "youtube": "TW9d8vYrVFQ",
-      "ncs": "https://ncs.io/skyhigh"
+      "title": "In The Name Of Love",
+      "by": "Martin Garrix & Bebe Rexha",
+      "url": "https://soundcloud.com/martingarrix/itnol"
     },
     {
-      "title": "My Heart",
-      "by": "Different Heaven & EH!DE",
-      "youtube": "jK2aIUmmdP4",
-      "ncs": "https://ncs.io/myheart"
+      "title": "Ocean Eyes",
+      "by": "Billie Eilish",
+      "url": "https://soundcloud.com/billieeilish/ocean-eyes"
     },
     {
-      "title": "Blank",
-      "by": "Disfigure",
-      "youtube": "p7ZsBPK656s",
-      "ncs": "https://ncs.io/blank"
-    },
-    {
-      "title": "Symbolism",
-      "by": "Electro-Light",
-      "youtube": "__CRWE-L45k",
-      "ncs": "https://ncs.io/symbolism"
-    },
-    {
-      "title": "Shine",
-      "by": "Spektrem",
-      "youtube": "n4tK7LYFxI0",
-      "ncs": "https://ncs.io/shine"
-    },
-    {
-      "title": "Fly Away",
-      "by": "Krys Talk",
-      "youtube": "LfDfb-87F_s",
-      "ncs": "https://ncs.io/flyaway"
-    },
-    {
-      "title": "Cetus",
-      "by": "Lensko",
-      "youtube": "i3vrV-WNmsc",
-      "ncs": "https://ncs.io/cetus"
-    },
-    {
-      "title": "Nekozilla",
-      "by": "Different Heaven",
-      "youtube": "6FNHe3kf8_s",
-      "ncs": "https://ncs.io/nekozilla"
-    },
-    {
-      "title": "Invincible",
-      "by": "DEAF KEV",
-      "youtube": "J2X5mJ3HDYE",
-      "ncs": "https://ncs.io/invincible"
-    },
-    {
-      "title": "Feel Good",
-      "by": "Syn Cole",
-      "youtube": "q1ULJ92aldE",
-      "ncs": "https://ncs.io/feelgood"
-    },
-    {
-      "title": "Superhero",
-      "by": "Unknown Brain ft. Chris Linton",
-      "youtube": "LHvYrn3FAgI",
-      "ncs": "https://ncs.io/superhero"
-    },
-    {
-      "title": "Mortals",
-      "by": "Warriyo ft. Laura Brehm",
-      "youtube": "yJg-Y5byMMw",
-      "ncs": "https://ncs.io/mortals"
-    },
-    {
-      "title": "Earth",
-      "by": "K-391",
-      "youtube": "dOo2jWb73JY",
-      "ncs": "https://ncs.io/earth"
-    },
-    {
-      "title": "Savannah",
-      "by": "Diviners ft. Philly K",
-      "youtube": "u1I9ITfzqFs",
-      "ncs": "https://ncs.io/savannah"
-    },
-    {
-      "title": "Dreams",
-      "by": "Lost Sky",
-      "youtube": "SHFTHDncw0g",
-      "ncs": "https://ncs.io/dreams"
-    },
-    {
-      "title": "Linked",
-      "by": "Anna Yvette, Jim Yosef",
-      "youtube": "yHLtE1wFeRQ",
-      "ncs": "https://ncs.io/2017linked"
-    },
-    {
-      "title": "Energy",
-      "by": "Elektronomia",
-      "youtube": "fzNMd3Tu1Zw",
-      "ncs": "https://ncs.io/energy"
-    },
-    {
-      "title": "Tell Me",
-      "by": "Killercats ft. Alex Skrindo",
-      "youtube": "besNDPvEwQw",
-      "ncs": "https://ncs.io/tellme"
-    },
-    {
-      "title": "Let's Go!",
-      "by": "Lensko",
-      "youtube": "mSLuJYtl89Y",
-      "ncs": "https://ncs.io/letsgo"
-    },
-    {
-      "title": "Circles",
-      "by": "Lensko",
-      "youtube": "ztvIhqVtrrw",
-      "ncs": "https://ncs.io/circles"
-    },
-    {
-      "title": "Safe & Sound",
-      "by": "Different Heaven",
-      "youtube": "13ARO0HDZsQ",
-      "ncs": "https://ncs.io/safeandsound"
-    },
-    {
-      "title": "Far Away",
-      "by": "Different Heaven",
-      "youtube": "HpaHvUOk3F0",
-      "ncs": "https://ncs.io/faraway"
-    },
-    {
-      "title": "Dreams pt. II",
-      "by": "Lost Sky ft. Sara Skinner",
-      "youtube": "L7kF4MXXCoA",
-      "ncs": "https://ncs.io/dreams2"
-    },
-    {
-      "title": "So Happy",
-      "by": "Raven & Kreyn",
-      "youtube": "cmVdgWL5548",
-      "ncs": "https://ncs.io/sohappy"
-    },
-    {
-      "title": "Skyline",
-      "by": "Electro-Light, Kovan",
-      "youtube": "FseAiTb8Se0",
-      "ncs": "https://ncs.io/skyline"
-    },
-    {
-      "title": "Fall To Light",
-      "by": "Laszlo",
-      "youtube": "Lq2UrnDsI_s",
-      "ncs": "https://ncs.io/falltolight"
-    },
-    {
-      "title": "Here We Are",
-      "by": "Laszlo",
-      "youtube": "NfuTWnIXad0",
-      "ncs": "https://ncs.io/hereweare"
-    },
-    {
-      "title": "Shootin Stars",
-      "by": "Aero Chord, DDark",
-      "youtube": "PTF5xgT-pm8",
-      "ncs": "https://ncs.io/shootinstars"
-    },
-    {
-      "title": "Summer Tune",
-      "by": "Disfigure",
-      "youtube": "Yw9-WYvv4y8",
-      "ncs": "https://ncs.io/summertune"
-    },
-    {
-      "title": "Hollah!",
-      "by": "Disfigure",
-      "youtube": "m0ZXoiIZ40U",
-      "ncs": "https://ncs.io/hollah"
-    },
-    {
-      "title": "OMG",
-      "by": "Different Heaven",
-      "youtube": "tua4SVV-GSE",
-      "ncs": "https://ncs.io/omg"
-    },
-    {
-      "title": "Rubik",
-      "by": "Electro-Light, Distrion",
-      "youtube": "A2AydJcUKR8",
-      "ncs": "https://ncs.io/rubik"
-    },
-    {
-      "title": "Future Vibes",
-      "by": "K.Safo, Alex Skrindo ft. Stewart Wallace",
-      "youtube": "EFE7ZkHbSKA",
-      "ncs": "https://ncs.io/futurevibes"
-    },
-    {
-      "title": "Tropic Love",
-      "by": "Diviners ft. Contacreast",
-      "youtube": "u6RJv7f__Mg",
-      "ncs": "https://ncs.io/tropiclove"
-    },
-    {
-      "title": "Passion",
-      "by": "Alex Skrindo, Jim Yosef",
-      "youtube": "pxEKoZKpCew",
-      "ncs": "https://ncs.io/passion"
-    },
-    {
-      "title": "Moments",
-      "by": "Stahl, Alex Skrindo",
-      "youtube": "IHtL_BKO804",
-      "ncs": "https://ncs.io/moments"
-    },
-    {
-      "title": "Roots",
-      "by": "Tobu",
-      "youtube": "7wNb0pHyGuI",
-      "ncs": "https://ncs.io/toburoots"
-    },
-    {
-      "title": "Make Me Move",
-      "by": "Culture Code ft. KARRA",
-      "youtube": "vBGiFtb8Rpw",
-      "ncs": "https://ncs.io/makememove"
-    },
-    {
-      "title": "Adventure",
-      "by": "JJD",
-      "youtube": "f2xGxd9xPYA",
-      "ncs": "https://ncs.io/adventure"
-    },
-    {
-      "title": "You And Me",
-      "by": "Electro-Light, Distrion ft. Ke'nekt",
-      "youtube": "VoQcGrSYQXI",
-      "ncs": "https://ncs.io/youandme"
-    },
-    {
-      "title": "The Other Side",
-      "by": "Elektronomia",
-      "youtube": "odThebFOFVg",
-      "ncs": "https://ncs.io/TheOtherSide"
-    },
-    {
-      "title": "Free",
-      "by": "JJD, Elektronomia",
-      "youtube": "9Va88Kt0NN0",
-      "ncs": "https://ncs.io/Free"
-    },
-    {
-      "title": "Link",
-      "by": "Jim Yosef",
-      "youtube": "9iHM6X6uUH8",
-      "ncs": "https://ncs.io/Link"
-    },
-    {
-      "title": "Speed",
-      "by": "Jim Yosef",
-      "youtube": "lP6mK2-nLIk",
-      "ncs": "https://ncs.io/speed"
-    },
-    {
-      "title": "Incomplete",
-      "by": "Aero Chord ft. Anuka",
-      "youtube": "UaiqX2syHT4",
-      "ncs": "https://ncs.io/incomplete"
-    },
-    {
-      "title": "In The Air",
-      "by": "Raven & Kreyn",
-      "youtube": "63kmMcHBQlA",
-      "ncs": "https://ncs.io/intheair"
-    },
-    {
-      "title": "Into The Wild",
-      "by": "Alex Skrindo, Kovan ft. Izzy",
-      "youtube": "FZC-XgLk8O4",
-      "ncs": "https://ncs.io/intothewild"
-    },
-    {
-      "title": "Courage",
-      "by": "Anna Yvette, Jim Yosef",
-      "youtube": "MReNmBOspAg",
-      "ncs": "https://ncs.io/Courage"
-    },
-    {
-      "title": "Future",
-      "by": "JJD",
-      "youtube": "n1ddqXIbpa8",
-      "ncs": "https://ncs.io/future"
-    },
-    {
-      "title": "Why Do I?",
-      "by": "Unknown Brain ft. Bri Tolani",
-      "youtube": "tcHJodG5hX8",
-      "ncs": "https://ncs.io/whydoi"
-    },
-    {
-      "title": "Everything",
-      "by": "Diamond Eyes",
-      "youtube": "_XspQUK22-U",
-      "ncs": "https://ncs.io/everything"
-    },
-    {
-      "title": "Hold On",
-      "by": "Diamond Eyes",
-      "youtube": "-KHmQUWCrYk",
-      "ncs": "https://ncs.io/reloaded-f3xre"
-    },
-    {
-      "title": "Invisible",
-      "by": "Zeus X Crona ft. Julius Dreisig",
-      "youtube": "QglaLzo_aPk",
-      "ncs": "https://ncs.io/invisible"
-    },
-    {
-      "title": "Summersong 2018",
-      "by": "Elektronomia",
-      "youtube": "HoCw_gaCHXE",
-      "ncs": "https://ncs.io/Summersong"
-    },
-    {
-      "title": "Bubble",
-      "by": "Raven & Kreyn",
-      "youtube": "kF6lrNkC9bo",
-      "ncs": "https://ncs.io/bubble"
-    },
-    {
-      "title": "Muffin",
-      "by": "Raven & Kreyn",
-      "youtube": "rc5SMO5bvx0",
-      "ncs": "https://ncs.io/muffin"
-    },
-    {
-      "title": "Symbolism pt. II",
-      "by": "Electro-Light",
-      "youtube": "U7gDB634iAA",
-      "ncs": "https://ncs.io/symbolism2"
-    },
-    {
-      "title": "Heaven",
-      "by": "Elektronomia",
-      "youtube": "uDmgZlkOQ5w",
-      "ncs": "https://ncs.io/eheaven"
-    },
-    {
-      "title": "Falling",
-      "by": "Diviners ft. Harley Bird",
-      "youtube": "OtzIeRvDvrg",
-      "ncs": "https://ncs.io/dhbfalling"
-    },
-    {
-      "title": "Drakkar",
-      "by": "Distrion, Electro-Light",
-      "youtube": "YJTae5ScvQA",
-      "ncs": "https://ncs.io/drakkar"
-    },
-    {
-      "title": "Where We Started",
-      "by": "Lost Sky ft. Jex",
-      "youtube": "U9pGr6KMdyg",
-      "ncs": "https://ncs.io/wherewestarted"
-    },
-    {
-      "title": "Say Goodbye",
-      "by": "Unknown Brain ft. Marvin Divine",
-      "youtube": "rdD-DMTWqU4",
-      "ncs": "https://ncs.io/saygoodbye"
-    },
-    {
-      "title": "Gizmo",
-      "by": "Syn Cole",
-      "youtube": "pZzSq8WfsKo",
-      "ncs": "https://ncs.io/gizmo"
-    },
-    {
-      "title": "Escape",
-      "by": "Diviners ft. Rossy",
-      "youtube": "4EYp7VPa__8",
-      "ncs": "https://ncs.io/escape"
-    },
-    {
-      "title": "Vision",
-      "by": "Lost Sky",
-      "youtube": "7RU1l8GtGOc",
-      "ncs": "https://ncs.io/VisionID"
-    },
-    {
-      "title": "Firefly pt. II",
-      "by": "Jim Yosef ft. STARLYTE",
-      "youtube": "Q7E4Hiqe1s4",
-      "ncs": "https://ncs.io/firefly"
-    },
-    {
-      "title": "Breeze",
-      "by": "Elektronomia",
-      "youtube": "abYP-NPLTbw",
-      "ncs": "https://ncs.io/Breeze"
-    },
-    {
-      "title": "Fall With Me",
-      "by": "Jim Yosef",
-      "youtube": "BG_W8Z74nG8",
-      "ncs": "https://ncs.io/FallWithMe"
-    },
-    {
-      "title": "Where It All Began",
-      "by": "Electro-Light ft. Danyka Nadeau",
-      "youtube": "VQ-thOWn-pw",
-      "ncs": "https://ncs.io/whereitallbegan"
-    },
-    {
-      "title": "Childhood Dreams",
-      "by": "Unknown Brain",
-      "youtube": "p6ePTuu2E_o",
-      "ncs": "https://ncs.io/ChildHoodDreams"
-    },
-    {
-      "title": "Need You",
-      "by": "Lost Sky",
-      "youtube": "ZpsV5SGa5R4",
-      "ncs": "https://ncs.io/NeedYou"
-    },
-    {
-      "title": "Stockholm Lights",
-      "by": "Diviners",
-      "youtube": "_Bs2dUtjDSI",
-      "ncs": "https://ncs.io/stockholmlights"
-    },
-    {
-      "title": "Time",
-      "by": "Syn Cole",
-      "youtube": "XDNFAujgJb0",
-      "ncs": "https://ncs.io/sctime"
-    },
-    {
-      "title": "Destiny",
-      "by": "Jim Yosef, Electro-Light, Tobu",
-      "youtube": "-mMmOKHzuWc",
-      "ncs": "https://ncs.io/destiny"
-    },
-    {
-      "title": "Melodia",
-      "by": "Syn Cole",
-      "youtube": "lryR2WJAd3g",
-      "ncs": "https://ncs.io/melodia"
-    },
-    {
-      "title": "Collide",
-      "by": "Elektronomia",
-      "youtube": "5MAmis6pMig",
-      "ncs": "https://ncs.io/Collide"
-    },
-    {
-      "title": "Samurai",
-      "by": "Jim Yosef",
-      "youtube": "EZUPEoj3Qjs",
-      "ncs": "https://ncs.io/Samurai"
-    },
-    {
-      "title": "Dreamer",
+      "title": "Fade",
       "by": "Alan Walker",
-      "youtube": "xN1WOlptE58",
-      "ncs": "https://ncs.io/dreamer"
+      "url": "https://soundcloud.com/alanwalker/alan-walker-fade"
     },
     {
-      "title": "Can't Say No",
-      "by": "JJD",
-      "youtube": "hm0POP-uUY4",
-      "ncs": "https://ncs.io/cantsayno"
+      "title": "Marvin Gaye",
+      "by": "Charlie Puth ft. Meghan Trainor",
+      "url": "https://soundcloud.com/charlieputh/marvin-gaye-ft-meghan-trainor"
     },
     {
-      "title": "Never Let You Down",
-      "by": "Itro, Drew Tyler",
-      "youtube": "vFQ1EcdTdrI",
-      "ncs": "https://ncs.io/nlyd"
+      "title": "Roses",
+      "by": "The Chainsmokers",
+      "url": "https://soundcloud.com/thechainsmokers/roses-1"
     },
     {
-      "title": "I Can Feel",
-      "by": "Syn Cole",
-      "youtube": "a7P0UO8TANk",
-      "ncs": "https://ncs.io/icanfeel"
+      "title": "Scared To Be Lonely",
+      "by": "Martin Garrix & Dua Lipa",
+      "url": "https://soundcloud.com/martingarrix/stbl"
     },
     {
-      "title": "Lost",
-      "by": "Tobu",
-      "youtube": "G6Tv8eFu7zA",
-      "ncs": "https://ncs.io/tlost"
+      "title": "Silence",
+      "by": "Marshmello ft. Khalid",
+      "url": "https://soundcloud.com/marshmellomusic/silence"
     },
     {
-      "title": "Rebirth",
-      "by": "Lensko",
-      "youtube": "Ged81jWDE7Q",
-      "ncs": "https://ncs.io/rebirth"
+      "title": "I See Fire (Ed Sheeran, Kygo Remix)",
+      "by": "Kygo",
+      "url": "https://soundcloud.com/kygo/ed-sheeran-i-see-fire-kygo"
     },
     {
-      "title": "Limitless",
-      "by": "Elektronomia",
-      "youtube": "cNcy3J4x62M",
-      "ncs": "https://ncs.io/Limitless"
+      "title": "Attention (Acoustic)",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/attention-acoustic-official-audio"
     },
     {
-      "title": "Vitality",
-      "by": "Elektronomia",
-      "youtube": "IS9azbb9hSA",
-      "ncs": "https://ncs.io/Vitality"
+      "title": "Hero",
+      "by": "Alan Walker & Sasha Alex Sloan",
+      "url": "https://soundcloud.com/alanwalker/hero"
     },
     {
-      "title": "Moonlight",
-      "by": "Jim Yosef",
-      "youtube": "MvTYrjX4ve4",
-      "ncs": "https://ncs.io/Moonlight"
+      "title": "Lay Me Down",
+      "by": "Sam Smith",
+      "url": "https://soundcloud.com/samsmithworld/lay-me-down"
     },
     {
-      "title": "Imagine",
-      "by": "Jim Yosef",
-      "youtube": "6V1BWVNLCkU",
-      "ncs": "https://ncs.io/Imagine"
+      "title": "High On Life",
+      "by": "Martin Garrix ft. Bonn",
+      "url": "https://soundcloud.com/martingarrix/martin-garrix-feat-bonn-high-on-life"
     },
     {
-      "title": "Panda",
-      "by": "Itro",
-      "youtube": "FkKjZz2vpy4",
-      "ncs": "https://ncs.io/panda"
+      "title": "Alone",
+      "by": "Marshmello",
+      "url": "https://soundcloud.com/marshmellomusic/alone"
     },
     {
-      "title": "Imaginary Friends",
-      "by": "Laszlo",
-      "youtube": "pXppQviIKCc",
-      "ncs": "https://ncs.io/imaginaryfriends"
+      "title": "Starboy (The Weeknd, Kygo Remix)",
+      "by": "Kygo",
+      "url": "https://soundcloud.com/kygo/the-weeknd-daft-punk-starboy-kygo-remix"
     },
     {
-      "title": "Together",
-      "by": "Janji ft. Vivien",
-      "youtube": "A9lImW4wUiU",
-      "ncs": "https://ncs.io/janjitogether"
+      "title": "Six Feet Under",
+      "by": "Billie Eilish",
+      "url": "https://soundcloud.com/billieeilish/six-feet-under"
     },
     {
-      "title": "Kaibu",
-      "by": "Killercats",
-      "youtube": "qLYmtdi-GzA",
-      "ncs": "https://ncs.io/kaibu"
+      "title": "Clarity (Union Mix)",
+      "by": "Zedd ft. Foxes",
+      "url": "https://soundcloud.com/zedd/union"
     },
     {
-      "title": "Throwback",
-      "by": "Electro-Light",
-      "youtube": "cXLadJlS_nA",
-      "ncs": "https://ncs.io/throwback"
+      "title": "Cheating on You",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/cheating-on-you"
     },
     {
-      "title": "Fall For Gravity",
-      "by": "Electro-Light ft. Nathan Brumley",
-      "youtube": "SKTQDNVDApU",
-      "ncs": "https://ncs.io/ffg"
+      "title": "Animals",
+      "by": "Martin Garrix",
+      "url": "https://soundcloud.com/martingarrix/martin-garrix-animals-original"
     },
     {
-      "title": "Turn It Up",
-      "by": "Tobu",
-      "youtube": "RrtAC7UZOh0",
-      "ncs": "https://ncs.io/tobu_turnitup"
+      "title": "Spectre",
+      "by": "Alan Walker",
+      "url": "https://soundcloud.com/alanwalker/alan-walker-spectre"
     },
     {
-      "title": "Keep Going",
-      "by": "Syn Cole",
-      "youtube": "RsWInZ418PQ",
-      "ncs": "https://ncs.io/keepgoing"
+      "title": "Here With Me",
+      "by": "Marshmello ft. CHVRCHES",
+      "url": "https://soundcloud.com/marshmellomusic/herewithme"
     },
     {
-      "title": "Jumbo",
-      "by": "Alex Skrindo",
-      "youtube": "v4Za061pQac",
-      "ncs": "https://ncs.io/jumbo"
+      "title": "Raging",
+      "by": "Kygo ft. Kodaline",
+      "url": "https://soundcloud.com/kygo/raging-ft-kodaline"
     },
     {
-      "title": "Entropy",
-      "by": "Distrion & Alex Skrindo",
-      "youtube": "iaKgF1Vf5bQ",
-      "ncs": "https://ncs.io/entropy"
-    },
-    {
-      "title": "Lightning",
-      "by": "Distrion & Alex Skrindo",
-      "youtube": "dM2hrLwdaoU",
-      "ncs": "https://ncs.io/lightning"
-    },
-    {
-      "title": "Halcyon",
-      "by": "JJD",
-      "youtube": "SeyweGHLxSg",
-      "ncs": "https://ncs.io/halcyon"
-    },
-    {
-      "title": "What I Said",
-      "by": "Killercats ft. Alex Skrindo",
-      "youtube": "Z0yCMiYmL7w",
-      "ncs": "https://ncs.io/whatisaid"
-    }
-  ],
-  "matB": [
-    {
-      "title": "Đọc truyện đêm khuya",
-      "by": "VOV1, Đài Tiếng nói Việt Nam"
-    },
-    {
-      "title": "Ca nhạc theo yêu cầu thính giả",
-      "by": "Đài Tiếng nói Việt Nam"
-    },
-    {
-      "title": "Quà tặng âm nhạc",
-      "by": "VOV3, Đài Tiếng nói Việt Nam"
-    },
-    {
-      "title": "Làn sóng xanh",
-      "by": "VOH, Đài Tiếng nói Nhân dân TP.HCM"
-    },
-    {
-      "title": "Giai điệu bạn bè",
-      "by": "VOV3, Đài Tiếng nói Việt Nam"
+      "title": "Spectrum",
+      "by": "Zedd ft. Matthew Koma",
+      "url": "https://soundcloud.com/zedd/spectrum"
     }
   ]
 }

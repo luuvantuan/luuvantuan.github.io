@@ -67,7 +67,7 @@ const jsonLd = {
     },
   ],
 };
-const hasTracks = [...tape.matA, ...tape.matB].some((t) => (t as { youtube?: string }).youtube);
+const hasTracks = tape.bai.length > 0;
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
   <div class="marquee" role="presentation">
