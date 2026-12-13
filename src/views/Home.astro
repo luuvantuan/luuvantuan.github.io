@@ -14,6 +14,7 @@ import Guestbook from "../components/Guestbook.astro";
 import Songs from "../components/Songs.astro";
 import Profile9x from "../components/Profile9x.astro";
 import BrickGame from "../components/BrickGame.astro";
+import TankGame from "../components/TankGame.astro";
 import { TX, HOC_REGISTER } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -110,8 +111,9 @@ const jsonLd = {
       <Profile9x lang={lang} />
 
       <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys feedLabel={r.feed} musicOn={x.musicOn} musicOff={x.musicOff} musicHint={x.musicHint} gameOpen={x.gameOpen} />
+        <Toys feedLabel={r.feed} musicOn={x.musicOn} musicOff={x.musicOff} musicHint={x.musicHint} gameOpen={x.gameOpen} tankOpen={x.tankOpen} />
         <BrickGame lang={lang} />
+        <TankGame lang={lang} />
       </Window>
 
       <Window title={x.songs} icon="note" id="nhac">

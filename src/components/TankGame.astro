@@ -1,0 +1,302 @@
+---
+// Game "Xe tăng bút bi" mở khi bấm màn hình máy nuôi thú (máy đầu tiên ở Góc tuổi thơ).
+// Ý tưởng tự làm: trận xe tăng học trò vẽ bằng bút bi xanh, đỏ trên giấy vở ô li; vật cản là cục tẩy,
+// bút chì, thước kẻ; mỗi đợt xếp vật cản ngẫu nhiên. Hình vẽ bằng canvas, tiếng động tạo bằng Web Audio.
+// Không dùng bản đồ, hình, nhạc hay căn cứ của game nào khác.
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+---
+<dialog class="win game-dlg tank-dlg" aria-label={s.tank} data-start={s.tankStart} data-over={s.tankOver} data-wave={s.tankWave}>
+  <div class="win-title">
+    <span class="win-name">{s.tank}</span>
+    <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+  </div>
+  <div class="game-shell tank-shell">
+    <div class="game-screen tank-screen">
+      <canvas width="320" height="240" aria-label={s.tank}></canvas>
+      <div class="game-hud">
+        <span>{s.tankScore} <b class="t-score">0</b></span>
+        <span>{s.tankLives} <b class="t-lives">3</b></span>
+        <span>{s.gameBest} <b class="t-best">0</b></span>
+      </div>
+      <p class="game-msg" role="status">{s.tankStart}</p>
+    </div>
+    <div class="tank-pad">
+      <div class="tank-dpad">
+        <button type="button" class="game-btn t-dir up" data-dir="0" aria-label="↑">▲</button>
+        <button type="button" class="game-btn t-dir left" data-dir="3" aria-label="←">◀</button>
+        <button type="button" class="game-btn t-dir right" data-dir="1" aria-label="→">▶</button>
+        <button type="button" class="game-btn t-dir down" data-dir="2" aria-label="↓">▼</button>
+      </div>
+      <button type="button" class="game-btn game-go t-go" aria-label="▶">▶</button>
+      <button type="button" class="game-btn t-fire">● {s.tankFire}</button>
+    </div>
+    <p class="game-help">{s.tankHelp}</p>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const dlg = document.querySelector(".tank-dlg");
+    if (!dlg) return;
+    const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
+    const W = cv.width, H = cv.height, T = 14; // cỡ xe
+    const $ = (c) => dlg.querySelector(c);
+    const scoreEl = $(".t-score"), livesEl = $(".t-lives"), bestEl = $(".t-best"), msg = $(".game-msg");
+    const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+
+    // ---- Tiếng động tự tạo ----
+    let ac;
+    function beep(freq, dur, type = "square", vol = 0.05, slide = 0) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+        v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+      } catch {}
+    }
+    const sfx = { shot: () => beep(880, 0.08, "square", 0.03, -500), boom: () => beep(160, 0.35, "sawtooth", 0.06, -120),
+      hit: () => beep(300, 0.06, "triangle", 0.05), wave: () => { beep(523, 0.12, "triangle"); setTimeout(() => beep(784, 0.18, "triangle"), 120); } };
+
+    // ---- Trạng thái ----
+    let state = "idle", raf = 0, last = 0, score = 0, lives = 3, wave = 0, toSpawn = 0, spawnT = 0, banner = 0;
+    let me, foes, shots, walls, booms;
+    let best = 0;
+    try { best = +localStorage.getItem("tank-best") || 0; } catch {}
+    bestEl.textContent = best;
+    const held = new Set();
+
+    const hitBox = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const box = (t) => ({ x: t.x, y: t.y, w: T, h: T });
+    const START = { x: W / 2 - T / 2, y: H - T - 6 };
+    const GATES = [{ x: 8, y: 8 }, { x: W / 2 - T / 2, y: 8 }, { x: W - T - 8, y: 8 }];
+
+    // Mỗi đợt xếp vật cản mới, chừa chỗ xe mình và ba cửa ra của xe đỏ.
+    function layout() {
+      walls = [];
+      const keep = [{ x: START.x - 16, y: START.y - 16, w: T + 32, h: T + 22 }, ...GATES.map((gt) => ({ x: gt.x - 10, y: gt.y - 6, w: T + 20, h: T + 26 }))];
+      const kinds = [
+        () => ({ k: "ruler", w: 56, h: 8, hp: Infinity }), () => ({ k: "ruler", w: 8, h: 50, hp: Infinity }),
+        () => ({ k: "pencil", w: 46, h: 8, hp: 3 }), () => ({ k: "pencil", w: 8, h: 46, hp: 3 }),
+        () => ({ k: "eraser", w: 18, h: 14, hp: 2 }), () => ({ k: "eraser", w: 18, h: 14, hp: 2 }),
+      ];
+      let tries = 0;
+      while (walls.length < 11 && tries++ < 400) {
+        const w = kinds[Math.floor(Math.random() * kinds.length)]();
+        w.x = 12 + Math.floor(Math.random() * (W - w.w - 24) / 8) * 8;
+        w.y = 34 + Math.floor(Math.random() * (H - w.h - 70) / 8) * 8;
+        w.max = w.hp;
+        const pad = { x: w.x - 6, y: w.y - 6, w: w.w + 12, h: w.h + 12 };
+        if (keep.some((k) => hitBox(pad, k)) || walls.some((o) => hitBox(pad, o))) continue;
+        walls.push(w);
+      }
+    }
+    function nextWave() {
+      wave++; toSpawn = 3 + wave; spawnT = 0.6; banner = 1.6; shots = [];
+      layout(); sfx.wave();
+    }
+    function reset() {
+      score = 0; lives = 3; wave = 0; foes = []; shots = []; booms = [];
+      me = { ...START, dir: 0, cool: 0, safe: 2 };
+      scoreEl.textContent = 0; livesEl.textContent = 3;
+      nextWave();
+    }
+
+    function blocked(t, nx, ny) {
+      const b = { x: nx, y: ny, w: T, h: T };
+      if (nx < 2 || ny < 2 || nx + T > W - 2 || ny + T > H - 2) return true;
+      if (walls.some((w) => hitBox(b, w))) return true;
+      return [me, ...foes].some((o) => o && o !== t && !o.dead && hitBox(b, box(o)));
+    }
+    function move(t, dir, dist) {
+      t.dir = dir;
+      const nx = t.x + DX[dir] * dist, ny = t.y + DY[dir] * dist;
+      if (blocked(t, nx, ny)) return false;
+      t.x = nx; t.y = ny; return true;
+    }
+    function fire(t, own) {
+      if (t.cool > 0) return;
+      if (own && shots.filter((s) => s.own).length >= 2) return;
+      t.cool = own ? 0.32 : 1 + Math.random() * 1.4;
+      const cx = t.x + T / 2, cy = t.y + T / 2;
+      shots.push({ x: cx + DX[t.dir] * (T / 2 + 2) - 2, y: cy + DY[t.dir] * (T / 2 + 2) - 2, w: 4, h: 4, dx: DX[t.dir], dy: DY[t.dir], own, v: own ? 175 : 115 });
+      if (own) sfx.shot();
+    }
+    function boom(x, y, big) { booms.push({ x, y, t: 0, big }); big ? sfx.boom() : sfx.hit(); }
+
+    function step(dt) {
+      if (banner > 0) banner -= dt;
+      // xe mình
+      me.cool -= dt; if (me.safe > 0) me.safe -= dt;
+      const order = [...held];
+      if (order.length) move(me, order[order.length - 1], 62 * dt);
+      if (held.fire) fire(me, true);
+      // xe đỏ ra trận
+      spawnT -= dt;
+      if (toSpawn > 0 && spawnT <= 0 && foes.length < Math.min(4, 2 + Math.ceil(wave / 2))) {
+        const gt = GATES[Math.floor(Math.random() * GATES.length)];
+        const f = { x: gt.x, y: gt.y, dir: 2, cool: 1.2, turn: 1 + Math.random() * 2 };
+        if (!blocked(f, f.x, f.y)) { foes.push(f); toSpawn--; spawnT = 1.4; }
+      }
+      const speed = 32 + wave * 4;
+      for (const f of foes) {
+        f.cool -= dt; f.turn -= dt;
+        if (!move(f, f.dir, speed * dt) || f.turn <= 0) {
+          // hay rẽ về phía xe mình, thỉnh thoảng đi lung tung
+          const towards = Math.abs(me.x - f.x) > Math.abs(me.y - f.y) ? (me.x > f.x ? 1 : 3) : (me.y > f.y ? 2 : 0);
+          f.dir = Math.random() < 0.45 ? towards : Math.floor(Math.random() * 4);
+          f.turn = 0.8 + Math.random() * 2;
+        }
+        const lined = Math.abs(me.x - f.x) < T || Math.abs(me.y - f.y) < T;
+        if (lined || Math.random() < dt * 0.5) fire(f, false);
+      }
+      // đạn
+      for (const s of shots) {
+        s.x += s.dx * s.v * dt; s.y += s.dy * s.v * dt;
+        if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) { s.gone = true; continue; }
+        const w = walls.find((w) => hitBox(s, w));
+        if (w) {
+          s.gone = true; boom(s.x, s.y, false);
+          if (w.hp !== Infinity && --w.hp <= 0) { w.gone = true; boom(w.x + w.w / 2, w.y + w.h / 2, false); }
+          continue;
+        }
+        if (s.own) {
+          const f = foes.find((f) => hitBox(s, box(f)));
+          if (f) { s.gone = f.dead = true; score++; scoreEl.textContent = score; boom(f.x + T / 2, f.y + T / 2, true); }
+        } else if (me.safe <= 0 && hitBox(s, box(me))) {
+          s.gone = true; boom(me.x + T / 2, me.y + T / 2, true);
+          lives--; livesEl.textContent = lives;
+          if (lives <= 0) return over();
+          Object.assign(me, START, { dir: 0, safe: 2 });
+        }
+      }
+      for (const a of shots) for (const b of shots)
+        if (a !== b && !a.gone && !b.gone && a.own !== b.own && hitBox(a, b)) { a.gone = b.gone = true; boom(a.x, a.y, false); }
+      shots = shots.filter((s) => !s.gone);
+      walls = walls.filter((w) => !w.gone);
+      foes = foes.filter((f) => !f.dead);
+      for (const b of booms) b.t += dt;
+      booms = booms.filter((b) => b.t < 0.4);
+      if (!toSpawn && !foes.length) nextWave();
+    }
+
+    // ---- Vẽ ----
+    function paper() {
+      g.fillStyle = "#fdfcf5"; g.fillRect(0, 0, W, H);
+      g.strokeStyle = "rgba(90,130,200,.22)"; g.lineWidth = 1;
+      for (let y = 8; y < H; y += 8) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
+      g.strokeStyle = "rgba(90,130,200,.10)";
+      for (let x = 8; x < W; x += 8) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
+      g.strokeStyle = "rgba(220,60,60,.45)"; g.beginPath(); g.moveTo(22.5, 0); g.lineTo(22.5, H); g.stroke();
+    }
+    function wall(w) {
+      if (w.k === "ruler") {
+        g.fillStyle = "#f4d35e"; g.fillRect(w.x, w.y, w.w, w.h);
+        g.strokeStyle = "#7a5c12"; g.strokeRect(w.x + .5, w.y + .5, w.w - 1, w.h - 1);
+        g.fillStyle = "#7a5c12";
+        for (let i = 4; i < Math.max(w.w, w.h); i += 4) w.w > w.h ? g.fillRect(w.x + i, w.y, 1, i % 12 ? 2 : 4) : g.fillRect(w.x, w.y + i, i % 12 ? 2 : 4, 1);
+      } else if (w.k === "pencil") {
+        const hz = w.w > w.h, L = hz ? w.w : w.h;
+        g.save(); g.translate(w.x, w.y); if (!hz) { g.translate(w.w, 0); g.rotate(Math.PI / 2); }
+        g.fillStyle = "#f08a24"; g.fillRect(6, 0, L - 14, 8);
+        g.fillStyle = "#d96f10"; g.fillRect(6, 3, L - 14, 2);
+        g.fillStyle = "#e9c9a0"; g.beginPath(); g.moveTo(L - 8, 0); g.lineTo(L, 4); g.lineTo(L - 8, 8); g.fill();
+        g.fillStyle = "#333"; g.beginPath(); g.moveTo(L - 3, 2.5); g.lineTo(L, 4); g.lineTo(L - 3, 5.5); g.fill();
+        g.fillStyle = "#e7a1b0"; g.fillRect(0, 0, 4, 8); g.fillStyle = "#b9b9b9"; g.fillRect(4, 0, 2, 8);
+        g.restore();
+        if (w.hp < w.max) { g.strokeStyle = "#333"; g.beginPath(); g.moveTo(w.x + w.w / 2 - 3, w.y); g.lineTo(w.x + w.w / 2 + 2, w.y + w.h); g.stroke(); }
+      } else {
+        g.fillStyle = w.hp < w.max ? "#f6b9c6" : "#f48fa8"; g.fillRect(w.x, w.y, w.w, w.h);
+        g.fillStyle = "#4a7bd0"; g.fillRect(w.x, w.y, 7, w.h);
+        g.strokeStyle = "#7a3a4a"; g.strokeRect(w.x + .5, w.y + .5, w.w - 1, w.h - 1);
+        if (w.hp < w.max) { g.beginPath(); g.moveTo(w.x + 10, w.y); g.lineTo(w.x + 13, w.y + w.h); g.stroke(); }
+      }
+    }
+    // Xe tăng nét bút bi nhìn từ trên xuống
+    function tank(t, ink, fill) {
+      g.save(); g.translate(t.x + T / 2, t.y + T / 2); g.rotate(t.dir * Math.PI / 2);
+      g.lineWidth = 1.5; g.strokeStyle = ink;
+      g.fillStyle = fill; g.fillRect(-7, -6, 14, 13);
+      g.strokeRect(-7, -6, 14, 13);
+      g.fillStyle = ink;
+      for (let i = -6; i < 7; i += 3) { g.fillRect(-7, i, 3, 1.5); g.fillRect(4, i, 3, 1.5); }
+      g.beginPath(); g.arc(0, 1, 3.6, 0, 7); g.fillStyle = "#fdfcf5"; g.fill(); g.stroke();
+      g.fillStyle = ink; g.fillRect(-1, -10, 2, 9);
+      g.restore();
+    }
+    function draw() {
+      paper();
+      walls.forEach(wall);
+      for (const f of foes) tank(f, "#b3261e", "#f7c9c4");
+      if (state !== "over" && (me.safe <= 0 || Math.floor(me.safe * 10) % 2)) tank(me, "#1f4fbf", "#c9d8fb");
+      g.fillStyle = "#222";
+      for (const s of shots) { g.fillStyle = s.own ? "#1f4fbf" : "#b3261e"; g.fillRect(s.x, s.y, s.w, s.h); }
+      for (const b of booms) {
+        const r = (b.big ? 12 : 6) * (0.4 + b.t / 0.4);
+        g.strokeStyle = `rgba(40,40,40,${1 - b.t / 0.4})`; g.lineWidth = 1.5;
+        g.beginPath();
+        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, rr = i % 2 ? r * .5 : r; g.lineTo(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr); }
+        g.closePath(); g.stroke();
+      }
+      if (banner > 0 && state === "play") {
+        g.fillStyle = "rgba(31,79,191,.85)"; g.font = "24px VT323, monospace"; g.textAlign = "center";
+        g.fillText(`${dlg.dataset.wave} ${wave}`, W / 2, H / 2);
+      }
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000 || 0); last = now;
+      step(dt);
+      if (state !== "play") return;
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function start() {
+      reset(); state = "play"; msg.textContent = ""; held.clear();
+      cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    function over() {
+      state = "over"; cancelAnimationFrame(raf); draw();
+      g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, W, H);
+      if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("tank-best", best); } catch {} }
+      msg.textContent = dlg.dataset.over;
+    }
+    function stop() { cancelAnimationFrame(raf); held.clear(); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+
+    // ---- Điều khiển ----
+    const KEY = { ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3 };
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key in KEY) { e.preventDefault(); held.delete(KEY[e.key]); held.add(KEY[e.key]); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (state !== "play") start(); else held.fire = true; }
+    });
+    dlg.addEventListener("keyup", (e) => {
+      if (e.key in KEY) held.delete(KEY[e.key]);
+      if (e.key === " " || e.key === "Enter") held.fire = false;
+    });
+    dlg.querySelectorAll(".t-dir").forEach((b) => {
+      const d = +b.dataset.dir;
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); held.delete(d); held.add(d); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, () => held.delete(d)));
+    });
+    const fireBtn = $(".t-fire");
+    fireBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); if (state !== "play") return start(); held.fire = true; });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => fireBtn.addEventListener(ev, () => (held.fire = false)));
+    $(".t-go").addEventListener("click", () => { if (state !== "play") start(); });
+    cv.addEventListener("pointerdown", () => { if (state !== "play") start(); });
+
+    reset(); state = "idle";
+    const open = () => { if (state !== "play") draw(); dlg.showModal(); $(".t-go").focus(); };
+    document.querySelectorAll("[data-tank-open]").forEach((b) => b.addEventListener("click", open));
+    $(".game-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", stop);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    const fromLink = () => { if (location.hash === "#xe-tang") { document.getElementById("goc-tuoi-tho")?.scrollIntoView(); if (!dlg.open) open(); history.replaceState(null, "", location.pathname + location.search); } };
+    addEventListener("hashchange", fromLink); setTimeout(fromLink, 0);
+  })();
+</script>

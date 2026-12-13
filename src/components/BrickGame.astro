@@ -9,7 +9,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
 ---
-<dialog class="win game-dlg" aria-label={s.game} data-start={s.gameStart} data-over={s.gameOver}>
+<dialog class="win game-dlg teo-dlg" aria-label={s.game} data-start={s.gameStart} data-over={s.gameOver}>
   <div class="win-title">
     <span class="win-name">{s.game}</span>
     <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
@@ -33,7 +33,7 @@ const s = TX[lang];
 
 <script is:inline>
   (() => {
-    const dlg = document.querySelector(".game-dlg");
+    const dlg = document.querySelector(".teo-dlg");
     if (!dlg) return;
     const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
     g.imageSmoothingEnabled = false;

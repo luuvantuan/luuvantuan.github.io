@@ -428,3 +428,17 @@ button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); out
 .game-help { font-size: 14px; margin: 12px 0 0; }
 .gb-google { justify-self: start; }
 .gb-or { margin: 4px 0 0; }
+
+/* Máy nuôi thú: bấm màn hình mở game xe tăng */
+button.egg-lcd { display: block; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px; }
+.toy.egg { display: grid; justify-items: center; gap: 6px; }
+/* Game xe tăng bút bi */
+.tank-shell { background: linear-gradient(160deg, #fbe3ee, #f0a9c4); color: #3a1426; }
+.tank-screen { background: #fdfcf5; border-color: #5a2342; }
+.tank-screen .game-hud { color: #1f2f5a; }
+.tank-pad { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.tank-dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 40px); gap: 2px; }
+.tank-dpad .game-btn { min-height: 0; padding: 0; font-size: 20px; border-radius: 6px; touch-action: none; }
+.tank-dpad .up { grid-area: 1 / 2; } .tank-dpad .left { grid-area: 2 / 1; } .tank-dpad .right { grid-area: 2 / 3; } .tank-dpad .down { grid-area: 3 / 2; }
+.t-fire { background: #b3261e; border-radius: 50%; width: 84px; height: 84px; font-size: 20px; touch-action: none; }
