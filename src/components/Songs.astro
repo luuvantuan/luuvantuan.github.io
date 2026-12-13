@@ -8,7 +8,7 @@ import type { Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
-type Song = { title: string; by: string; youtube?: string };
+type Song = { title: string; by: string; sing?: string; youtube?: string };
 const list = songs as Song[];
 const search = (x: Song) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${x.title} ${x.by.split(",")[0]}`);
 ---
@@ -16,7 +16,7 @@ const search = (x: Song) => "https://www.youtube.com/results?search_query=" + en
   {list.map((x, i) => (
     <li>
       <span class="song-no">{String(i + 1).padStart(2, "0")}</span>
-      <span class="song-name"><b lang="vi">{x.title}</b> <small lang="vi">{x.by}</small></span>
+      <span class="song-name"><b lang="vi">{x.title}</b> <small lang="vi">{x.sing ? `${x.sing} · ` : ""}{x.by}</small></span>
       {x.youtube
         ? <button type="button" class="btn98 song-play" data-yt={x.youtube}>▶ {s.songsPlay}</button>
         : <a class="btn98" href={search(x)} target="_blank" rel="noopener">▶ {s.songsPlay}</a>}
@@ -30,6 +30,7 @@ const search = (x: Song) => "https://www.youtube.com/results?search_query=" + en
     b.addEventListener("click", () => {
       const li = b.closest("li");
       if (li.querySelector("iframe")) return;
+      document.querySelectorAll(".songs iframe").forEach((old) => old.remove());
       const f = document.createElement("iframe");
       f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.yt) + "?autoplay=1";
       f.title = li.querySelector("b").textContent;

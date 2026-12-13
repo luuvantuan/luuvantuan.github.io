@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Dựng lại web mỗi ngày lúc 00:05 giờ Việt Nam để bài hẹn giờ tự hiện khi tới ngày.
+  schedule:
+    - cron: "5 17 * * *"
 
 permissions:
   contents: read
