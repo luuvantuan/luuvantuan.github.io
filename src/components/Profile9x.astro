@@ -1,0 +1,46 @@
+---
+// Hồ sơ 9x, trường xưa, album ảnh xưa: lấy từ src/data/hoso9x.json. Mục trống thì không hiện.
+import data from "../data/hoso9x.json";
+import Window from "./Window.astro";
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+type Row = { label: string; value: string };
+type School = { name: string; years?: string; note?: string };
+type Photo = { src: string; caption?: string; year?: string };
+const profile = data.profile as Row[];
+const schools = data.schools as School[];
+const album = data.album as Photo[];
+---
+{profile.length > 0 && (
+  <Window title={s.profile} icon="letter">
+    <dl class="profile9x" lang="vi">
+      {profile.map((r) => (<><dt>{r.label}</dt><dd>{r.value}</dd></>))}
+    </dl>
+  </Window>
+)}
+{schools.length > 0 && (
+  <Window title={s.schools} icon="bag">
+    <ul class="schools" lang="vi">
+      {schools.map((x) => (
+        <li><b>{x.name}</b>{x.years && <span> · {x.years}</span>}{x.note && <small> · {x.note}</small>}</li>
+      ))}
+    </ul>
+    <p class="schools-ask"><a href="#luu-but">{s.schoolsAsk}</a></p>
+  </Window>
+)}
+{album.length > 0 && (
+  <Window title={s.album} icon="camera">
+    <div class="album">
+      {album.map((p) => (
+        <figure>
+          <img src={p.src} alt={p.caption || ""} loading="lazy" />
+          {(p.caption || p.year) && <figcaption lang="vi">{p.caption}{p.year && <span> ({p.year})</span>}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  </Window>
+)}

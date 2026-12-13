@@ -1,0 +1,67 @@
+// Chức năng kiểu "trường xưa" cho trang 9x: lưu bút, bạn bè, nhạc, hồ sơ, trường cũ, album ảnh xưa.
+// Chữ giao diện đủ 5 ngôn ngữ. Nội dung hồ sơ, trường, ảnh nằm trong src/data/hoso9x.json (anh Tuấn điền).
+import type { Lang } from "./i18n";
+
+// Supabase của anh Tuấn (dùng chung với hoc.luuvantuan.com). Đây là khoá công khai (publishable),
+// được thiết kế để nằm trong trình duyệt; quyền bị giới hạn bởi RLS của bảng luu_but:
+// khách chỉ ghi được lời nhắn chưa duyệt và chỉ đọc được lời nhắn đã duyệt.
+export const SUPABASE_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
+export const SUPABASE_KEY = "sb_publishable_CalCguWulrTSyAtjUXIuuQ_XISp9dnI";
+
+export const HOC_REGISTER = "https://hoc.luuvantuan.com/register";
+
+type S = {
+  gb: string; gbName: string; gbMsg: string; gbSend: string; gbThanks: string; gbEmpty: string; gbError: string; gbLoading: string;
+  friends: string; friendsText: string; friendsBtn: string;
+  music: string; musicHint: string; musicOn: string; musicOff: string;
+  songs: string; songsNote: string; songsPlay: string;
+  profile: string; schools: string; schoolsAsk: string; album: string;
+};
+
+export const TX: Record<Lang, S> = {
+  vi: {
+    gb: "Lưu bút", gbName: "Tên bạn", gbMsg: "Lời nhắn", gbSend: "Ghi lưu bút",
+    gbThanks: "Cảm ơn bạn! Lời nhắn sẽ hiện sau khi Tuấn đọc.", gbEmpty: "Chưa có lời nhắn nào. Bạn ghi trang đầu nhé!",
+    gbError: "Chưa gửi được, bạn thử lại sau nhé.", gbLoading: "Đang mở lưu bút…",
+    friends: "Bạn bè & học cùng", friendsText: "Muốn làm bạn và học cùng Tuấn? Tạo tài khoản miễn phí ở trang Học cùng Tuấn.", friendsBtn: "Đăng ký thành viên",
+    music: "Nhạc nền", musicHint: "Bấm băng cát-xét để nghe nhạc nền", musicOn: "Bật nhạc nền", musicOff: "Tắt nhạc nền",
+    songs: "Nhạc học trò", songsNote: "Phát từ YouTube.", songsPlay: "Nghe",
+    profile: "Hồ sơ 9x", schools: "Trường xưa", schoolsAsk: "Bạn cũng học ở đây? Ghi lưu bút cho Tuấn nhé!", album: "Album ảnh xưa",
+  },
+  en: {
+    gb: "Guestbook", gbName: "Your name", gbMsg: "Message", gbSend: "Sign the guestbook",
+    gbThanks: "Thank you! Your message will appear after Tuan reads it.", gbEmpty: "No messages yet. Be the first to sign!",
+    gbError: "Could not send, please try again later.", gbLoading: "Opening the guestbook…",
+    friends: "Friends & learning", friendsText: "Want to be friends and learn with Tuan? Create a free account on Learn with Tuan.", friendsBtn: "Sign up",
+    music: "Music", musicHint: "Click the cassette to play music", musicOn: "Play music", musicOff: "Stop music",
+    songs: "School songs", songsNote: "Played from YouTube.", songsPlay: "Play",
+    profile: "90s profile", schools: "Old schools", schoolsAsk: "Did you study here too? Sign the guestbook!", album: "Old photo album",
+  },
+  "zh-hans": {
+    gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "写留言",
+    gbThanks: "谢谢你！留言在团读过后显示。", gbEmpty: "还没有留言，来写第一页吧！",
+    gbError: "暂时无法发送，请稍后再试。", gbLoading: "正在打开留言簿…",
+    friends: "交朋友，一起学", friendsText: "想和团交朋友、一起学习？在“和团一起学”免费注册。", friendsBtn: "注册会员",
+    music: "背景音乐", musicHint: "点击磁带播放背景音乐", musicOn: "播放音乐", musicOff: "关闭音乐",
+    songs: "校园歌曲", songsNote: "通过 YouTube 播放。", songsPlay: "收听",
+    profile: "90后档案", schools: "母校", schoolsAsk: "你也在这里读过书吗？给团留言吧！", album: "老照片",
+  },
+  "zh-hant": {
+    gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "寫留言",
+    gbThanks: "謝謝你！留言在團讀過後顯示。", gbEmpty: "還沒有留言，來寫第一頁吧！",
+    gbError: "暫時無法發送，請稍後再試。", gbLoading: "正在打開留言簿…",
+    friends: "交朋友，一起學", friendsText: "想和團交朋友、一起學習？在「和團一起學」免費註冊。", friendsBtn: "註冊會員",
+    music: "背景音樂", musicHint: "點擊磁帶播放背景音樂", musicOn: "播放音樂", musicOff: "關閉音樂",
+    songs: "校園歌曲", songsNote: "透過 YouTube 播放。", songsPlay: "收聽",
+    profile: "90後檔案", schools: "母校", schoolsAsk: "你也在這裡讀過書嗎？給團留言吧！", album: "老照片",
+  },
+  es: {
+    gb: "Libro de visitas", gbName: "Tu nombre", gbMsg: "Mensaje", gbSend: "Firmar",
+    gbThanks: "¡Gracias! Tu mensaje aparecerá cuando Tuan lo lea.", gbEmpty: "Aún no hay mensajes. ¡Firma el primero!",
+    gbError: "No se pudo enviar, inténtalo más tarde.", gbLoading: "Abriendo el libro de visitas…",
+    friends: "Amigos y aprender", friendsText: "¿Quieres ser amigo y aprender con Tuan? Crea una cuenta gratis en Aprende con Tuan.", friendsBtn: "Registrarse",
+    music: "Música", musicHint: "Pulsa el casete para escuchar música", musicOn: "Poner música", musicOff: "Quitar música",
+    songs: "Canciones escolares", songsNote: "Se reproduce desde YouTube.", songsPlay: "Escuchar",
+    profile: "Perfil de los 90", schools: "Mis escuelas", schoolsAsk: "¿También estudiaste aquí? ¡Firma el libro!", album: "Álbum de fotos antiguas",
+  },
+};

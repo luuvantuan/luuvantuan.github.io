@@ -4,8 +4,8 @@
 import Pixel from "./Pixel.astro";
 import { PET, HEART } from "../retro";
 
-interface Props { feedLabel: string }
-const { feedLabel } = Astro.props;
+interface Props { feedLabel: string; musicOn: string; musicOff: string; musicHint: string }
+const { feedLabel, musicOn, musicOff, musicHint } = Astro.props;
 ---
 <div class="toys">
   <div class="toy egg">
@@ -39,16 +39,18 @@ const { feedLabel } = Astro.props;
     </div>
   </div>
 
-  <div class="toy tape" aria-hidden="true">
-    <div class="tape-body">
-      <div class="tape-label">
+  <div class="toy tape">
+    <button type="button" class="tape-body" aria-pressed="false" aria-label={musicOn}
+      data-on={musicOn} data-off={musicOff} title={musicOn}>
+      <span class="tape-label">
         <span class="tape-line"></span>
-        <div class="tape-window">
+        <span class="tape-window">
           <span class="reel"></span><span class="reel"></span>
-        </div>
-      </div>
-      <div class="tape-foot"></div>
-    </div>
+        </span>
+      </span>
+      <span class="tape-foot"></span>
+    </button>
+    <small class="tape-hint">♪ {musicHint}</small>
   </div>
 </div>
 
@@ -61,4 +63,65 @@ const { feedLabel } = Astro.props;
       lcd.classList.add("fed");
     })
   );
+
+  // Nhạc nền hoài niệm: giai điệu tự sáng tác, phát bằng Web Audio ngay trong trình duyệt
+  // (không có file nhạc, không có bản quyền của ai). Chỉ phát khi khách bấm băng cát-xét.
+  (() => {
+    const btn = document.querySelector(".toys .tape-body");
+    if (!btn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { btn.closest(".tape").hidden = true; return; }
+    let ctx, out, timer, step = 0, next = 0;
+    const BPM = 76, EIGHTH = 60 / BPM / 2;
+    // Vòng hợp âm C - Am - F - G (kiểu nhạc học trò), mỗi hợp âm 8 nốt rải.
+    const CHORDS = [[48, 55, 60, 64, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62]];
+    const ARP = [0, 2, 3, 4, 3, 2, 1, 2];
+    // Giai điệu ngũ cung, mỗi hợp âm 4 nốt (0 = nghỉ).
+    const MELODY = [76, 0, 74, 72, 72, 0, 69, 72, 69, 0, 67, 69, 67, 0, 0, 0, 77, 0, 76, 74, 72, 0, 74, 76, 74, 0, 72, 74, 0, 0, 0, 0];
+    const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+    function pluck(t, midi, vol, dur, type) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = type; o.frequency.value = hz(midi);
+      f.type = "lowpass"; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function tick() {
+      while (next < ctx.currentTime + 0.25) {
+        const chord = CHORDS[Math.floor(step / 8) % 4];
+        if (step % 8 === 0) pluck(next, chord[0] - 12, 0.16, EIGHTH * 7, "sine");
+        pluck(next, chord[ARP[step % 8]], 0.07, EIGHTH * 3, "triangle");
+        if (step % 2 === 0) {
+          const m = MELODY[(step / 2) % MELODY.length];
+          if (m) pluck(next, m, 0.06, EIGHTH * 4, "sine");
+        }
+        next += EIGHTH * (step % 2 ? 0.92 : 1.08); // nhịp hơi đung đưa
+        step++;
+      }
+    }
+    function start() {
+      if (!ctx) {
+        ctx = new AC();
+        out = ctx.createGain(); out.gain.value = 0.8;
+        const d = ctx.createDelay(), fb = ctx.createGain(), wet = ctx.createGain();
+        d.delayTime.value = EIGHTH * 3; fb.gain.value = 0.28; wet.gain.value = 0.3;
+        out.connect(ctx.destination); out.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(ctx.destination);
+      }
+      ctx.resume();
+      next = ctx.currentTime + 0.05;
+      timer = setInterval(tick, 60);
+      tick();
+    }
+    function stop() { clearInterval(timer); timer = null; if (ctx) ctx.suspend(); }
+    btn.addEventListener("click", () => {
+      const on = !timer;
+      on ? start() : stop();
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? btn.dataset.off : btn.dataset.on);
+      btn.title = btn.getAttribute("aria-label");
+      btn.closest(".tape").classList.toggle("playing", on);
+    });
+  })();
 </script>

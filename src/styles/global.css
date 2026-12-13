@@ -336,3 +336,51 @@ a:hover { color: var(--brand-dark); }
 /* Ẩn khỏi mắt nhưng Google và trình đọc màn hình vẫn đọc được */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .disclosure { margin-top: .9rem; font-size: 13px; color: var(--muted); }
+
+/* ---------- Trường xưa: nhạc, lưu bút, bạn bè, hồ sơ ---------- */
+.toy.tape { display: grid; justify-items: center; gap: 8px; }
+.tape-body { display: block; border: 0; cursor: pointer; font: inherit; }
+.tape-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); outline-offset: 4px; }
+.tape-label, .tape-line, .tape-window, .tape-foot { display: block; }
+.tape-window { display: flex; }
+.tape .reel { animation-play-state: paused; }
+.tape.playing .reel { animation-play-state: running; animation-duration: 1.2s; }
+.tape-hint { font: 18px/1.1 var(--pixel); color: var(--text); text-align: center; }
+.tape.playing .tape-hint { color: var(--link); }
+
+.btn98 { font: 19px/1 var(--pixel); padding: 7px 12px; min-height: 40px; cursor: pointer; text-decoration: none; }
+.btn98[disabled] { opacity: .6; cursor: wait; }
+.btn98-big { font-size: 22px; padding: 10px 16px; }
+
+.songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.songs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; background: var(--paper); border: 1px dashed var(--sh); }
+.songs iframe { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.song-no { font: 22px/1 var(--pixel); color: var(--link); }
+.song-name small { display: block; opacity: .75; }
+.songs-note { font-size: 14px; opacity: .8; margin: 10px 0 0; }
+
+.gb-form { display: grid; gap: 10px; margin-bottom: 14px; }
+.gb-form label { display: grid; gap: 4px; font: 19px/1.1 var(--pixel); }
+.gb-form input, .gb-form textarea { font: 16px/1.4 inherit; font-family: inherit; padding: 8px; background: var(--paper); color: var(--text);
+  border: 2px solid; border-color: var(--sh) var(--hi) var(--hi) var(--sh); width: 100%; }
+.gb-form button { justify-self: start; }
+.gb-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.gb-status { margin: 0; min-height: 1.4em; color: var(--link); }
+.gb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gb-list li { padding: 10px 12px; background: var(--paper); border-left: 4px solid var(--link);
+  background-image: repeating-linear-gradient(transparent 0 26px, rgba(26, 63, 176, .12) 26px 27px); }
+.gb-list li p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gb-list time { font-size: 13px; opacity: .7; }
+.gb-muted { opacity: .75; font-style: italic; }
+
+.friends { margin-top: 0; }
+.profile9x { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.profile9x dt { font: 19px/1.3 var(--pixel); color: var(--link); }
+.profile9x dd { margin: 0; }
+.schools { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.album figure { margin: 0; background: #fffdf2; padding: 8px 8px 10px; box-shadow: 3px 4px 0 rgba(0, 0, 0, .25); transform: rotate(-1deg); }
+.album figure:nth-child(even) { transform: rotate(1.2deg); }
+.album img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: sepia(.35) contrast(.95); }
+.album figcaption { font: 18px/1.15 var(--pixel); color: #3a3428; margin-top: 6px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .tape.playing .reel { animation: none; } }

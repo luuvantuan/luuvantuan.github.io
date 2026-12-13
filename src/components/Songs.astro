@@ -1,0 +1,41 @@
+---
+// Nhạc học trò: không lưu file nhạc có bản quyền, chỉ mở YouTube để nghe.
+// Muốn nghe ngay trên trang thì thêm "youtube": "<mã video kênh chính chủ>" vào bài trong src/data/nhac-hoc-tro.json.
+import songs from "../data/nhac-hoc-tro.json";
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+type Song = { title: string; by: string; youtube?: string };
+const list = songs as Song[];
+const search = (x: Song) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${x.title} ${x.by.split(",")[0]}`);
+---
+<ol class="songs">
+  {list.map((x, i) => (
+    <li>
+      <span class="song-no">{String(i + 1).padStart(2, "0")}</span>
+      <span class="song-name"><b lang="vi">{x.title}</b> <small lang="vi">{x.by}</small></span>
+      {x.youtube
+        ? <button type="button" class="btn98 song-play" data-yt={x.youtube}>▶ {s.songsPlay}</button>
+        : <a class="btn98" href={search(x)} target="_blank" rel="noopener">▶ {s.songsPlay}</a>}
+    </li>
+  ))}
+</ol>
+<p class="songs-note">♪ {s.songsNote}</p>
+
+<script is:inline>
+  document.querySelectorAll(".songs .song-play").forEach((b) =>
+    b.addEventListener("click", () => {
+      const li = b.closest("li");
+      if (li.querySelector("iframe")) return;
+      const f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.yt) + "?autoplay=1";
+      f.title = li.querySelector("b").textContent;
+      f.allow = "autoplay; encrypted-media; picture-in-picture";
+      f.allowFullscreen = true;
+      li.append(f);
+    })
+  );
+</script>

@@ -3,10 +3,10 @@
 import Pixel from "./Pixel.astro";
 import { ICONS } from "../retro";
 
-interface Props { title: string; icon?: keyof typeof ICONS | string; class?: string; paper?: boolean; titleLang?: string }
-const { title, icon = "floppy", class: cls, paper = true, titleLang } = Astro.props;
+interface Props { title: string; icon?: keyof typeof ICONS | string; class?: string; paper?: boolean; titleLang?: string; id?: string }
+const { title, icon = "floppy", class: cls, paper = true, titleLang, id } = Astro.props;
 ---
-<section class:list={["win", cls]}>
+<section class:list={["win", cls]} id={id}>
   <div class="win-title">
     <Pixel art={ICONS[icon] ?? ICONS.floppy} size={16} />
     <span class="win-name" lang={titleLang}>{title}</span>

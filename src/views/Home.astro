@@ -10,6 +10,10 @@ import Window from "../components/Window.astro";
 import Pixel from "../components/Pixel.astro";
 import Toys from "../components/Toys.astro";
 import { ICONS, RETRO, iconFor } from "../retro";
+import Guestbook from "../components/Guestbook.astro";
+import Songs from "../components/Songs.astro";
+import Profile9x from "../components/Profile9x.astro";
+import { TX, HOC_REGISTER } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
@@ -24,6 +28,7 @@ const pickText = (key: "heading" | "intro" | "emptyNote", fallback: string) => (
 const heading = pickText("heading", `${SITE.title} · ${t.tagline}`);
 const intro = pickText("intro", t.description).split(/\n+/).map((x) => x.trim()).filter(Boolean);
 const r = RETRO[lang];
+const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 // Biểu tượng trên "màn hình": chính là các link trong menu (Quản trị → Cài đặt).
 type Link = { label: string; url: string; i18n?: Record<string, string> };
@@ -101,8 +106,23 @@ const jsonLd = {
         </Window>
       )}
 
+      <Profile9x lang={lang} />
+
       <Window title={r.toys} icon="cassette" paper={false}>
-        <Toys feedLabel={r.feed} />
+        <Toys feedLabel={r.feed} musicOn={x.musicOn} musicOff={x.musicOff} musicHint={x.musicHint} />
+      </Window>
+
+      <Window title={x.songs} icon="note">
+        <Songs lang={lang} />
+      </Window>
+
+      <Window title={x.gb} icon="letter" id="luu-but">
+        <Guestbook lang={lang} />
+      </Window>
+
+      <Window title={x.friends} icon="floppy">
+        <p class="friends">{x.friendsText}</p>
+        <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {x.friendsBtn}</a></p>
       </Window>
     </div>
   </div>

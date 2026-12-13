@@ -1,0 +1,6 @@
+{
+  "_ghichu": "Anh Tuấn điền vào đây. Mục nào để trống thì cửa sổ đó tự ẩn. profile: [{\"label\": \"Quê\", \"value\": \"...\"}]; schools: [{\"name\": \"Tên trường\", \"years\": \"1998-2003\", \"note\": \"lớp 5A\"}]; album: [{\"src\": \"/images/anh-xua/ten-anh.jpg\", \"caption\": \"...\", \"year\": \"2002\"}] (ảnh đặt trong public/images/anh-xua/).",
+  "profile": [],
+  "schools": [],
+  "album": []
+}
