@@ -3,6 +3,8 @@ import settings from "../data/settings.json";
 import "../styles/global.css";
 import { SITE, SHOW } from "../site";
 import { LANGS, LANG_INFO, DEFAULT_LANG, T, localize, splitPath, type Lang } from "../i18n";
+import Pixel from "../components/Pixel.astro";
+import { ICONS, RETRO } from "../retro";
 
 interface Props {
   title?: string;
@@ -53,6 +55,7 @@ const toLink = (item: Link) => {
   };
 };
 const menu = (conf.menu ?? []).map(toLink);
+const r = RETRO[lang];
 const footerLinks = (conf.footerLinks ?? []).map(toLink);
 ---
 <!doctype html>
@@ -84,7 +87,8 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-    <meta name="theme-color" content="#e2531b" />
+    <meta name="theme-color" content="#0b2a7a" />
+    <link rel="preload" href="/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     {lang === DEFAULT_LANG && (
       <script is:inline>
         // Khách đã chọn ngôn ngữ khác ở lần trước và vào từ ngoài trang: đưa sang bản ngôn ngữ đó.
@@ -112,7 +116,7 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href={home}>{SITE.title}</a>
+        <a class="brand" href={home}><Pixel art={ICONS.floppy} size={22} /><span>{SITE.title}</span></a>
         <nav class="nav" aria-label={t.nav.main}>
           {menu.map((m) => (
             <a class={m.highlight ? "btn small" : undefined} href={m.href} aria-current={m.now} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
@@ -143,14 +147,18 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
         <slot />
       </div>
     </main>
-    <footer class="site-footer">
+    <footer class="site-footer taskbar">
       <div class="wrap">
-        <span>© {new Date().getFullYear()} {footerText}</span>
-        <span>
-          {footerLinks.map((m, i) => (
-            <>{i > 0 && " · "}<a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a></>
+        <a class="start" href={home} target="_self"><Pixel art={ICONS.floppy} size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
+        <div class="task-links">
+          {footerLinks.map((m) => (
+            <a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
           ))}
-        </span>
+        </div>
+        <div class="tray">
+          <span class="visits"><small>{r.visits}</small> <b data-visits>000001</b></span>
+          <time class="clock" data-clock>--:--</time>
+        </div>
       </div>
     </footer>
     <script is:inline>
@@ -162,6 +170,25 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
         const d = document.querySelector(".lang-switch");
         if (d && d.open && !d.contains(e.target)) d.open = false;
       });
+      // Bộ đếm lượt ghé của chính bạn (lưu trên máy bạn, mỗi lần mở trình duyệt tính một lượt) và đồng hồ giờ Việt Nam.
+      (() => {
+        let n = 1;
+        try {
+          n = Number(localStorage.getItem("visits") || 0);
+          if (!sessionStorage.getItem("visited")) { n += 1; localStorage.setItem("visits", String(n)); sessionStorage.setItem("visited", "1"); }
+          n = Math.max(1, n);
+        } catch (e) {}
+        document.querySelectorAll("[data-visits]").forEach((el) => (el.textContent = String(n).padStart(6, "0")));
+        const clock = document.querySelector("[data-clock]");
+        const tick = () => {
+          if (!clock) return;
+          const now = new Date();
+          clock.textContent = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" });
+          clock.setAttribute("datetime", now.toISOString());
+        };
+        tick();
+        setInterval(tick, 20000);
+      })();
       document.querySelector(".theme-toggle")?.addEventListener("click", () => {
         const root = document.documentElement;
         const dark = root.dataset.theme !== "dark";

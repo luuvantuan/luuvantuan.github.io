@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
 import PostList from "../components/PostList.astro";
 import { getPosts } from "../utils";
 import { T, localize, splitPath } from "../i18n";
@@ -13,6 +14,7 @@ const jokes = t.jokes;
 ---
 <Base title={t.title} noindex hreflang={false}>
   <slot name="head" slot="head" />
+  <Window title={t.title} icon="letter">
   <section class="nf">
     <p class="nf-code" aria-hidden="true">
       <span>4</span>
@@ -40,6 +42,7 @@ const jokes = t.jokes;
       <p class="meta more"><a href={localize("/blog/", lang)}>{T[lang].home.allPosts}</a></p>
     </>
   )}
+  </Window>
 </Base>
 
 <script is:inline>

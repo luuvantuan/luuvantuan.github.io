@@ -1,0 +1,181 @@
+// Giao diện "thế giới 9x": chữ giao diện riêng của phong cách này (đủ 5 ngôn ngữ) và hình pixel vẽ tay.
+// Hình pixel: mỗi chuỗi là một hàng, mỗi ký tự là một ô; "." là trong suốt, chữ cái tra màu trong bảng màu.
+import type { Lang } from "./i18n";
+
+export const RETRO: Record<Lang, { toys: string; online: string; visits: string; feed: string; posts: string }> = {
+  vi: { toys: "Góc tuổi thơ 9x", online: "đang trực tuyến", visits: "Lượt ghé của bạn", feed: "Cho thú cưng ăn", posts: "Bài viết" },
+  en: { toys: "90s kid corner", online: "online", visits: "Your visits", feed: "Feed the pet", posts: "Posts" },
+  "zh-hans": { toys: "90后童年角落", online: "在线", visits: "你的访问次数", feed: "喂宠物", posts: "文章" },
+  "zh-hant": { toys: "90後童年角落", online: "線上", visits: "你的造訪次數", feed: "餵寵物", posts: "文章" },
+  es: { toys: "Rincón de los 90", online: "en línea", visits: "Tus visitas", feed: "Alimentar a la mascota", posts: "Artículos" },
+};
+
+export type PixelArt = { rows: string[]; colors: Record<string, string> };
+
+export const ICONS: Record<string, PixelArt> = {
+  // Đĩa mềm: blog, ghi chép
+  floppy: {
+    colors: { B: "#1f3f9a", S: "#c8c8c8", K: "#3a3a3a", W: "#fffdf0", L: "#9aa0c8" },
+    rows: [
+      "BBBBBBBBBBBBBB..",
+      "BBSSSSSSSSSBBBB.",
+      "BBSSSKKSSSSBBBBB",
+      "BBSSSKKSSSSBBBBB",
+      "BBSSSKKSSSSBBBBB",
+      "BBSSSSSSSSSBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBWWWWWWWWWWWWBB",
+      "BBWLLLLLLLLLLWBB",
+      "BBWWWWWWWWWWWWBB",
+      "BBWLLLLLLLLLLWBB",
+      "BBWWWWWWWWWWWWBB",
+      "BBWLLLLLLLLLLWBB",
+      "BBWWWWWWWWWWWWBB",
+      "BBWWWWWWWWWWWWBB",
+      "BBBBBBBBBBBBBBBB",
+    ],
+  },
+  // Băng cát xét: video
+  cassette: {
+    colors: { D: "#2b2b2b", O: "#e2531b", W: "#f5ecd6", R: "#d33333", K: "#222", C: "#bbbbbb", G: "#888" },
+    rows: [
+      "................",
+      "................",
+      "DDDDDDDDDDDDDDDD",
+      "DOOOOOOOOOOOOOOD",
+      "DOWWWWWWWWWWWWOD",
+      "DOWRRRRRRRRRRWOD",
+      "DOWKKWWWWWWKKWOD",
+      "DOWKCKWWWWKCKWOD",
+      "DOWKKWWWWWWKKWOD",
+      "DOWWWWWWWWWWWWOD",
+      "DOOOODDDDDDOOOOD",
+      "DOOODGDGGDGDOOOD",
+      "DDDDDDDDDDDDDDDD",
+      "................",
+      "................",
+      "................",
+    ],
+  },
+  // Túi mua sắm: shop
+  bag: {
+    colors: { O: "#b83f10", Y: "#ff8a3d", K: "#2b1a10" },
+    rows: [
+      "................",
+      ".....KKKKKK.....",
+      "....K......K....",
+      "....K......K....",
+      "..OOOOOOOOOOOO..",
+      "..OYYYYYYYYYYO..",
+      "..OYYYYYYYYYYO..",
+      "..OYYYKYYKYYYO..",
+      "..OYYYYYYYYYYO..",
+      "..OYYKYYYYKYYO..",
+      "..OYYYKKKKYYYO..",
+      "..OYYYYYYYYYYO..",
+      "..OYYYYYYYYYYO..",
+      "..OOOOOOOOOOOO..",
+      "................",
+      "................",
+    ],
+  },
+  // Phong thư: nhắn tin, mạng xã hội
+  letter: {
+    colors: { B: "#3b5ba5", W: "#fffdf0", R: "#d33333" },
+    rows: [
+      "................",
+      "................",
+      "................",
+      "BBBBBBBBBBBBBBBB",
+      "BWWWWWWWWWWWRRWB",
+      "BBWWWWWWWWWWRRBB",
+      "BWBWWWWWWWWWWBWB",
+      "BWWBWWWWWWWWBWWB",
+      "BWWWBWWWWWWBWWWB",
+      "BWWWWBWWWWBWWWWB",
+      "BWWWWWBBBBWWWWWB",
+      "BWWWWWWWWWWWWWWB",
+      "BWWWWWWWWWWWWWWB",
+      "BBBBBBBBBBBBBBBB",
+      "................",
+      "................",
+    ],
+  },
+  // Nốt nhạc: video ngắn
+  note: {
+    colors: { K: "#c2185b" },
+    rows: [
+      "................",
+      "......KKKKKKKK..",
+      "......KKKKKKKK..",
+      "......K......K..",
+      "......K......K..",
+      "......K......K..",
+      "......K......K..",
+      "......K......K..",
+      "......K......K..",
+      "...KKKK...KKKK..",
+      "..KKKKK..KKKKK..",
+      "..KKKKK..KKKKK..",
+      "...KKK....KKK...",
+      "................",
+      "................",
+      "................",
+    ],
+  },
+  // Máy ảnh phim: ảnh
+  camera: {
+    colors: { K: "#222", G: "#9a8c78", C: "#3a7bd5", W: "#ffffff", R: "#e33333" },
+    rows: [
+      "................",
+      "................",
+      "....KKK.........",
+      "..KKKKKKKKKKKK..",
+      ".KGGGGGGGGGGGGK.",
+      ".KGGGGKKKKGGRGK.",
+      ".KGGGKCCCCKGGGK.",
+      ".KGGKCWCCCCKGGK.",
+      ".KGGKCCCCCCKGGK.",
+      ".KGGKCCCCCCKGGK.",
+      ".KGGGKCCCCKGGGK.",
+      ".KGGGGKKKKGGGGK.",
+      ".KGGGGGGGGGGGGK.",
+      "..KKKKKKKKKKKK..",
+      "................",
+      "................",
+    ],
+  },
+};
+
+/** Chọn hình cho một link trong menu (theo địa chỉ). */
+export function iconFor(url: string): string {
+  if (url === "/" || url.startsWith("/")) return "floppy";
+  if (/youtube|youtu\.be/i.test(url)) return "cassette";
+  if (/shop|shopee/i.test(url)) return "bag";
+  if (/tiktok/i.test(url)) return "note";
+  if (/instagram/i.test(url)) return "camera";
+  return "letter";
+}
+
+// Thú cưng nuôi trong máy (2 khung: mở mắt, chớp mắt)
+const PET_A = [
+  "....KKKK....",
+  "..KK....KK..",
+  ".K........K.",
+  ".K.K....K.K.",
+  "K..K....K..K",
+  "K..........K",
+  "K....KK....K",
+  ".K........K.",
+  "..KK....KK..",
+  "..K.K..K.K..",
+];
+const PET_B = PET_A.map((r, i) => (i === 3 ? ".K........K." : i === 4 ? "K.KK....KK.K" : r));
+export const PET: PixelArt[] = [
+  { rows: PET_A, colors: { K: "currentColor" } },
+  { rows: PET_B, colors: { K: "currentColor" } },
+];
+export const HEART: PixelArt = {
+  colors: { K: "currentColor" },
+  rows: [".KK.KK.", "KKKKKKK", "KKKKKKK", ".KKKKK.", "..KKK..", "...K..."],
+};

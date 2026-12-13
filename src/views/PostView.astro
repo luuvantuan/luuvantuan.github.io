@@ -1,6 +1,7 @@
 ---
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
 import { SHOW } from "../site";
 import { readingTime, slugify, getTranslation, translatedLangs, type Post } from "../utils";
 import { DEFAULT_LANG, LANG_INFO, T, formatDate, localize, splitPath, type Lang } from "../i18n";
@@ -50,6 +51,7 @@ const newerTitle = newer && (await titleOf(newer));
   image={post.data.image}
   jsonLd={jsonLd}
 >
+  <Window title={title} icon="floppy" titleLang={textLang}>
   <article>
     <header class="post-header">
       <p class="meta">
@@ -80,4 +82,5 @@ const newerTitle = newer && (await titleOf(newer));
       {newer && <a class="next" href={localize(`/${newer.id}/`, lang)}><span>{t.post.next}</span>{newerTitle}</a>}
     </nav>
   </footer>
+  </Window>
 </Base>

@@ -5,7 +5,11 @@ import PostList from "../components/PostList.astro";
 import { SITE } from "../site";
 import settings from "../data/settings.json";
 import { getPosts } from "../utils";
-import { LANGS, LANG_INFO, T, splitPath } from "../i18n";
+import { LANGS, LANG_INFO, T, localize, splitPath } from "../i18n";
+import Window from "../components/Window.astro";
+import Pixel from "../components/Pixel.astro";
+import Toys from "../components/Toys.astro";
+import { ICONS, RETRO, iconFor } from "../retro";
 
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
@@ -19,6 +23,14 @@ const tr = (settings as { i18n?: Record<string, Record<string, string>> }).i18n?
 const pickText = (key: "heading" | "intro" | "emptyNote", fallback: string) => (vi ? settings[key] : settings[key] ? tr?.[key] || fallback : "");
 const heading = pickText("heading", `${SITE.title} · ${t.tagline}`);
 const intro = pickText("intro", t.description).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const r = RETRO[lang];
+const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
+// Biểu tượng trên "màn hình": chính là các link trong menu (Quản trị → Cài đặt).
+type Link = { label: string; url: string; i18n?: Record<string, string> };
+const icons = ((settings as { menu?: Link[] }).menu ?? []).map((m) => {
+  const external = /^[a-z]+:/i.test(m.url);
+  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url, external, icon: iconFor(m.url) };
+});
 const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
 // Dữ liệu có cấu trúc cho Google: người (Lưu Văn Tuấn · Sứ giả ánh sáng) và trang web.
@@ -48,17 +60,50 @@ const jsonLd = {
   ],
 };
 ---
-<Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd}>
-  <section class="intro">
-    {heading && <h1>{heading}</h1>}
-    {intro.map((line) => <p>{line}</p>)}
-    {note && <p>{note}</p>}
-  </section>
+<Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
+  <div class="marquee" role="presentation">
+    <div class="marquee-track">
+      <span>★ {tagline} ★ luuvantuan.com</span><span aria-hidden="true">★ {tagline} ★ luuvantuan.com</span>
+    </div>
+  </div>
 
-  {years.map((year) => (
-    <>
-      <h2 class="year">{year}</h2>
-      <PostList posts={posts.filter((p) => p.data.date.getFullYear() === year)} />
-    </>
-  ))}
+  <div class="desk">
+    <nav class="desk-icons" aria-label={t.nav.main}>
+      {icons.map((i) => (
+        <a class="desk-icon" href={i.href} target={i.external ? "_blank" : "_self"} rel={i.external ? "noopener" : undefined}>
+          <Pixel art={ICONS[i.icon]} size={40} />
+          <span>{i.text}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="desk-main">
+      <Window title={heading || SITE.title} icon="floppy">
+        <section class="intro hero98">
+          <p class="buddy">
+            <span class="dot" aria-hidden="true"></span>
+            <b>{SITE.title}</b> <span class="status">· {r.online}</span>
+          </p>
+          {heading && <h1>{heading}</h1>}
+          {intro.map((line) => <p class="intro-line">{line}</p>)}
+          {note && <p class="note98"><span class="new-badge" aria-hidden="true">NEW!</span> {note}</p>}
+        </section>
+      </Window>
+
+      {years.length > 0 && (
+        <Window title={r.posts} icon="floppy" class="posts-win">
+          {years.map((year) => (
+            <>
+              <h2 class="year">{year}</h2>
+              <PostList posts={posts.filter((p) => p.data.date.getFullYear() === year)} />
+            </>
+          ))}
+        </Window>
+      )}
+
+      <Window title={r.toys} icon="cassette" paper={false}>
+        <Toys feedLabel={r.feed} />
+      </Window>
+    </div>
+  </div>
 </Base>

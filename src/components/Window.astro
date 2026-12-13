@@ -1,0 +1,18 @@
+---
+// Một cửa sổ kiểu máy tính thập niên 90: thanh tiêu đề xanh, ba nút trang trí, thân cửa sổ.
+import Pixel from "./Pixel.astro";
+import { ICONS } from "../retro";
+
+interface Props { title: string; icon?: keyof typeof ICONS | string; class?: string; paper?: boolean; titleLang?: string }
+const { title, icon = "floppy", class: cls, paper = true, titleLang } = Astro.props;
+---
+<section class:list={["win", cls]}>
+  <div class="win-title">
+    <Pixel art={ICONS[icon] ?? ICONS.floppy} size={16} />
+    <span class="win-name" lang={titleLang}>{title}</span>
+    <span class="win-btns" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span>
+  </div>
+  <div class:list={["win-body", { paper }]}>
+    <slot />
+  </div>
+</section>

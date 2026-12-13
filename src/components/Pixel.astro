@@ -1,0 +1,23 @@
+---
+// Vẽ một hình pixel (src/retro.ts) thành SVG. Các ô cùng màu liền nhau trên một hàng gộp thành một hình chữ nhật.
+import type { PixelArt } from "../retro";
+
+interface Props { art: PixelArt; size?: number; class?: string }
+const { art, size = 32, class: cls } = Astro.props;
+const w = Math.max(...art.rows.map((r) => r.length));
+const h = art.rows.length;
+const rects: { x: number; y: number; n: number; fill: string }[] = [];
+art.rows.forEach((row, y) => {
+  let x = 0;
+  while (x < row.length) {
+    const ch = row[x];
+    let n = 1;
+    while (row[x + n] === ch) n++;
+    if (ch !== "." && art.colors[ch]) rects.push({ x, y, n, fill: art.colors[ch] });
+    x += n;
+  }
+});
+---
+<svg class={cls} width={size} height={Math.round((size * h) / w)} viewBox={`0 0 ${w} ${h}`} shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+  {rects.map((r) => <rect x={r.x} y={r.y} width={r.n} height="1" fill={r.fill} />)}
+</svg>

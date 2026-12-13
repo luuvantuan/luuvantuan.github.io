@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
 import PostList from "../components/PostList.astro";
 import { TOPICS, SHOW } from "../site";
 import { getPosts, slugify } from "../utils";
@@ -11,6 +12,7 @@ const posts = await getPosts();
 const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
 ---
 <Base title={T[lang].nav.blog} description={t.blog.description}>
+  <Window title={t.nav.blog} icon="floppy">
   <section class="intro">
     <h1>{t.nav.blog}</h1>
     <p>{t.blog.intro(posts.length)}</p>
@@ -31,4 +33,5 @@ const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
       <PostList posts={posts.filter((p) => p.data.date.getFullYear() === year)} />
     </>
   ))}
+  </Window>
 </Base>

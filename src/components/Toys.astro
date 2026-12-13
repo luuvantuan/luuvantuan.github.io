@@ -1,0 +1,64 @@
+---
+// Góc tuổi thơ 9x: máy nuôi thú (bấm nút giữa để cho ăn), máy chơi game 4 nút, băng cát xét.
+// Toàn bộ vẽ bằng CSS và hình pixel tự làm, không dùng hình hay logo của hãng nào.
+import Pixel from "./Pixel.astro";
+import { PET, HEART } from "../retro";
+
+interface Props { feedLabel: string }
+const { feedLabel } = Astro.props;
+---
+<div class="toys">
+  <div class="toy egg">
+    <div class="egg-shell">
+      <div class="lcd egg-lcd">
+        <span class="pet">
+          <Pixel art={PET[0]} size={44} class="pet-a" />
+          <Pixel art={PET[1]} size={44} class="pet-b" />
+        </span>
+        <span class="heart"><Pixel art={HEART} size={18} /></span>
+      </div>
+      <div class="egg-btns">
+        <i aria-hidden="true"></i>
+        <button type="button" class="feed" aria-label={feedLabel} title={feedLabel}></button>
+        <i aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="toy brick" aria-hidden="true">
+    <div class="brick-body">
+      <div class="lcd brick-lcd">
+        <span class="blk b1"></span><span class="blk b2"></span><span class="blk b3"></span>
+        <span class="row r1"></span><span class="row r2"></span>
+        <span class="score">9999</span>
+      </div>
+      <div class="brick-pad">
+        <span class="pad up"></span><span class="pad left"></span><span class="pad right"></span><span class="pad down"></span>
+        <span class="big"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toy tape" aria-hidden="true">
+    <div class="tape-body">
+      <div class="tape-label">
+        <span class="tape-line"></span>
+        <div class="tape-window">
+          <span class="reel"></span><span class="reel"></span>
+        </div>
+      </div>
+      <div class="tape-foot"></div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  document.querySelectorAll(".toys .feed").forEach((b) =>
+    b.addEventListener("click", () => {
+      const lcd = b.closest(".egg-shell").querySelector(".egg-lcd");
+      lcd.classList.remove("fed");
+      void lcd.offsetWidth;
+      lcd.classList.add("fed");
+    })
+  );
+</script>
