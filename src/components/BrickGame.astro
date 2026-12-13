@@ -2,6 +2,7 @@
 // Game "Tèo đi hái chuối" trong cửa sổ bật lên khi bấm máy chơi game ở Góc tuổi thơ.
 // Game chạy nhảy cuộn cảnh tự làm: nhân vật Tèo (áo trắng, khăn quàng đỏ), làng quê, chuối,
 // hòn đá, đống rơm đều vẽ tay bằng ô pixel trong file này. Không dùng nhân vật, hình hay nhạc của game nào.
+// Âm thanh tự tạo ở public/game-sound.js.
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
 
@@ -12,7 +13,10 @@ const s = TX[lang];
 <dialog class="win game-dlg teo-dlg" aria-label={s.game} data-start={s.gameStart} data-over={s.gameOver}>
   <div class="win-title">
     <span class="win-name">{s.game}</span>
-    <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+    <span class="game-tools">
+      <button type="button" class="game-mute" aria-label={s.gameSound} title={s.gameSound}>🔊</button>
+      <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+    </span>
   </div>
   <div class="game-shell">
     <div class="game-screen">
@@ -31,12 +35,16 @@ const s = TX[lang];
   </div>
 </dialog>
 
+<script is:inline src="/game-sound.js"></script>
+
 <script is:inline>
   (() => {
     const dlg = document.querySelector(".teo-dlg");
     if (!dlg) return;
     const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
     g.imageSmoothingEnabled = false;
+    const snd = window.gameSound, sfx = snd.sfx;
+    snd.paint();
     const W = cv.width, H = cv.height, GROUND = 150;
     const scoreEl = dlg.querySelector(".game-score"), bestEl = dlg.querySelector(".game-best"), msg = dlg.querySelector(".game-msg");
 
@@ -119,7 +127,7 @@ const s = TX[lang];
 
     function jump() {
       if (state !== "play") return start();
-      if (p.jumps < 2) { p.vy = p.jumps ? -250 : -300; p.jumps++; p.onGround = false; }
+      if (p.jumps < 2) { (p.jumps ? sfx.jump2 : sfx.jump)(); p.vy = p.jumps ? -250 : -300; p.jumps++; p.onGround = false; }
     }
 
     function frame(now) {
@@ -138,7 +146,7 @@ const s = TX[lang];
         if (t.k === "bar" && p.vy >= 0 && prevBottom <= t.y + 1 && p.y + 32 >= t.y && box.x + box.w > t.x && box.x < t.x + t.w) {
           p.y = t.y - 32; p.vy = 0; p.jumps = 0; p.onGround = true;
         } else if (t.k === "ban" && overlap(box, t)) {
-          t.gone = true; bananas++; scoreEl.textContent = bananas;
+          t.gone = true; bananas++; scoreEl.textContent = bananas; sfx.banana();
         } else if ((t.k === "rock" || t.k === "hay") && overlap({ x: box.x + 2, y: box.y, w: box.w - 4, h: box.h }, t)) {
           return over();
         }
@@ -160,14 +168,17 @@ const s = TX[lang];
     function start() {
       reset(); state = "play"; msg.textContent = "";
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
+      sfx.start(); snd.music("teo");
     }
     function over() {
       state = "over"; cancelAnimationFrame(raf); draw();
       g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, 0, W, H);
+      snd.stopMusic(); sfx.fall();
+      if (bananas > best) setTimeout(sfx.best, 700);
       if (bananas > best) { best = bananas; bestEl.textContent = best; try { localStorage.setItem("teo-best", best); } catch {} }
       msg.textContent = dlg.dataset.over;
     }
-    function stop() { cancelAnimationFrame(raf); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+    function stop() { snd.stopMusic(); cancelAnimationFrame(raf); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
 
     document.querySelectorAll("[data-game-open]").forEach((b) => b.addEventListener("click", () => {
       if (state !== "play") draw();

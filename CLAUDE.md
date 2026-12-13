@@ -27,6 +27,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Duyệt lưu bút trong Quản trị:** `https://luuvantuan.com/admin/#/luu-but` (`public/admin/admin.js`, `renderGuestbook`): tab Chờ duyệt / Đã duyệt / Tất cả, nút Duyệt / Ẩn / Xoá, số chờ duyệt trên menu trái và ở Tổng quan. Đăng nhập admin = email + mật khẩu + Authenticator.
 - **Email báo lưu bút mới:** sau khi khách gửi, trang gọi `POST https://hoc.luuvantuan.com/api/luu-but-moi` (mã ở repo membership-site, `app/api/luu-but-moi/route.ts`). Server gửi một email tới tài khoản admin, tối đa một thư mỗi 10 phút, không gửi trùng. **Chưa thử gửi thật.**
 - **Góc tuổi thơ** (`src/components/Toys.astro`): máy chơi game "Tèo đi hái chuối" (`BrickGame.astro`, game nhảy tự làm) và "Xe tăng bút bi" (`TankGame.astro`), mở trong cửa sổ bật lên, tên game hiện trên màn LCD.
+- **Âm thanh hai game (13/12):** `public/game-sound.js`, tiếng động và nhạc nền tự soạn bằng Web Audio, có nút 🔊/🔇 nhớ lựa chọn; cát-xét đang phát thì nhạc nền game im. **Chưa nghe thử bằng tai, chưa thử trên điện thoại.**
 - **Băng cát-xét chạy ẩn** (`src/components/Cassette.astro`, danh sách `src/data/cat-xet.json`): 24 bài Âu Mỹ từ tài khoản SoundCloud chính chủ. Bấm băng lần đầu là phát, bấm tiếp là đổi bài, hết bài tự chuyển (SoundCloud Widget API, khung phát đặt ngoài màn hình). Góc dưới phải chỉ có một dòng tên bài, ca sĩ, link SoundCloud và nút tắt (SoundCloud yêu cầu ghi nguồn). **Chưa thử trên điện thoại thật.**
 - Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
 

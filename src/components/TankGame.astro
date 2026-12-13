@@ -1,7 +1,7 @@
 ---
 // Game "Xe tăng bút bi" mở khi bấm màn hình máy nuôi thú (máy đầu tiên ở Góc tuổi thơ).
 // Ý tưởng tự làm: trận xe tăng học trò vẽ bằng bút bi xanh, đỏ trên giấy vở ô li; vật cản là cục tẩy,
-// bút chì, thước kẻ; mỗi đợt xếp vật cản ngẫu nhiên. Hình vẽ bằng canvas, tiếng động tạo bằng Web Audio.
+// bút chì, thước kẻ; mỗi đợt xếp vật cản ngẫu nhiên. Hình vẽ bằng canvas, âm thanh tự tạo ở public/game-sound.js.
 // Không dùng bản đồ, hình, nhạc hay căn cứ của game nào khác.
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
@@ -13,7 +13,10 @@ const s = TX[lang];
 <dialog class="win game-dlg tank-dlg" aria-label={s.tank} data-start={s.tankStart} data-over={s.tankOver} data-wave={s.tankWave}>
   <div class="win-title">
     <span class="win-name">{s.tank}</span>
-    <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+    <span class="game-tools">
+      <button type="button" class="game-mute" aria-label={s.gameSound} title={s.gameSound}>🔊</button>
+      <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+    </span>
   </div>
   <div class="game-shell tank-shell">
     <div class="game-screen tank-screen">
@@ -39,6 +42,8 @@ const s = TX[lang];
   </div>
 </dialog>
 
+<script is:inline src="/game-sound.js"></script>
+
 <script is:inline>
   (() => {
     const dlg = document.querySelector(".tank-dlg");
@@ -49,20 +54,10 @@ const s = TX[lang];
     const scoreEl = $(".t-score"), livesEl = $(".t-lives"), bestEl = $(".t-best"), msg = $(".game-msg");
     const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
-    // ---- Tiếng động tự tạo ----
-    let ac;
-    function beep(freq, dur, type = "square", vol = 0.05, slide = 0) {
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
-        o.type = type; o.frequency.setValueAtTime(freq, t);
-        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
-        v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
-      } catch {}
-    }
-    const sfx = { shot: () => beep(880, 0.08, "square", 0.03, -500), boom: () => beep(160, 0.35, "sawtooth", 0.06, -120),
-      hit: () => beep(300, 0.06, "triangle", 0.05), wave: () => { beep(523, 0.12, "triangle"); setTimeout(() => beep(784, 0.18, "triangle"), 120); } };
+    // ---- Tiếng động và nhạc nền (public/game-sound.js) ----
+    const snd = window.gameSound, sfx = snd.sfx;
+    let engineT = 0;
+    snd.paint();
 
     // ---- Trạng thái ----
     let state = "idle", raf = 0, last = 0, score = 0, lives = 3, wave = 0, toSpawn = 0, spawnT = 0, banner = 0;
@@ -99,7 +94,7 @@ const s = TX[lang];
     }
     function nextWave() {
       wave++; toSpawn = 3 + wave; spawnT = 0.6; banner = 1.6; shots = [];
-      layout(); sfx.wave();
+      layout(); if (state === "play" && wave > 1) sfx.wave();
     }
     function reset() {
       score = 0; lives = 3; wave = 0; foes = []; shots = []; booms = [];
@@ -135,7 +130,8 @@ const s = TX[lang];
       // xe mình
       me.cool -= dt; if (me.safe > 0) me.safe -= dt;
       const order = [...held];
-      if (order.length) move(me, order[order.length - 1], 62 * dt);
+      engineT -= dt;
+      if (order.length && move(me, order[order.length - 1], 62 * dt) && engineT <= 0) { sfx.engine(); engineT = 0.11; }
       if (held.fire) fire(me, true);
       // xe đỏ ra trận
       spawnT -= dt;
@@ -259,15 +255,17 @@ const s = TX[lang];
     }
     function start() {
       reset(); state = "play"; msg.textContent = ""; held.clear();
+      sfx.start(); snd.music("tank");
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
     }
     function over() {
       state = "over"; cancelAnimationFrame(raf); draw();
       g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, W, H);
+      snd.stopMusic(); setTimeout(score > best ? sfx.best : sfx.over, 450);
       if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("tank-best", best); } catch {} }
       msg.textContent = dlg.dataset.over;
     }
-    function stop() { cancelAnimationFrame(raf); held.clear(); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+    function stop() { snd.stopMusic(); cancelAnimationFrame(raf); held.clear(); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
 
     // ---- Điều khiển ----
     const KEY = { ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3 };

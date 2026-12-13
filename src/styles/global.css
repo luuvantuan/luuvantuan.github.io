@@ -405,6 +405,8 @@ button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); out
 .game-dlg { padding: 0; max-width: min(560px, 96vw); width: 100%; color: var(--text); background: var(--face); }
 .game-dlg::backdrop { background: rgba(10, 20, 60, .55); }
 .game-dlg .win-title { display: flex; align-items: center; justify-content: space-between; }
+.game-tools { display: flex; gap: 4px; }
+.game-mute { width: 32px; height: 28px; font-size: 14px; cursor: pointer; background: var(--face); border: 2px outset var(--face); }
 .game-x { width: 32px; height: 28px; font: 22px/1 var(--pixel); cursor: pointer; background: var(--face); color: var(--text);
   border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); }
 .game-shell { background: linear-gradient(160deg, #f2cf3a, #d9a91a); padding: 16px; border-radius: 0 0 26px 0; color: #2a2108; }
