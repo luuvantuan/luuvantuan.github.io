@@ -1,0 +1,36 @@
+# CLAUDE.md — đọc trước khi làm việc trong repo này
+
+Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riêng, tách khỏi web học `hoc.luuvantuan.com` (repo `luuvantuan/membership-site`). Quy tắc viết blog nằm trong AGENTS.md (nạp bên dưới).
+
+@AGENTS.md
+
+## Cách làm việc với anh Tuấn
+- Trả lời bằng tiếng Việt, gọi anh là "anh", xưng "em". Viết ngắn, nói kết quả trước.
+- Máy anh: thư mục `C:\luuvantuandotcom\luuvantuan-blog`. Trước khi làm: `git checkout main` rồi `git pull`.
+- Đẩy lên `main` là GitHub Actions tự dựng và đưa lên web (khoảng 1 phút). Ngoài ra web tự dựng lại mỗi ngày lúc 00:05 giờ Việt Nam (cron `5 17 * * *` UTC) để bài hẹn giờ hiện ra.
+- Kiểm trước khi đẩy: `npm ci` rồi `npm run build`.
+- Chỉ commit file của đợt việc đó, không `git add -A`. Không đưa mật khẩu, key bí mật, token vào chat, file hay commit.
+- Không đổi cấu trúc bảng hay dữ liệu thật trên Supabase khi anh chưa đồng ý.
+- Cuối mỗi đợt việc: cập nhật mục "Tình hình hiện tại" bên dưới, commit cùng đợt đó, để Claude ở mọi nơi (web, terminal trên máy anh) biết đang làm gì.
+
+## Quy tắc anh đặt (giữ lâu dài)
+- **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức (YouTube của kênh chính chủ). Nhạc NCS: luật ncs.io/usage-policy cấm đưa file lên web riêng hay làm trình phát từ file, nên chỉ nhúng video kênh YouTube NCS, ghi "Music provided by NoCopyrightSounds" và link trang bài trên ncs.io.
+- **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
+- **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
+- **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
+
+## Tình hình hiện tại (cập nhật 13/12/2026)
+
+### Đã làm và đang chạy
+- **Giao diện "thế giới 9x"** (pha tuổi thơ 9x Việt Nam và web thập niên 1990): cửa sổ kiểu Windows 98, thanh taskbar, đồng hồ, bộ đếm lượt ghé, chữ chạy. Menu và chân trang lấy từ `src/data/settings.json` (sửa ở /admin → Cài đặt), dùng các mục chức năng thay cho link mạng xã hội. 5 ngôn ngữ: vi, en, zh-hans, zh-hant, es (chữ giao diện 9x ở `src/truongxua.ts`, `src/retro.ts`).
+- **Lưu bút kiểu trường xưa** (`src/components/Guestbook.astro`): khách ghi lời nhắn vào bảng Supabase `luu_but` (dùng chung project với web học), mặc định `approved=false`, chỉ hiện khi đã duyệt. Không còn ô email/mật khẩu hay nút đăng nhập ở trang công khai.
+- **Duyệt lưu bút trong Quản trị:** `https://luuvantuan.com/admin/#/luu-but` (`public/admin/admin.js`, `renderGuestbook`): tab Chờ duyệt / Đã duyệt / Tất cả, nút Duyệt / Ẩn / Xoá, số chờ duyệt trên menu trái và ở Tổng quan. Đăng nhập admin = email + mật khẩu + Authenticator.
+- **Email báo lưu bút mới:** sau khi khách gửi, trang gọi `POST https://hoc.luuvantuan.com/api/luu-but-moi` (mã ở repo membership-site, `app/api/luu-but-moi/route.ts`). Server gửi một email tới tài khoản admin, tối đa một thư mỗi 10 phút, không gửi trùng. **Chưa thử gửi thật.**
+- **Góc tuổi thơ** (`src/components/Toys.astro`): máy chơi game "Tèo đi hái chuối" (`BrickGame.astro`, game nhảy tự làm) và "Xe tăng bút bi" (`TankGame.astro`), mở trong cửa sổ bật lên, tên game hiện trên màn LCD.
+- **Băng cát-xét chạy nền** (`src/components/Cassette.astro`, danh sách `src/data/cat-xet.json`): 102 bài NCS kinh điển, mã video lấy từ trang bài trên ncs.io. Bấm băng lần đầu là phát, bấm tiếp là chuyển bài, hết bài tự chuyển (YouTube IFrame API, youtube-nocookie). Không mở cửa sổ che trang: máy nhỏ ở góc dưới phải, khung video cao 200px (điều khoản YouTube không cho ẩn trình phát). Đang phát mà bấm sang trang khác của web thì mở thẻ mới để nhạc không tắt. Mặt B "đài ngày xưa" để trống, chưa có link chính chủ. **Chưa thử trên trình duyệt thật.**
+- Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
+
+### Đang chờ anh
+- **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
+- Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên máy tính và điện thoại.
+- Link YouTube chính chủ cho các chương trình đài ngày xưa nếu muốn mở mặt B.
