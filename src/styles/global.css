@@ -457,7 +457,7 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
 .tape-dlg .reel { animation-play-state: paused; }
 .tape-dlg.playing .reel { animation-play-state: running; animation-duration: 1.2s; }
 .deck-video:empty { display: none; }
-.deck-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.deck-video iframe { width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; display: block; }
 .deck-sides { display: flex; gap: 6px; flex-wrap: wrap; }
 .deck-side[aria-selected="true"] { background: var(--title-1); color: #fff; }
 .deck-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }

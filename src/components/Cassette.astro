@@ -1,6 +1,7 @@
 ---
-// Máy cát-xét: bấm băng cát-xét ở Góc tuổi thơ thì mở. Mặt A nhạc ngày xưa (thập niên 90, 2000), mặt B chương trình đài ngày xưa.
-// Không lưu file nhạc: chỉ nhúng trình phát YouTube của kênh chính chủ, phát ngay trên trang.
+// Máy cát-xét: bấm băng cát-xét ở Góc tuổi thơ thì mở và phát ngay, hết bài tự chuyển bài kế.
+// Mặt A: nhạc NoCopyrightSounds (NCS). Không lưu file nhạc: chỉ nhúng video chính thức của kênh YouTube NCS
+// (luật NCS không cho tải file lên web riêng), mỗi bài có link về trang bài trên ncs.io và dòng ghi nguồn.
 // Danh sách ở src/data/cat-xet.json; mục chưa có "youtube" thì không hiện. Mặt nào chưa có bài thì ẩn.
 import tape from "../data/cat-xet.json";
 import { TX } from "../truongxua";
@@ -9,7 +10,7 @@ import type { Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
-type Track = { title: string; by: string; sing?: string; youtube?: string };
+type Track = { title: string; by: string; sing?: string; youtube?: string; ncs?: string };
 const sides = [
   { key: "a", name: s.sideA, list: (tape.matA as Track[]).filter((t) => t.youtube) },
   { key: "b", name: s.sideB, list: (tape.matB as Track[]).filter((t) => t.youtube) },
@@ -39,7 +40,7 @@ const sides = [
         {x.list.map((t, n) => (
           <li>
             <span class="song-no">{String(n + 1).padStart(2, "0")}</span>
-            <span class="song-name"><b lang="vi">{t.title}</b> <small lang="vi">{t.sing ? `${t.sing} · ` : ""}{t.by}</small></span>
+            <span class="song-name"><b>{t.title}</b> <small>{t.sing ? `${t.sing} · ` : ""}{t.by}{t.ncs && <> · <a href={t.ncs} target="_blank" rel="noopener">ncs.io</a></>}</small></span>
             <button type="button" class="btn98 deck-play" data-yt={t.youtube}>▶ {s.tapePlay}</button>
           </li>
         ))}
@@ -59,41 +60,61 @@ const sides = [
     if (!dlg) return;
     const $ = (q) => dlg.querySelector(q);
     const now = $(".deck-now"), video = $(".deck-video"), pick = now.textContent;
-    let current = null;
+    let player = null, api = null, current = null, fails = 0;
+    // Trình phát YouTube chính thức (IFrame API): biết khi nào hết bài để tự chuyển bài kế.
+    const loadApi = () => api || (api = new Promise((done) => {
+      if (window.YT && window.YT.Player) return done();
+      const before = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (before) before(); done(); };
+      const js = document.createElement("script");
+      js.src = "https://www.youtube.com/iframe_api";
+      document.head.append(js);
+    }));
+    const list = () => [...dlg.querySelectorAll(".deck-list:not([hidden]) .deck-play")];
+    const next = () => { const l = list(); if (l.length) play(l[(l.indexOf(current) + 1) % l.length]); };
     const stop = () => {
+      if (player) { try { player.destroy(); } catch (e) {} player = null; }
       video.replaceChildren(); current = null; now.textContent = pick;
       dlg.classList.remove("playing");
       dlg.querySelectorAll(".deck-play.on").forEach((b) => b.classList.remove("on"));
     };
-    const play = (b) => {
-      stop();
+    const play = async (b) => {
+      dlg.querySelectorAll(".deck-play.on").forEach((x) => x.classList.remove("on"));
       current = b; b.classList.add("on");
-      const f = document.createElement("iframe");
-      f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.yt) + "?autoplay=1";
-      f.title = b.closest("li").querySelector("b").textContent;
-      f.allow = "autoplay; encrypted-media; picture-in-picture";
-      f.allowFullscreen = true;
-      video.append(f);
-      now.textContent = "▶ " + f.title;
+      b.closest("li").scrollIntoView({ block: "nearest" });
+      now.textContent = "▶ " + b.closest("li").querySelector("b").textContent;
       dlg.classList.add("playing");
+      await loadApi();
+      if (current !== b || !dlg.open) return;
+      if (player) { player.loadVideoById(b.dataset.yt); return; }
+      const box = document.createElement("div");
+      video.replaceChildren(box);
+      player = new YT.Player(box, {
+        host: "https://www.youtube-nocookie.com",
+        videoId: b.dataset.yt,
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+        events: {
+          onReady: (e) => e.target.playVideo(),
+          onStateChange: (e) => { if (e.data === 1) fails = 0; if (e.data === 0) next(); },
+          // Video lỗi hoặc không cho nhúng: bỏ qua sang bài kế, lỗi liền 5 bài thì dừng.
+          onError: () => { if (++fails < 5) setTimeout(next, 800); else stop(); },
+        },
+      });
     };
     dlg.querySelectorAll(".deck-play").forEach((b) => b.addEventListener("click", () => play(b)));
     $(".deck-stop").addEventListener("click", stop);
-    $(".deck-next").addEventListener("click", () => {
-      const list = [...dlg.querySelectorAll(".deck-list:not([hidden]) .deck-play")];
-      if (!list.length) return;
-      play(list[(list.indexOf(current) + 1) % list.length]);
-    });
+    $(".deck-next").addEventListener("click", next);
     dlg.querySelectorAll(".deck-side").forEach((t) => t.addEventListener("click", () => {
       dlg.querySelectorAll(".deck-side").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
       dlg.querySelectorAll(".deck-list").forEach((l) => (l.hidden = l.dataset.list !== t.dataset.side));
     }));
-    const open = () => dlg.showModal();
+    // Bấm băng là mở máy và phát luôn bài đầu.
+    const open = () => { if (!dlg.open) dlg.showModal(); if (!current) { const l = list(); if (l.length) play(l[0]); } };
     document.querySelectorAll("[data-tape-open]").forEach((b) => b.addEventListener("click", open));
     $(".game-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", stop);
-    const fromLink = () => { if (location.hash === "#cat-xet") { document.getElementById("goc-tuoi-tho")?.scrollIntoView(); if (!dlg.open) open(); history.replaceState(null, "", location.pathname + location.search); } };
+    const fromLink = () => { if (location.hash === "#cat-xet") { document.getElementById("goc-tuoi-tho")?.scrollIntoView(); open(); history.replaceState(null, "", location.pathname + location.search); } };
     addEventListener("hashchange", fromLink); setTimeout(fromLink, 0);
   })();
 </script>
