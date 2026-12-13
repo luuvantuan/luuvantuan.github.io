@@ -73,7 +73,10 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
     {altLangs.length > 1 && altLangs.map((l) => <link rel="alternate" hreflang={LANG_INFO[l].html} href={abs(l)} />)}
     {altLangs.length > 1 && <link rel="alternate" hreflang="x-default" href={abs(DEFAULT_LANG)} />}
     <link rel="icon" href={SITE.icon} />
-    <link rel="apple-touch-icon" href={SITE.icon} />
+    <link rel="apple-touch-icon" href="/icons/apple-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Văn Tuấn" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={fullTitle} />
@@ -113,6 +116,10 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
     </script>
     <!-- Google Tag Manager (GA4 G-SWDMEE39KR được gắn bên trong GTM) -->
     <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PMQ7QDZH');</script>
+    <script is:inline>
+      // Cài được như ứng dụng trên điện thoại (public/manifest.webmanifest, public/sw.js).
+      if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    </script>
   </head>
   <body>
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>

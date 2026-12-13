@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Lưu Văn Tuấn",
+  "short_name": "Văn Tuấn",
+  "description": "Ghi chép của mình về những ngày đang sống",
+  "lang": "vi",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#3d8a84",
+  "theme_color": "#0b2a7a",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lưu bút", "url": "/#luu-but" },
+    { "name": "Trò chơi", "url": "/#choi-game" },
+    { "name": "Cát-xét", "url": "/#cat-xet" }
+  ]
+}
