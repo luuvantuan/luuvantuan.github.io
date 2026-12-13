@@ -17,6 +17,22 @@ const s = TX[lang];
     <p class="gb-status" role="status"></p>
   </form>
   <ol class="gb-list" aria-live="polite"><li class="gb-muted">{s.gbLoading}</li></ol>
+
+  <!-- Duyệt lưu bút (chỉ admin). Quyền thật nằm ở RLS của Supabase: chỉ tài khoản is_admin mới xem, duyệt, xoá được. -->
+  <details class="gb-admin" lang="vi">
+    <summary>🔑 Quản trị</summary>
+    <form class="gb-login">
+      <p class="gb-muted">Đăng nhập bằng tài khoản admin của hoc.luuvantuan.com.</p>
+      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+      <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
+      <button type="submit" class="btn98">Đăng nhập</button>
+      <p class="gb-login-status" role="status"></p>
+    </form>
+    <div class="gb-mod" hidden>
+      <p class="gb-mod-bar"><span class="gb-mod-count"></span> <button type="button" class="btn98 gb-logout">Đăng xuất</button></p>
+      <ol class="gb-mod-list"></ol>
+    </div>
+  </details>
 </div>
 
 <script is:inline>
@@ -59,5 +75,79 @@ const s = TX[lang];
         .catch(() => { status.textContent = box.dataset.error; })
         .finally(() => { btn.disabled = false; });
     });
+
+    // ---------- Duyệt lưu bút ----------
+    const KEY = "gb-admin-session";
+    const admin = box.querySelector(".gb-admin");
+    const login = box.querySelector(".gb-login");
+    const lstatus = box.querySelector(".gb-login-status");
+    const mod = box.querySelector(".gb-mod");
+    const modList = box.querySelector(".gb-mod-list");
+    const modCount = box.querySelector(".gb-mod-count");
+    const auth = (path, body) =>
+      fetch(url + "/auth/v1/token?grant_type=" + path, { method: "POST", headers, body: JSON.stringify(body) })
+        .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(j))));
+    const save = (sess) => { try { localStorage.setItem(KEY, JSON.stringify({ a: sess.access_token, r: sess.refresh_token, e: Date.now() + (sess.expires_in - 60) * 1000 })); } catch {} };
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
+    const clear = () => { try { localStorage.removeItem(KEY); } catch {} };
+    async function token() {
+      const s = load();
+      if (!s) return null;
+      if (Date.now() < s.e) return s.a;
+      try { const n = await auth("refresh_token", { refresh_token: s.r }); save(n); return n.access_token; } catch { clear(); return null; }
+    }
+    const asAdmin = (t) => ({ ...headers, Authorization: "Bearer " + t });
+    async function openMod() {
+      const t = await token();
+      if (!t) { login.hidden = false; mod.hidden = true; return; }
+      const ok = await fetch(url + "/rest/v1/rpc/is_admin", { method: "POST", headers: asAdmin(t), body: "{}" }).then((r) => r.json()).catch(() => false);
+      if (ok !== true) { clear(); login.hidden = false; mod.hidden = true; lstatus.textContent = "Tài khoản này không phải admin."; return; }
+      login.hidden = true; mod.hidden = false;
+      const rows = await fetch(api + "?select=id,name,message,lang,approved,created_at&order=approved.asc,created_at.desc&limit=200", { headers: asAdmin(t) })
+        .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      const waiting = rows.filter((x) => !x.approved).length;
+      modCount.textContent = waiting + " lời nhắn chờ duyệt, " + (rows.length - waiting) + " đã hiện.";
+      modList.replaceChildren(...rows.map((row) => {
+        const li = document.createElement("li");
+        li.className = row.approved ? "is-on" : "is-wait";
+        const b = document.createElement("b"); b.textContent = row.name;
+        const tm = document.createElement("time"); tm.textContent = new Date(row.created_at).toLocaleString("vi-VN") + " · " + row.lang;
+        const p = document.createElement("p"); p.textContent = row.message;
+        const act = document.createElement("span"); act.className = "gb-acts";
+        const mk = (label, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn98"; x.textContent = label; x.addEventListener("click", fn); return x; };
+        const patch = (approved) => async () => {
+          const t2 = await token(); if (!t2) return openMod();
+          await fetch(api + "?id=eq." + row.id, { method: "PATCH", headers: { ...asAdmin(t2), Prefer: "return=minimal" }, body: JSON.stringify({ approved }) });
+          openMod();
+        };
+        act.append(row.approved ? mk("Ẩn đi", patch(false)) : mk("✔ Duyệt", patch(true)),
+          mk("🗑 Xoá", async () => {
+            if (!confirm("Xoá hẳn lời nhắn của " + row.name + "? Không khôi phục được.")) return;
+            const t2 = await token(); if (!t2) return openMod();
+            await fetch(api + "?id=eq." + row.id, { method: "DELETE", headers: { ...asAdmin(t2), Prefer: "return=minimal" } });
+            openMod();
+          }));
+        li.append(b, " ", tm, p, act);
+        return li;
+      }));
+      if (!rows.length) { const li = document.createElement("li"); li.className = "gb-muted"; li.textContent = "Chưa có lời nhắn nào."; modList.append(li); }
+    }
+    admin.addEventListener("toggle", () => { if (admin.open) openMod(); });
+    login.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(login);
+      lstatus.textContent = "…";
+      try {
+        save(await auth("password", { email: f.get("email"), password: f.get("password") }));
+        login.reset(); lstatus.textContent = ""; openMod();
+      } catch { lstatus.textContent = "Sai email hoặc mật khẩu."; }
+    });
+    box.querySelector(".gb-logout").addEventListener("click", async () => {
+      const t = await token();
+      if (t) fetch(url + "/auth/v1/logout", { method: "POST", headers: asAdmin(t) }).catch(() => {});
+      clear(); login.hidden = false; mod.hidden = true;
+    });
+    // Tự mở khung duyệt nếu admin đã đăng nhập trên máy này.
+    if (load()) { admin.open = true; }
   });
 </script>

@@ -384,3 +384,18 @@ a:hover { color: var(--brand-dark); }
 .album img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: sepia(.35) contrast(.95); }
 .album figcaption { font: 18px/1.15 var(--pixel); color: #3a3428; margin-top: 6px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .tape.playing .reel { animation: none; } }
+.gb-admin { margin-top: 16px; font-size: 15px; }
+.gb-admin summary { cursor: pointer; font: 18px/1.2 var(--pixel); opacity: .7; width: max-content; }
+.gb-admin[open] summary { opacity: 1; margin-bottom: 8px; }
+.gb-login { display: grid; gap: 8px; max-width: 360px; }
+.gb-login label { display: grid; gap: 4px; }
+.gb-login input { font: 16px/1.4 inherit; font-family: inherit; padding: 8px; background: var(--paper); color: var(--text); border: 2px solid; border-color: var(--sh) var(--hi) var(--hi) var(--sh); }
+.gb-login button { justify-self: start; }
+.gb-mod-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.gb-mod-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gb-mod-list li { padding: 8px 10px; background: var(--paper); border-left: 4px solid var(--sh); }
+.gb-mod-list li.is-wait { border-left-color: #e2531b; }
+.gb-mod-list li.is-on { border-left-color: #2e8b57; opacity: .85; }
+.gb-mod-list p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gb-mod-list time { font-size: 13px; opacity: .7; }
+.gb-acts { display: flex; flex-wrap: wrap; gap: 8px; }
