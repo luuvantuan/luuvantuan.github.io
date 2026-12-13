@@ -1,0 +1,99 @@
+---
+// Máy cát-xét: bấm băng cát-xét ở Góc tuổi thơ thì mở. Mặt A nhạc học trò, mặt B chương trình đài ngày xưa.
+// Không lưu file nhạc: chỉ nhúng trình phát YouTube của kênh chính chủ, phát ngay trên trang.
+// Danh sách ở src/data/cat-xet.json; mục chưa có "youtube" thì không hiện. Mặt nào chưa có bài thì ẩn.
+import tape from "../data/cat-xet.json";
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+type Track = { title: string; by: string; sing?: string; youtube?: string };
+const sides = [
+  { key: "a", name: s.sideA, list: (tape.matA as Track[]).filter((t) => t.youtube) },
+  { key: "b", name: s.sideB, list: (tape.matB as Track[]).filter((t) => t.youtube) },
+].filter((x) => x.list.length);
+---
+<dialog class="win game-dlg tape-dlg" aria-label={s.tape}>
+  <div class="win-title">
+    <span class="win-name">📻 {s.tape}</span>
+    <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+  </div>
+  <div class="deck">
+    <div class="deck-top">
+      <span class="tape-window deck-reels"><span class="reel"></span><span class="reel"></span></span>
+      <p class="deck-now" role="status" lang="vi">{s.tapePick}</p>
+    </div>
+    <div class="deck-video"></div>
+    {sides.length > 1 && (
+      <div class="deck-sides" role="tablist">
+        {sides.map((x, i) => (
+          <button type="button" role="tab" class="btn98 deck-side" aria-selected={i === 0 ? "true" : "false"} data-side={x.key}>{x.name}</button>
+        ))}
+      </div>
+    )}
+    {sides.map((x, i) => (
+      <ol class="deck-list" data-list={x.key} hidden={i !== 0}>
+        {sides.length === 1 && <li class="deck-head">{x.name}</li>}
+        {x.list.map((t, n) => (
+          <li>
+            <span class="song-no">{String(n + 1).padStart(2, "0")}</span>
+            <span class="song-name"><b lang="vi">{t.title}</b> <small lang="vi">{t.sing ? `${t.sing} · ` : ""}{t.by}</small></span>
+            <button type="button" class="btn98 deck-play" data-yt={t.youtube}>▶ {s.tapePlay}</button>
+          </li>
+        ))}
+      </ol>
+    ))}
+    <div class="deck-foot">
+      <button type="button" class="btn98 deck-stop">■</button>
+      <button type="button" class="btn98 deck-next">⏭ {s.tapeNext}</button>
+      <small>♪ {s.tapeNote}</small>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const dlg = document.querySelector(".tape-dlg");
+    if (!dlg) return;
+    const $ = (q) => dlg.querySelector(q);
+    const now = $(".deck-now"), video = $(".deck-video"), pick = now.textContent;
+    let current = null;
+    const stop = () => {
+      video.replaceChildren(); current = null; now.textContent = pick;
+      dlg.classList.remove("playing");
+      dlg.querySelectorAll(".deck-play.on").forEach((b) => b.classList.remove("on"));
+    };
+    const play = (b) => {
+      stop();
+      current = b; b.classList.add("on");
+      const f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(b.dataset.yt) + "?autoplay=1";
+      f.title = b.closest("li").querySelector("b").textContent;
+      f.allow = "autoplay; encrypted-media; picture-in-picture";
+      f.allowFullscreen = true;
+      video.append(f);
+      now.textContent = "▶ " + f.title;
+      dlg.classList.add("playing");
+    };
+    dlg.querySelectorAll(".deck-play").forEach((b) => b.addEventListener("click", () => play(b)));
+    $(".deck-stop").addEventListener("click", stop);
+    $(".deck-next").addEventListener("click", () => {
+      const list = [...dlg.querySelectorAll(".deck-list:not([hidden]) .deck-play")];
+      if (!list.length) return;
+      play(list[(list.indexOf(current) + 1) % list.length]);
+    });
+    dlg.querySelectorAll(".deck-side").forEach((t) => t.addEventListener("click", () => {
+      dlg.querySelectorAll(".deck-side").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+      dlg.querySelectorAll(".deck-list").forEach((l) => (l.hidden = l.dataset.list !== t.dataset.side));
+    }));
+    const open = () => dlg.showModal();
+    document.querySelectorAll("[data-tape-open]").forEach((b) => b.addEventListener("click", open));
+    $(".game-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", stop);
+    const fromLink = () => { if (location.hash === "#cat-xet") { document.getElementById("goc-tuoi-tho")?.scrollIntoView(); if (!dlg.open) open(); history.replaceState(null, "", location.pathname + location.search); } };
+    addEventListener("hashchange", fromLink); setTimeout(fromLink, 0);
+  })();
+</script>

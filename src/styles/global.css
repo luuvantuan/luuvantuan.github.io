@@ -352,12 +352,8 @@ a:hover { color: var(--brand-dark); }
 .btn98[disabled] { opacity: .6; cursor: wait; }
 .btn98-big { font-size: 22px; padding: 10px 16px; }
 
-.songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.songs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; background: var(--paper); border: 1px dashed var(--sh); }
-.songs iframe { grid-column: 1 / -1; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .song-no { font: 22px/1 var(--pixel); color: var(--link); }
 .song-name small { display: block; opacity: .75; }
-.songs-note { font-size: 14px; opacity: .8; margin: 10px 0 0; }
 
 .gb-form { display: grid; gap: 10px; margin-bottom: 14px; }
 .gb-form label { display: grid; gap: 4px; font: 19px/1.1 var(--pixel); }
@@ -452,3 +448,22 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
   background: repeating-linear-gradient(90deg, var(--lcd-ink) 0 6px, transparent 6px 8px); }
 .egg-btns button.egg-go { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .lcd-tank, .lcd-teo { animation: none !important; } }
+
+/* Máy cát-xét */
+.deck { padding: 12px; display: grid; gap: 10px; }
+.deck-top { display: flex; align-items: center; gap: 12px; background: #2b2b2b; border-radius: 8px; padding: 10px 12px; }
+.deck-reels { width: 120px; flex: none; }
+.deck-now { margin: 0; flex: 1; min-width: 0; color: #9ef09e; font: 20px/1.15 var(--pixel); background: #101810; padding: 6px 8px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tape-dlg .reel { animation-play-state: paused; }
+.tape-dlg.playing .reel { animation-play-state: running; animation-duration: 1.2s; }
+.deck-video:empty { display: none; }
+.deck-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.deck-sides { display: flex; gap: 6px; flex-wrap: wrap; }
+.deck-side[aria-selected="true"] { background: var(--title-1); color: #fff; }
+.deck-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+.deck-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; background: var(--paper); border: 1px dashed var(--sh); }
+.deck-list li.deck-head { display: block; font: 18px/1.1 var(--pixel); background: none; border: 0; padding: 0; }
+.deck-play.on { outline: 2px solid var(--brand, #e2531b); }
+.deck-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deck-foot small { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .tape-dlg.playing .reel { animation: none; } }

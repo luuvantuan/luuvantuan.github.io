@@ -195,7 +195,6 @@ export const ICONS: Record<string, PixelArt> = {
 export function iconFor(url: string): string {
   // Các mục trên trang chủ (menu "/#...")
   if (url === "/#luu-but") return "letter";
-  if (url === "/#nhac") return "note";
   if (url === "/#choi-game") return "game";
   if (url === "/#ket-ban") return "friends";
   if (url.startsWith("/#")) return "letter";

@@ -13,8 +13,7 @@ export const HOC_REGISTER = "https://hoc.luuvantuan.com/register";
 type S = {
   gb: string; gbName: string; gbMsg: string; gbSend: string; gbThanks: string; gbEmpty: string; gbError: string; gbLoading: string;
   friends: string; friendsText: string; friendsBtn: string;
-  music: string; musicHint: string; musicOn: string; musicOff: string;
-  songs: string; songsNote: string; songsPlay: string;
+  tape: string; tapeHint: string; sideA: string; sideB: string; tapePick: string; tapeNote: string; tapePlay: string; tapeNext: string;
   profile: string; schools: string; schoolsAsk: string; album: string;
   game: string; gameOpen: string; gameStart: string; gameScore: string; gameBest: string; gameOver: string; gameHelp: string; gameJump: string; close: string;
   tank: string; tankOpen: string; tankStart: string; tankScore: string; tankLives: string; tankWave: string; tankOver: string; tankHelp: string; tankFire: string;
@@ -26,8 +25,7 @@ export const TX: Record<Lang, S> = {
     gbThanks: "Cảm ơn bạn! Lời nhắn sẽ hiện sau khi Tuấn đọc.", gbEmpty: "Chưa có lời nhắn nào. Bạn ghi trang đầu nhé!",
     gbError: "Chưa gửi được, bạn thử lại sau nhé.", gbLoading: "Đang mở lưu bút…",
     friends: "Bạn bè & học cùng", friendsText: "Muốn làm bạn và học cùng Tuấn? Tạo tài khoản miễn phí ở trang Học cùng Tuấn.", friendsBtn: "Đăng ký thành viên",
-    music: "Nhạc nền", musicHint: "Bấm băng cát-xét để nghe nhạc nền", musicOn: "Bật nhạc nền", musicOff: "Tắt nhạc nền",
-    songs: "Nhạc học trò", songsNote: "Phát từ YouTube.", songsPlay: "Nghe",
+    tape: "Máy cát-xét", tapeHint: "Bấm băng cát-xét để nghe", sideA: "Mặt A · Nhạc học trò", sideB: "Mặt B · Đài ngày xưa", tapePick: "Chọn một bài trong băng để nghe.", tapeNote: "Phát từ YouTube của kênh chính chủ.", tapePlay: "Nghe", tapeNext: "Bài tiếp",
     profile: "Hồ sơ 9x", schools: "Trường xưa", schoolsAsk: "Bạn cũng học ở đây? Ghi lưu bút cho Tuấn nhé!", album: "Album ảnh xưa",
     game: "Tèo đi hái chuối", gameOpen: "Bấm để chơi game", gameStart: "Bấm ▶, phím cách hoặc chạm màn hình để chạy", gameScore: "Chuối", gameBest: "Kỷ lục", gameOver: "Vấp ngã rồi! Bấm ▶ chơi lại", gameHelp: "Giúp Tèo chạy qua làng, nhảy ăn chuối, tránh hòn đá và đống rơm. Nhảy: phím cách, ↑ hoặc chạm màn hình, nhảy được hai lần.", gameJump: "Nhảy",
     tank: "Xe tăng bút bi", tankOpen: "Bấm màn hình để chơi xe tăng", tankStart: "Bấm ▶ hoặc phím cách để vào trận", tankScore: "Hạ", tankLives: "Mạng", tankWave: "Đợt", tankOver: "Hết mạng rồi! Bấm ▶ chơi lại", tankHelp: "Trận xe tăng vẽ bằng bút bi trên giấy vở ô li: xe xanh của bạn bắn hạ xe đỏ. Cục tẩy và bút chì bắn vỡ được, thước kẻ thì không. Đi: phím mũi tên hoặc WASD, bắn: phím cách.", tankFire: "Bắn", close: "Đóng",
@@ -37,8 +35,7 @@ export const TX: Record<Lang, S> = {
     gbThanks: "Thank you! Your message will appear after Tuan reads it.", gbEmpty: "No messages yet. Be the first to sign!",
     gbError: "Could not send, please try again later.", gbLoading: "Opening the guestbook…",
     friends: "Friends & learning", friendsText: "Want to be friends and learn with Tuan? Create a free account on Learn with Tuan.", friendsBtn: "Sign up",
-    music: "Music", musicHint: "Click the cassette to play music", musicOn: "Play music", musicOff: "Stop music",
-    songs: "School songs", songsNote: "Played from YouTube.", songsPlay: "Play",
+    tape: "Cassette player", tapeHint: "Click the cassette to listen", sideA: "Side A · School songs", sideB: "Side B · Old radio", tapePick: "Pick a track on the tape to listen.", tapeNote: "Played from the official YouTube channels.", tapePlay: "Play", tapeNext: "Next",
     profile: "90s profile", schools: "Old schools", schoolsAsk: "Did you study here too? Sign the guestbook!", album: "Old photo album",
     game: "Teo's banana run", gameOpen: "Click to play", gameStart: "Press ▶, space or tap to run", gameScore: "Bananas", gameBest: "Best", gameOver: "Oops, tripped! Press ▶ to play again", gameHelp: "Help Teo run through the village, jump to eat bananas and avoid rocks and haystacks. Jump: space, ↑ or tap; you can jump twice.", gameJump: "Jump",
     tank: "Ballpoint tanks", tankOpen: "Tap the screen to play tanks", tankStart: "Press ▶ or space to start", tankScore: "Hits", tankLives: "Lives", tankWave: "Wave", tankOver: "Out of lives! Press ▶ to play again", tankHelp: "A tank battle drawn in ballpoint pen on a school notebook: your blue tank shoots the red ones. Erasers and pencils break, rulers don't. Move: arrow keys or WASD, fire: space.", tankFire: "Fire", close: "Close",
@@ -48,8 +45,7 @@ export const TX: Record<Lang, S> = {
     gbThanks: "谢谢你！留言在团读过后显示。", gbEmpty: "还没有留言，来写第一页吧！",
     gbError: "暂时无法发送，请稍后再试。", gbLoading: "正在打开留言簿…",
     friends: "交朋友，一起学", friendsText: "想和团交朋友、一起学习？在“和团一起学”免费注册。", friendsBtn: "注册会员",
-    music: "背景音乐", musicHint: "点击磁带播放背景音乐", musicOn: "播放音乐", musicOff: "关闭音乐",
-    songs: "校园歌曲", songsNote: "通过 YouTube 播放。", songsPlay: "收听",
+    tape: "卡带机", tapeHint: "点击磁带收听", sideA: "A 面 · 校园歌曲", sideB: "B 面 · 老电台", tapePick: "选一首歌收听。", tapeNote: "通过官方 YouTube 频道播放。", tapePlay: "收听", tapeNext: "下一首",
     profile: "90后档案", schools: "母校", schoolsAsk: "你也在这里读过书吗？给团留言吧！", album: "老照片",
     game: "小阿條摘香蕉", gameOpen: "点击开始游戏", gameStart: "按 ▶、空格键或点屏幕开始跑", gameScore: "香蕉", gameBest: "最高分", gameOver: "摔倒了！按 ▶ 再玩一次", gameHelp: "帮阿條穿过村庄，跳起来吃香蕉，躲开石头和草堆。跳：空格、↑ 或点屏幕，可以连跳两次。", gameJump: "跳",
     tank: "圆珠笔坦克", tankOpen: "点屏幕玩坦克", tankStart: "按 ▶ 或空格开始", tankScore: "击毁", tankLives: "生命", tankWave: "波次", tankOver: "没命了！按 ▶ 再玩一次", tankHelp: "用圆珠笔画在作业本上的坦克大战：你的蓝坦克打红坦克。橡皮和铅笔能打碎，尺子打不碎。移动：方向键或 WASD，开火：空格。", tankFire: "开火", close: "关闭",
@@ -59,8 +55,7 @@ export const TX: Record<Lang, S> = {
     gbThanks: "謝謝你！留言在團讀過後顯示。", gbEmpty: "還沒有留言，來寫第一頁吧！",
     gbError: "暫時無法發送，請稍後再試。", gbLoading: "正在打開留言簿…",
     friends: "交朋友，一起學", friendsText: "想和團交朋友、一起學習？在「和團一起學」免費註冊。", friendsBtn: "註冊會員",
-    music: "背景音樂", musicHint: "點擊磁帶播放背景音樂", musicOn: "播放音樂", musicOff: "關閉音樂",
-    songs: "校園歌曲", songsNote: "透過 YouTube 播放。", songsPlay: "收聽",
+    tape: "卡帶機", tapeHint: "點擊磁帶收聽", sideA: "A 面 · 校園歌曲", sideB: "B 面 · 老電台", tapePick: "選一首歌收聽。", tapeNote: "透過官方 YouTube 頻道播放。", tapePlay: "收聽", tapeNext: "下一首",
     profile: "90後檔案", schools: "母校", schoolsAsk: "你也在這裡讀過書嗎？給團留言吧！", album: "老照片",
     game: "小阿條摘香蕉", gameOpen: "點擊開始遊戲", gameStart: "按 ▶、空白鍵或點螢幕開始跑", gameScore: "香蕉", gameBest: "最高分", gameOver: "摔倒了！按 ▶ 再玩一次", gameHelp: "幫阿條穿過村莊，跳起來吃香蕉，躲開石頭和草堆。跳：空白鍵、↑ 或點螢幕，可以連跳兩次。", gameJump: "跳",
     tank: "原子筆坦克", tankOpen: "點螢幕玩坦克", tankStart: "按 ▶ 或空白鍵開始", tankScore: "擊毀", tankLives: "生命", tankWave: "波次", tankOver: "沒命了！按 ▶ 再玩一次", tankHelp: "用原子筆畫在作業簿上的坦克大戰：你的藍坦克打紅坦克。橡皮擦和鉛筆打得碎，尺打不碎。移動：方向鍵或 WASD，開火：空白鍵。", tankFire: "開火", close: "關閉",
@@ -70,8 +65,7 @@ export const TX: Record<Lang, S> = {
     gbThanks: "¡Gracias! Tu mensaje aparecerá cuando Tuan lo lea.", gbEmpty: "Aún no hay mensajes. ¡Firma el primero!",
     gbError: "No se pudo enviar, inténtalo más tarde.", gbLoading: "Abriendo el libro de visitas…",
     friends: "Amigos y aprender", friendsText: "¿Quieres ser amigo y aprender con Tuan? Crea una cuenta gratis en Aprende con Tuan.", friendsBtn: "Registrarse",
-    music: "Música", musicHint: "Pulsa el casete para escuchar música", musicOn: "Poner música", musicOff: "Quitar música",
-    songs: "Canciones escolares", songsNote: "Se reproduce desde YouTube.", songsPlay: "Escuchar",
+    tape: "Radiocasete", tapeHint: "Pulsa el casete para escuchar", sideA: "Cara A · Canciones escolares", sideB: "Cara B · Radio de antes", tapePick: "Elige una pista de la cinta.", tapeNote: "Se reproduce desde los canales oficiales de YouTube.", tapePlay: "Escuchar", tapeNext: "Siguiente",
     profile: "Perfil de los 90", schools: "Mis escuelas", schoolsAsk: "¿También estudiaste aquí? ¡Firma el libro!", album: "Álbum de fotos antiguas",
     game: "Teo y los plátanos", gameOpen: "Pulsa para jugar", gameStart: "Pulsa ▶, espacio o toca para correr", gameScore: "Plátanos", gameBest: "Récord", gameOver: "¡Tropezó! Pulsa ▶ para jugar otra vez", gameHelp: "Ayuda a Teo a cruzar el pueblo, salta para comer plátanos y esquiva piedras y pajares. Saltar: espacio, ↑ o toca; puedes saltar dos veces.", gameJump: "Saltar",
     tank: "Tanques de bolígrafo", tankOpen: "Toca la pantalla para jugar a tanques", tankStart: "Pulsa ▶ o espacio para empezar", tankScore: "Derribos", tankLives: "Vidas", tankWave: "Oleada", tankOver: "¡Sin vidas! Pulsa ▶ para jugar otra vez", tankHelp: "Una batalla de tanques dibujada con bolígrafo en un cuaderno escolar: tu tanque azul dispara a los rojos. Las gomas y los lápices se rompen, las reglas no. Mover: flechas o WASD, disparar: espacio.", tankFire: "Disparar", close: "Cerrar",

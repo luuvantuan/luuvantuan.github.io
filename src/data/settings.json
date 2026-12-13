@@ -62,16 +62,6 @@
       }
     },
     {
-      "label": "Nhạc học trò",
-      "url": "/#nhac",
-      "i18n": {
-        "en": "School songs",
-        "zh-hans": "校园歌曲",
-        "zh-hant": "校園歌曲",
-        "es": "Canciones escolares"
-      }
-    },
-    {
       "label": "Trò chơi",
       "url": "/#choi-game",
       "i18n": {
@@ -112,16 +102,6 @@
         "zh-hans": "留言簿",
         "zh-hant": "留言簿",
         "es": "Libro de visitas"
-      }
-    },
-    {
-      "label": "Nhạc học trò",
-      "url": "/#nhac",
-      "i18n": {
-        "en": "School songs",
-        "zh-hans": "校园歌曲",
-        "zh-hant": "校園歌曲",
-        "es": "Canciones escolares"
       }
     },
     {
