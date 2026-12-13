@@ -406,20 +406,25 @@ button.brick-body { display: block; border: 0; cursor: pointer; font: inherit; c
 button.brick-body:hover { transform: translateY(-2px); }
 button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); outline-offset: 4px; }
 .brick-lcd, .brick-pad { display: block; }
-.game-dlg { padding: 0; max-width: min(440px, 96vw); width: 100%; color: var(--text); background: var(--face); }
+.game-dlg { padding: 0; max-width: min(560px, 96vw); width: 100%; color: var(--text); background: var(--face); }
 .game-dlg::backdrop { background: rgba(10, 20, 60, .55); }
 .game-dlg .win-title { display: flex; align-items: center; justify-content: space-between; }
 .game-x { width: 32px; height: 28px; font: 22px/1 var(--pixel); cursor: pointer; background: var(--face); color: var(--text);
   border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); }
 .game-shell { background: linear-gradient(160deg, #f2cf3a, #d9a91a); padding: 16px; border-radius: 0 0 26px 0; color: #2a2108; }
-.game-screen { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; background: #a7b58b; border: 8px solid #3b3b3b; border-radius: 6px; padding: 8px; }
-.game-screen canvas { width: 100%; height: auto; display: block; touch-action: manipulation; image-rendering: pixelated; }
-.game-side { display: grid; align-content: start; gap: 2px; font: 20px/1.1 var(--pixel); color: #1c2414; }
-.game-side b { font-size: 34px; margin-bottom: 8px; }
-.game-msg { margin: 6px 0 0; font-size: 18px; }
-.game-pad { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
-.game-btn { flex: 1; min-height: 56px; border-radius: 28px; border: 0; cursor: pointer; font: 26px/1 var(--pixel); color: #fff;
-  background: #3b3b3b; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .35), 2px 2px 0 #5a4a10; touch-action: manipulation; }
+.game-screen { position: relative; background: #a7b58b; border: 8px solid #3b3b3b; border-radius: 6px; overflow: hidden; }
+.game-screen canvas { width: 100%; height: auto; display: block; touch-action: manipulation; image-rendering: pixelated; cursor: pointer; }
+.game-hud { position: absolute; left: 6px; right: 6px; top: 4px; display: flex; justify-content: space-between; font: 20px/1 var(--pixel); color: #1b2a40;
+  text-shadow: 1px 1px 0 #fff; pointer-events: none; }
+.game-msg { position: absolute; left: 0; right: 0; top: 40%; margin: 0; text-align: center; font: 22px/1.1 var(--pixel); color: #fff;
+  text-shadow: 2px 2px 0 #1b2a40; pointer-events: none; padding: 0 10px; }
+.game-msg:empty { display: none; }
+.game-pad { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+.game-btn { min-height: 56px; border: 0; cursor: pointer; font: 24px/1 var(--pixel); color: #fff;
+  background: #3b3b3b; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .35), 2px 2px 0 #5a4a10; touch-action: manipulation; user-select: none; }
 .game-btn:active { transform: translate(1px, 1px); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .4); }
-.game-go { background: #c62828; flex: 0 0 64px; border-radius: 50%; }
+.game-go { background: #2e7d32; width: 64px; border-radius: 50%; }
+.game-jump { background: #c62828; flex: 1; max-width: 200px; border-radius: 28px; }
 .game-help { font-size: 14px; margin: 12px 0 0; }
+.gb-google { justify-self: start; }
+.gb-or { margin: 4px 0 0; }

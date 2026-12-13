@@ -1,6 +1,7 @@
 ---
-// Game "Đua xe gạch" trong cửa sổ bật lên khi bấm máy chơi game ở Góc tuổi thơ.
-// Lối chơi tự làm (né xe ngược chiều trên màn hình LCD ô vuông), không sao chép game nào.
+// Game "Tèo đi hái chuối" trong cửa sổ bật lên khi bấm máy chơi game ở Góc tuổi thơ.
+// Game chạy nhảy cuộn cảnh tự làm: nhân vật Tèo (áo trắng, khăn quàng đỏ), làng quê, chuối,
+// hòn đá, đống rơm đều vẽ tay bằng ô pixel trong file này. Không dùng nhân vật, hình hay nhạc của game nào.
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
 
@@ -8,25 +9,23 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
 ---
-<dialog class="win game-dlg" aria-label={s.game}
-  data-start={s.gameStart} data-over={s.gameOver}>
+<dialog class="win game-dlg" aria-label={s.game} data-start={s.gameStart} data-over={s.gameOver}>
   <div class="win-title">
     <span class="win-name">{s.game}</span>
     <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
   </div>
   <div class="game-shell">
     <div class="game-screen">
-      <canvas width="200" height="400" aria-label={s.game}></canvas>
-      <div class="game-side">
-        <span>{s.gameScore}</span><b class="game-score">0</b>
-        <span>{s.gameBest}</span><b class="game-best">0</b>
-        <p class="game-msg" role="status">{s.gameStart}</p>
+      <canvas width="320" height="180" aria-label={s.game}></canvas>
+      <div class="game-hud">
+        <span>🍌 {s.gameScore} <b class="game-score">0</b></span>
+        <span>{s.gameBest} <b class="game-best">0</b></span>
       </div>
+      <p class="game-msg" role="status">{s.gameStart}</p>
     </div>
     <div class="game-pad">
-      <button type="button" class="game-btn" data-move="-1" aria-label={s.gameLeft}>◀</button>
       <button type="button" class="game-btn game-go" aria-label="▶">▶</button>
-      <button type="button" class="game-btn" data-move="1" aria-label={s.gameRight}>▶</button>
+      <button type="button" class="game-btn game-jump">▲ {s.gameJump}</button>
     </div>
     <p class="game-help">{s.gameHelp}</p>
   </div>
@@ -37,90 +36,152 @@ const s = TX[lang];
     const dlg = document.querySelector(".game-dlg");
     if (!dlg) return;
     const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    const W = cv.width, H = cv.height, GROUND = 150;
     const scoreEl = dlg.querySelector(".game-score"), bestEl = dlg.querySelector(".game-best"), msg = dlg.querySelector(".game-msg");
-    const COLS = 10, ROWS = 20, C = cv.width / COLS;
-    const ON = "#1c2414", OFF = "rgba(28,36,20,.09)", BG = "#a7b58b";
-    // Xe: rộng 2 ô, cao 3 ô; người chơi ở 3 hàng cuối, mỗi làn rộng 2 ô.
-    const CAR = ["XX", ".X", "XX"], ME = ["XX", "X.", "XX"];
-    const LANES = 5;
-    let lane = 2, cars = [], tick = 0, score = 0, speed = 240, timer = null, state = "idle", road = 0;
-    let best = 0;
-    try { best = +localStorage.getItem("brick-best") || 0; } catch {}
-    bestEl.textContent = best;
 
-    function cell(x, y, on) {
-      g.fillStyle = on ? ON : OFF;
-      g.fillRect(x * C + 2, y * C + 2, C - 4, C - 4);
-      if (on) { g.fillStyle = BG; g.fillRect(x * C + 6, y * C + 6, C - 12, C - 12); g.fillStyle = ON; g.fillRect(x * C + 8, y * C + 8, C - 16, C - 16); }
+    // ---- Hình pixel vẽ tay ----
+    const PAL = { K: "#2a1d14", S: "#f1c79b", W: "#fbfbf6", R: "#d6262b", B: "#2c4fa3", D: "#4a2e1a", E: "#2a1d14",
+      Y: "#f7d23a", O: "#d9a91a", G: "#5b3a12", A: "#9a9a96", a: "#c9c9c4", H: "#e2b04a", h: "#b9822a" };
+    const TEO = [
+      ["....KKKK....", "...KKKKKK...", "...KSSSSK...", "...SESSES...", "...SSSSSS...", "....SSSS....", "...WRRRRW...", "..WWWRRWWW..",
+       "..SWWWRWWS..", "..SWWWWWWS..", "....WWWW....", "....BBBB....", "....BBBB....", "....S..S....", "...SS..SS...", "...DD..DD..."],
+      ["....KKKK....", "...KKKKKK...", "...KSSSSK...", "...SESSES...", "...SSSSSS...", "....SSSS....", "...WRRRRW...", "..WWWRRWWW..",
+       "..SWWWRWWS..", "..SWWWWWWS..", "....WWWW....", "....BBBB....", "....BBBB....", "....SS.S....", "...S....S...", "..DD....DD.."],
+    ];
+    const BANANA = ["......G.", ".....YY.", "....YYO.", "...YYYO.", "YYYYYO..", ".OYYO...", "..OO...."];
+    const ROCK = ["...AAAA...", "..AaaAAA..", ".AaAAAAAA.", "AAAAAAAAAA", "AAAAAAAAAA"];
+    const HAY = ["....HH....", "...HHHH...", "..HHhHHH..", ".HHHHHhHH.", ".HhHHHHHH.", "HHHHHhHHHH", "HHhHHHHHHH", "HHHHHHHhHH"];
+    function sprite(rows, x, y, px) {
+      rows.forEach((row, r) => [...row].forEach((ch, c) => {
+        if (ch === ".") return;
+        g.fillStyle = PAL[ch]; g.fillRect(Math.round(x + c * px), Math.round(y + r * px), px, px);
+      }));
+    }
+
+    // ---- Cảnh làng quê cuộn nhiều lớp ----
+    function scene(t) {
+      const sky = g.createLinearGradient(0, 0, 0, GROUND);
+      sky.addColorStop(0, "#7cc6f2"); sky.addColorStop(1, "#d8f0ff");
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#ffd75a"; g.fillRect(262, 18, 22, 22); // mặt trời
+      // đồi xa
+      g.fillStyle = "#8cbf7a";
+      for (let i = -1; i < 5; i++) { const x = i * 120 - (t * 0.1) % 120; g.beginPath(); g.ellipse(x + 60, 128, 80, 34, 0, Math.PI, 0); g.fill(); }
+      // luỹ tre
+      for (let i = -1; i < 9; i++) {
+        const x = i * 46 - (t * 0.3) % 46;
+        g.fillStyle = "#3f7d3a"; g.fillRect(x + 20, 104, 3, 34);
+        g.fillStyle = "#4f9a46"; g.beginPath(); g.ellipse(x + 21, 104, 12, 10, 0, 0, 7); g.fill();
+      }
+      // ruộng lúa
+      g.fillStyle = "#9fd36a"; g.fillRect(0, 136, W, 14);
+      g.fillStyle = "#7fbf4f";
+      for (let x = -((t * 0.6) % 8); x < W; x += 8) g.fillRect(x, 138, 2, 10);
+      // đường đất
+      g.fillStyle = "#b9824f"; g.fillRect(0, GROUND, W, H - GROUND);
+      g.fillStyle = "#6fae43"; g.fillRect(0, GROUND, W, 3);
+      g.fillStyle = "#a0703f";
+      for (let x = -(t % 24); x < W; x += 24) g.fillRect(x, GROUND + 12, 8, 2);
+    }
+
+    // ---- Trạng thái ----
+    let state = "idle", raf = 0, last = 0, dist = 0, speed = 110, bananas = 0;
+    let p, things, nextSpawn;
+    let best = 0;
+    try { best = +localStorage.getItem("teo-best") || 0; } catch {}
+    bestEl.textContent = best;
+    function reset() {
+      p = { x: 44, y: GROUND - 32, vy: 0, jumps: 0, onGround: true };
+      things = []; nextSpawn = 60; dist = 0; speed = 110; bananas = 0;
+      scoreEl.textContent = 0;
+    }
+    reset();
+
+    // Thêm chướng ngại, chuối, thanh tre để nhảy lên
+    function spawn() {
+      const x = W + 10, r = Math.random();
+      if (r < 0.4) {
+        const rock = Math.random() < 0.5;
+        things.push(rock ? { k: "rock", x, y: GROUND - 10, w: 20, h: 10 } : { k: "hay", x, y: GROUND - 16, w: 20, h: 16 });
+        // chuối bay phía trên chướng ngại, thưởng cho cú nhảy
+        for (let i = 0; i < 3; i++) things.push({ k: "ban", x: x - 14 + i * 16, y: GROUND - 54 - (i === 1 ? 10 : 0), w: 14, h: 12 });
+      } else if (r < 0.7) {
+        const y = GROUND - 46 - Math.floor(Math.random() * 18);
+        things.push({ k: "bar", x, y, w: 70, h: 6 });
+        for (let i = 0; i < 4; i++) things.push({ k: "ban", x: x + 4 + i * 16, y: y - 16, w: 14, h: 12 });
+      } else {
+        for (let i = 0; i < 4; i++) things.push({ k: "ban", x: x + i * 16, y: GROUND - 18 - Math.sin(i / 3 * Math.PI) * 22, w: 14, h: 12 });
+      }
+      nextSpawn = dist + 120 + Math.random() * 110;
+    }
+    const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+    function jump() {
+      if (state !== "play") return start();
+      if (p.jumps < 2) { p.vy = p.jumps ? -250 : -300; p.jumps++; p.onGround = false; }
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000 || 0); last = now;
+      const dx = speed * dt;
+      dist += dx; speed = Math.min(210, 110 + dist / 60);
+      if (dist >= nextSpawn) spawn();
+      // vật lý
+      const prevBottom = p.y + 32;
+      p.vy += 900 * dt; p.y += p.vy * dt; p.onGround = false;
+      if (p.y + 32 >= GROUND) { p.y = GROUND - 32; p.vy = 0; p.jumps = 0; p.onGround = true; }
+      const box = { x: p.x + 5, y: p.y + 2, w: 14, h: 30 };
+      for (const t of things) t.x -= dx;
+      things = things.filter((t) => t.x + t.w > -10 && !t.gone);
+      for (const t of things) {
+        if (t.k === "bar" && p.vy >= 0 && prevBottom <= t.y + 1 && p.y + 32 >= t.y && box.x + box.w > t.x && box.x < t.x + t.w) {
+          p.y = t.y - 32; p.vy = 0; p.jumps = 0; p.onGround = true;
+        } else if (t.k === "ban" && overlap(box, t)) {
+          t.gone = true; bananas++; scoreEl.textContent = bananas;
+        } else if ((t.k === "rock" || t.k === "hay") && overlap({ x: box.x + 2, y: box.y, w: box.w - 4, h: box.h }, t)) {
+          return over();
+        }
+      }
+      draw();
+      raf = requestAnimationFrame(frame);
     }
     function draw() {
-      g.fillStyle = BG; g.fillRect(0, 0, cv.width, cv.height);
-      const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-      const put = (shape, x, y) => shape.forEach((row, dy) => [...row].forEach((ch, dx) => {
-        if (ch === "X" && y + dy >= 0 && y + dy < ROWS) grid[y + dy][x + dx] = true;
-      }));
-      cars.forEach((c) => put(CAR, c.lane * 2, c.y));
-      put(ME, lane * 2, ROWS - 3);
-      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) cell(x, y, grid[y][x]);
-      // vạch đường chạy hai bên
-      g.fillStyle = "rgba(28,36,20,.35)";
-      for (let y = (road % 4); y < ROWS; y += 4) { g.fillRect(0, y * C + 4, 2, C * 2 - 8); g.fillRect(cv.width - 2, y * C + 4, 2, C * 2 - 8); }
-    }
-    function hit() { return cars.some((c) => c.lane === lane && c.y + 3 > ROWS - 3 && c.y < ROWS); }
-    function step() {
-      tick++; road++;
-      cars.forEach((c) => c.y++);
-      const before = cars.length;
-      cars = cars.filter((c) => c.y < ROWS);
-      score += before - cars.length;
-      const gap = Math.max(5, 9 - Math.floor(score / 8));
-      if (tick % gap === 0) {
-        // không chặn kín: tối đa 1 xe mới mỗi lượt, ở làn ngẫu nhiên
-        cars.push({ lane: Math.floor(Math.random() * LANES), y: -3 });
+      scene(dist);
+      for (const t of things) {
+        if (t.k === "bar") { g.fillStyle = "#6b9a2f"; g.fillRect(t.x, t.y, t.w, t.h); g.fillStyle = "#4c7420"; for (let i = 8; i < t.w; i += 14) g.fillRect(t.x + i, t.y, 2, t.h); }
+        else if (t.k === "ban") sprite(BANANA, t.x, t.y + Math.sin((dist + t.x) / 9), 2);
+        else if (t.k === "rock") sprite(ROCK, t.x, t.y, 2);
+        else if (t.k === "hay") sprite(HAY, t.x, t.y, 2);
       }
-      scoreEl.textContent = score;
-      if (hit()) return over();
-      draw();
-      const next = Math.max(85, 240 - score * 6);
-      if (next !== speed) { speed = next; clearInterval(timer); timer = setInterval(step, speed); }
+      const legs = p.onGround ? Math.floor(dist / 14) % 2 : 1;
+      sprite(TEO[legs], p.x, p.y, 2);
     }
     function start() {
-      cars = []; tick = 0; score = 0; speed = 240; lane = 2; state = "play";
-      scoreEl.textContent = 0; msg.textContent = "";
-      clearInterval(timer); timer = setInterval(step, speed); draw();
+      reset(); state = "play"; msg.textContent = "";
+      cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
     }
     function over() {
-      clearInterval(timer); timer = null; state = "over"; draw();
-      // nháy màn hình khi đâm
-      let n = 0; const fl = setInterval(() => { cv.style.opacity = n % 2 ? 1 : .35; if (++n > 5) { clearInterval(fl); cv.style.opacity = 1; } }, 120);
-      if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("brick-best", best); } catch {} }
+      state = "over"; cancelAnimationFrame(raf); draw();
+      g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(0, 0, W, H);
+      if (bananas > best) { best = bananas; bestEl.textContent = best; try { localStorage.setItem("teo-best", best); } catch {} }
       msg.textContent = dlg.dataset.over;
     }
-    function move(d) {
-      if (state !== "play") return;
-      lane = Math.min(LANES - 1, Math.max(0, lane + d));
-      if (hit()) return over();
-      draw();
-    }
-    function stop() { clearInterval(timer); timer = null; if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+    function stop() { cancelAnimationFrame(raf); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
 
     document.querySelectorAll("[data-game-open]").forEach((b) => b.addEventListener("click", () => {
-      draw(); dlg.showModal(); dlg.querySelector(".game-go").focus();
+      if (state !== "play") draw();
+      dlg.showModal(); dlg.querySelector(".game-go").focus();
     }));
     dlg.querySelector(".game-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", stop);
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.querySelector(".game-go").addEventListener("click", () => { if (state !== "play") start(); });
-    dlg.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", () => move(+b.dataset.move)));
-    cv.addEventListener("pointerdown", (e) => {
-      if (state !== "play") return start();
-      const r = cv.getBoundingClientRect();
-      move(e.clientX - r.left < r.width / 2 ? -1 : 1);
-    });
+    dlg.querySelector(".game-jump").addEventListener("pointerdown", (e) => { e.preventDefault(); jump(); });
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); jump(); });
     dlg.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a") { e.preventDefault(); move(-1); }
-      else if (e.key === "ArrowRight" || e.key === "d") { e.preventDefault(); move(1); }
-      else if ((e.key === " " || e.key === "Enter") && state !== "play") { e.preventDefault(); start(); }
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "Enter") { e.preventDefault(); jump(); }
     });
+    draw();
   })();
 </script>

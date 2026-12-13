@@ -16,7 +16,7 @@ type S = {
   music: string; musicHint: string; musicOn: string; musicOff: string;
   songs: string; songsNote: string; songsPlay: string;
   profile: string; schools: string; schoolsAsk: string; album: string;
-  game: string; gameOpen: string; gameStart: string; gameScore: string; gameBest: string; gameOver: string; gameHelp: string; gameLeft: string; gameRight: string; close: string;
+  game: string; gameOpen: string; gameStart: string; gameScore: string; gameBest: string; gameOver: string; gameHelp: string; gameJump: string; close: string;
 };
 
 export const TX: Record<Lang, S> = {
@@ -28,7 +28,7 @@ export const TX: Record<Lang, S> = {
     music: "Nhạc nền", musicHint: "Bấm băng cát-xét để nghe nhạc nền", musicOn: "Bật nhạc nền", musicOff: "Tắt nhạc nền",
     songs: "Nhạc học trò", songsNote: "Phát từ YouTube.", songsPlay: "Nghe",
     profile: "Hồ sơ 9x", schools: "Trường xưa", schoolsAsk: "Bạn cũng học ở đây? Ghi lưu bút cho Tuấn nhé!", album: "Album ảnh xưa",
-    game: "Đua xe gạch", gameOpen: "Bấm để chơi game", gameStart: "Bấm ▶ hoặc phím cách để chơi", gameScore: "Điểm", gameBest: "Kỷ lục", gameOver: "Đâm xe rồi! Bấm ▶ chơi lại", gameHelp: "Né xe ngược chiều: phím ← →, bấm hai nút dưới, hoặc chạm nửa trái/phải màn hình.", gameLeft: "Sang trái", gameRight: "Sang phải", close: "Đóng",
+    game: "Tèo đi hái chuối", gameOpen: "Bấm để chơi game", gameStart: "Bấm ▶, phím cách hoặc chạm màn hình để chạy", gameScore: "Chuối", gameBest: "Kỷ lục", gameOver: "Vấp ngã rồi! Bấm ▶ chơi lại", gameHelp: "Giúp Tèo chạy qua làng, nhảy ăn chuối, tránh hòn đá và đống rơm. Nhảy: phím cách, ↑ hoặc chạm màn hình, nhảy được hai lần.", gameJump: "Nhảy", close: "Đóng",
   },
   en: {
     gb: "Guestbook", gbName: "Your name", gbMsg: "Message", gbSend: "Sign the guestbook",
@@ -38,7 +38,7 @@ export const TX: Record<Lang, S> = {
     music: "Music", musicHint: "Click the cassette to play music", musicOn: "Play music", musicOff: "Stop music",
     songs: "School songs", songsNote: "Played from YouTube.", songsPlay: "Play",
     profile: "90s profile", schools: "Old schools", schoolsAsk: "Did you study here too? Sign the guestbook!", album: "Old photo album",
-    game: "Brick racer", gameOpen: "Click to play", gameStart: "Press ▶ or space to play", gameScore: "Score", gameBest: "Best", gameOver: "Crash! Press ▶ to play again", gameHelp: "Dodge the oncoming cars: ← → keys, the buttons below, or tap the left/right half of the screen.", gameLeft: "Move left", gameRight: "Move right", close: "Close",
+    game: "Teo's banana run", gameOpen: "Click to play", gameStart: "Press ▶, space or tap to run", gameScore: "Bananas", gameBest: "Best", gameOver: "Oops, tripped! Press ▶ to play again", gameHelp: "Help Teo run through the village, jump to eat bananas and avoid rocks and haystacks. Jump: space, ↑ or tap; you can jump twice.", gameJump: "Jump", close: "Close",
   },
   "zh-hans": {
     gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "写留言",
@@ -48,7 +48,7 @@ export const TX: Record<Lang, S> = {
     music: "背景音乐", musicHint: "点击磁带播放背景音乐", musicOn: "播放音乐", musicOff: "关闭音乐",
     songs: "校园歌曲", songsNote: "通过 YouTube 播放。", songsPlay: "收听",
     profile: "90后档案", schools: "母校", schoolsAsk: "你也在这里读过书吗？给团留言吧！", album: "老照片",
-    game: "砖块赛车", gameOpen: "点击开始游戏", gameStart: "按 ▶ 或空格键开始", gameScore: "得分", gameBest: "最高分", gameOver: "撞车了！按 ▶ 再玩一次", gameHelp: "躲开迎面来车：← → 键、下方按钮，或点屏幕左右两侧。", gameLeft: "向左", gameRight: "向右", close: "关闭",
+    game: "小阿條摘香蕉", gameOpen: "点击开始游戏", gameStart: "按 ▶、空格键或点屏幕开始跑", gameScore: "香蕉", gameBest: "最高分", gameOver: "摔倒了！按 ▶ 再玩一次", gameHelp: "帮阿條穿过村庄，跳起来吃香蕉，躲开石头和草堆。跳：空格、↑ 或点屏幕，可以连跳两次。", gameJump: "跳", close: "关闭",
   },
   "zh-hant": {
     gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "寫留言",
@@ -58,7 +58,7 @@ export const TX: Record<Lang, S> = {
     music: "背景音樂", musicHint: "點擊磁帶播放背景音樂", musicOn: "播放音樂", musicOff: "關閉音樂",
     songs: "校園歌曲", songsNote: "透過 YouTube 播放。", songsPlay: "收聽",
     profile: "90後檔案", schools: "母校", schoolsAsk: "你也在這裡讀過書嗎？給團留言吧！", album: "老照片",
-    game: "磚塊賽車", gameOpen: "點擊開始遊戲", gameStart: "按 ▶ 或空白鍵開始", gameScore: "得分", gameBest: "最高分", gameOver: "撞車了！按 ▶ 再玩一次", gameHelp: "躲開迎面來車：← → 鍵、下方按鈕，或點螢幕左右兩側。", gameLeft: "向左", gameRight: "向右", close: "關閉",
+    game: "小阿條摘香蕉", gameOpen: "點擊開始遊戲", gameStart: "按 ▶、空白鍵或點螢幕開始跑", gameScore: "香蕉", gameBest: "最高分", gameOver: "摔倒了！按 ▶ 再玩一次", gameHelp: "幫阿條穿過村莊，跳起來吃香蕉，躲開石頭和草堆。跳：空白鍵、↑ 或點螢幕，可以連跳兩次。", gameJump: "跳", close: "關閉",
   },
   es: {
     gb: "Libro de visitas", gbName: "Tu nombre", gbMsg: "Mensaje", gbSend: "Firmar",
@@ -68,6 +68,6 @@ export const TX: Record<Lang, S> = {
     music: "Música", musicHint: "Pulsa el casete para escuchar música", musicOn: "Poner música", musicOff: "Quitar música",
     songs: "Canciones escolares", songsNote: "Se reproduce desde YouTube.", songsPlay: "Escuchar",
     profile: "Perfil de los 90", schools: "Mis escuelas", schoolsAsk: "¿También estudiaste aquí? ¡Firma el libro!", album: "Álbum de fotos antiguas",
-    game: "Carrera de ladrillos", gameOpen: "Pulsa para jugar", gameStart: "Pulsa ▶ o espacio para jugar", gameScore: "Puntos", gameBest: "Récord", gameOver: "¡Choque! Pulsa ▶ para jugar otra vez", gameHelp: "Esquiva los coches: teclas ← →, los botones de abajo o toca la mitad izquierda/derecha de la pantalla.", gameLeft: "Izquierda", gameRight: "Derecha", close: "Cerrar",
+    game: "Teo y los plátanos", gameOpen: "Pulsa para jugar", gameStart: "Pulsa ▶, espacio o toca para correr", gameScore: "Plátanos", gameBest: "Récord", gameOver: "¡Tropezó! Pulsa ▶ para jugar otra vez", gameHelp: "Ayuda a Teo a cruzar el pueblo, salta para comer plátanos y esquiva piedras y pajares. Saltar: espacio, ↑ o toca; puedes saltar dos veces.", gameJump: "Saltar", close: "Cerrar",
   },
 };

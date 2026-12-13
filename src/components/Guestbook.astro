@@ -23,6 +23,8 @@ const s = TX[lang];
     <summary>🔑 Quản trị</summary>
     <form class="gb-login">
       <p class="gb-muted">Đăng nhập bằng tài khoản admin của hoc.luuvantuan.com.</p>
+      <button type="button" class="btn98 gb-google">G · Đăng nhập bằng Google</button>
+      <p class="gb-muted gb-or">hoặc dùng email và mật khẩu</p>
       <label>Email<input name="email" type="email" required autocomplete="username" /></label>
       <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
       <button type="submit" class="btn98">Đăng nhập</button>
@@ -147,6 +149,20 @@ const s = TX[lang];
       if (t) fetch(url + "/auth/v1/logout", { method: "POST", headers: asAdmin(t) }).catch(() => {});
       clear(); login.hidden = false; mod.hidden = true;
     });
+    // Đăng nhập bằng Google: Supabase đưa về lại trang này, mã đăng nhập nằm sau dấu # của địa chỉ.
+    const back = location.origin + location.pathname;
+    box.querySelector(".gb-google").addEventListener("click", () => {
+      location.href = url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
+    });
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("access_token") && h.get("refresh_token")) {
+      save({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: +h.get("expires_in") || 3600 });
+      history.replaceState(null, "", back + "#luu-but");
+      box.closest(".win")?.scrollIntoView();
+    } else if (h.get("error_description")) {
+      lstatus.textContent = "Google chưa đăng nhập được: " + h.get("error_description");
+      admin.open = true;
+    }
     // Tự mở khung duyệt nếu admin đã đăng nhập trên máy này.
     if (load()) { admin.open = true; }
   });
