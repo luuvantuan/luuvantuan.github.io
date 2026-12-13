@@ -72,10 +72,10 @@ const s = TX[lang];
     const START = { x: W / 2 - T / 2, y: H - T - 6 };
     const GATES = [{ x: 8, y: 8 }, { x: W / 2 - T / 2, y: 8 }, { x: W - T - 8, y: 8 }];
 
-    // Mỗi đợt xếp vật cản mới, chừa chỗ xe mình và ba cửa ra của xe đỏ.
+    // Mỗi đợt xếp vật cản mới, chừa chỗ xe mình đang đứng, chỗ xuất phát và ba cửa ra của xe đỏ.
     function layout() {
       walls = [];
-      const keep = [{ x: START.x - 16, y: START.y - 16, w: T + 32, h: T + 22 }, ...GATES.map((gt) => ({ x: gt.x - 10, y: gt.y - 6, w: T + 20, h: T + 26 }))];
+      const keep = [{ x: START.x - 16, y: START.y - 16, w: T + 32, h: T + 22 }, { x: me.x - 18, y: me.y - 18, w: T + 36, h: T + 36 }, ...GATES.map((gt) => ({ x: gt.x - 10, y: gt.y - 6, w: T + 20, h: T + 26 }))];
       const kinds = [
         () => ({ k: "ruler", w: 56, h: 8, hp: Infinity }), () => ({ k: "ruler", w: 8, h: 50, hp: Infinity }),
         () => ({ k: "pencil", w: 46, h: 8, hp: 3 }), () => ({ k: "pencil", w: 8, h: 46, hp: 3 }),
