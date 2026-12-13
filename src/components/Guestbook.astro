@@ -21,15 +21,11 @@ const s = TX[lang];
   <!-- Duyệt lưu bút (chỉ admin). Quyền thật nằm ở RLS của Supabase: chỉ tài khoản is_admin mới xem, duyệt, xoá được. -->
   <details class="gb-admin" lang="vi">
     <summary>🔑 Quản trị</summary>
-    <form class="gb-login">
-      <p class="gb-muted">Đăng nhập bằng tài khoản admin của hoc.luuvantuan.com.</p>
+    <div class="gb-login">
+      <p class="gb-muted">Đăng nhập bằng tài khoản Google admin của hoc.luuvantuan.com.</p>
       <button type="button" class="btn98 gb-google">G · Đăng nhập bằng Google</button>
-      <p class="gb-muted gb-or">hoặc dùng email và mật khẩu</p>
-      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
-      <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" /></label>
-      <button type="submit" class="btn98">Đăng nhập</button>
       <p class="gb-login-status" role="status"></p>
-    </form>
+    </div>
     <div class="gb-mod" hidden>
       <p class="gb-mod-bar"><span class="gb-mod-count"></span> <button type="button" class="btn98 gb-logout">Đăng xuất</button></p>
       <ol class="gb-mod-list"></ol>
@@ -135,15 +131,6 @@ const s = TX[lang];
       if (!rows.length) { const li = document.createElement("li"); li.className = "gb-muted"; li.textContent = "Chưa có lời nhắn nào."; modList.append(li); }
     }
     admin.addEventListener("toggle", () => { if (admin.open) openMod(); });
-    login.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const f = new FormData(login);
-      lstatus.textContent = "…";
-      try {
-        save(await auth("password", { email: f.get("email"), password: f.get("password") }));
-        login.reset(); lstatus.textContent = ""; openMod();
-      } catch { lstatus.textContent = "Sai email hoặc mật khẩu."; }
-    });
     box.querySelector(".gb-logout").addEventListener("click", async () => {
       const t = await token();
       if (t) fetch(url + "/auth/v1/logout", { method: "POST", headers: asAdmin(t) }).catch(() => {});
