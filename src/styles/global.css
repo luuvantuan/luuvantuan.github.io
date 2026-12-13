@@ -426,8 +426,6 @@ button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); out
 .game-go { background: #2e7d32; width: 64px; border-radius: 50%; }
 .game-jump { background: #c62828; flex: 1; max-width: 200px; border-radius: 28px; }
 .game-help { font-size: 14px; margin: 12px 0 0; }
-.gb-google { justify-self: start; }
-.gb-or { margin: 4px 0 0; }
 
 /* Máy nuôi thú: bấm màn hình mở game xe tăng */
 button.egg-lcd { display: block; padding: 0; cursor: pointer; font: inherit; color: inherit; }
@@ -454,4 +452,3 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
   background: repeating-linear-gradient(90deg, var(--lcd-ink) 0 6px, transparent 6px 8px); }
 .egg-btns button.egg-go { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .lcd-tank, .lcd-teo { animation: none !important; } }
-.gb-adminlink { margin: 12px 0 0; font: 18px/1.2 var(--pixel); }

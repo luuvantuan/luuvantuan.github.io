@@ -14,7 +14,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch, trang duyệt lưu bút của admin.
-      filter: (page) => !/\/404\/?$/.test(page) && !/\/quan-tri-luu-but\/?$/.test(page) && !untranslated(page),
+      filter: (page) => !/\/404\/?$/.test(page) && !untranslated(page),
       // Khai báo các bản ngôn ngữ của cùng một trang (hreflang) cho Google.
       i18n: {
         defaultLocale: "vi",

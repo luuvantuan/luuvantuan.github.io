@@ -453,3 +453,14 @@ dialog.wide { width: min(860px, 94vw); }
 .list-thumb { width: 52px; height: 40px; }
 .langs .lang { min-width: 22px; padding: 0 3px; }
 .post-table .chip { white-space: nowrap; }
+
+/* Lưu bút */
+.nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #d63638; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.nav-badge[hidden] { display: none; }
+.lb-item { padding: 14px 16px; margin-bottom: 10px; }
+.lb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.lb-msg { margin: 8px 0 10px; white-space: pre-wrap; word-break: break-word; }
+.lb-actions { display: flex; gap: 8px; }
+.lb-ok, .lb-wait { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
+.lb-ok { background: #e7f6ec; color: #1a7f37; }
+.lb-wait { background: #fff4e0; color: #9a5b00; }

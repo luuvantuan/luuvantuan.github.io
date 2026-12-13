@@ -17,9 +17,6 @@ const s = TX[lang];
     <p class="gb-status" role="status"></p>
   </form>
   <ol class="gb-list" aria-live="polite"><li class="gb-muted">{s.gbLoading}</li></ol>
-
-  <!-- Chỉ hiện trên máy admin đã đăng nhập ở trang duyệt riêng. -->
-  <p class="gb-adminlink" lang="vi" hidden><a href="/quan-tri-luu-but/" target="_self">🔑 Duyệt lưu bút</a></p>
 </div>
 
 <script is:inline>
@@ -58,12 +55,11 @@ const s = TX[lang];
         .then((r) => {
           if (!r.ok) throw r.status;
           form.reset(); status.textContent = box.dataset.thanks;
+          // Báo admin qua email (web học gửi; chỉ tên người viết, không kèm nội dung).
+          try { fetch("https://hoc.luuvantuan.com/api/luu-but-moi", { method: "POST", mode: "no-cors", keepalive: true }); } catch {}
         })
         .catch(() => { status.textContent = box.dataset.error; })
         .finally(() => { btn.disabled = false; });
     });
-
-    // Máy của admin (đã đăng nhập ở trang duyệt) thấy thêm link tới trang duyệt.
-    try { if (localStorage.getItem("gb-admin-session")) box.querySelector(".gb-adminlink").hidden = false; } catch {}
   });
 </script>

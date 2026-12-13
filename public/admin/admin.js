@@ -141,6 +141,7 @@
     web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'),
     out: svg('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),
+    book: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>'),
   };
 
   // ===== Máy chủ trung gian (GitHub API) =====
@@ -606,6 +607,7 @@
           ${nav("posts", "#/posts", ICONS.posts, "Tất cả bài")}
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
+          <a class="nav ${active === "luubut" ? "active" : ""}" href="#/luu-but">${ICONS.book}Lưu bút<span class="nav-badge" id="lb-count" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></a>
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
           ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
@@ -618,6 +620,7 @@
       </div>`;
   }
   function bindShell() {
+    refreshLbCount();
     $("#logout")?.addEventListener("click", async () => {
       if (!confirmLeave()) return;
       await sb.auth.signOut();
@@ -649,6 +652,7 @@
             <a href="#/posts?draft"><b>${by("draft").length}</b>bản nháp</a>
             <a href="#/posts?scheduled"><b>${scheduled.length}</b>bài hẹn giờ</a>
             <a href="#/media"><b>${state.media.length}</b>ảnh &amp; video</a>
+            <a href="#/luu-but" id="lb-dash"><b>${state.lbPending ?? "…"}</b>lưu bút chờ duyệt</a>
             <a href="#/posts"><b>${nTrans}</b>bản dịch</a>
           </div>
         </div>
@@ -2623,7 +2627,81 @@
     if (h === "/topics") return renderTopics();
     if (h === "/security") return renderSecurity();
     if (h === "/settings") return renderSettings();
+    if (h === "/luu-but") return renderGuestbook();
     return renderDashboard();
+  }
+
+  // ===== Lưu bút (bảng luu_but; quyền duyệt do Supabase kiểm bằng is_admin()) =====
+  async function refreshLbCount() {
+    const { count, error } = await sb.from("luu_but").select("id", { count: "exact", head: true }).eq("approved", false);
+    if (error) return;
+    state.lbPending = count || 0;
+    const el = $("#lb-count");
+    if (el) { el.textContent = state.lbPending || ""; el.hidden = !state.lbPending; }
+    const dash = $("#lb-dash");
+    if (dash) dash.querySelector("b").textContent = state.lbPending;
+  }
+
+  async function renderGuestbook() {
+    editor = null;
+    const show = state.lbShow || "pending";
+    app.innerHTML = shell(
+      "luubut",
+      `
+      <div class="page-head"><h1>Lưu bút</h1></div>
+      <p class="hint">Khách viết ở mục Lưu bút trên trang chủ. Lưu bút chỉ hiện ra cho mọi người sau khi anh bấm <b>Duyệt</b>.</p>
+      <div class="tabs" style="margin:12px 0">
+        <button type="button" class="tab ${show === "pending" ? "active" : ""}" data-lb-show="pending">Chờ duyệt</button>
+        <button type="button" class="tab ${show === "approved" ? "active" : ""}" data-lb-show="approved">Đã duyệt</button>
+        <button type="button" class="tab ${show === "all" ? "active" : ""}" data-lb-show="all">Tất cả</button>
+      </div>
+      <div id="lb-list"><p class="hint">Đang tải…</p></div>`,
+    );
+    bindShell();
+    app.querySelectorAll("[data-lb-show]").forEach((b) =>
+      b.addEventListener("click", () => { state.lbShow = b.dataset.lbShow; renderGuestbook(); }),
+    );
+    let q = sb.from("luu_but").select("id, name, message, lang, approved, created_at").order("created_at", { ascending: false }).limit(200);
+    if (show === "pending") q = q.eq("approved", false);
+    if (show === "approved") q = q.eq("approved", true);
+    const { data, error } = await q;
+    const box = $("#lb-list");
+    if (!box) return;
+    if (error) {
+      box.innerHTML = `<p class="hint">Không đọc được lưu bút: ${esc(error.message)}. Tài khoản này cần quyền quản trị trên hệ thống.</p>`;
+      return;
+    }
+    if (!data.length) {
+      box.innerHTML = `<div class="empty">${show === "pending" ? "Không có lưu bút nào chờ duyệt. 👍" : "Chưa có lưu bút nào."}</div>`;
+      return;
+    }
+    box.innerHTML = data
+      .map(
+        (r) => `
+        <div class="card lb-item" data-id="${esc(String(r.id))}">
+          <div class="lb-top"><b>${esc(r.name || "")}</b><span class="hint">${esc(new Date(r.created_at).toLocaleString("vi-VN"))}${r.lang ? " · " + esc(r.lang) : ""}</span>${r.approved ? '<span class="lb-ok">Đã duyệt</span>' : '<span class="lb-wait">Chờ duyệt</span>'}</div>
+          <p class="lb-msg">${esc(r.message || "")}</p>
+          <div class="lb-actions">
+            ${r.approved ? '<button type="button" class="btn small" data-lb="hide">Ẩn đi</button>' : '<button type="button" class="btn small primary" data-lb="ok">✔ Duyệt</button>'}
+            <button type="button" class="btn small danger" data-lb="del">🗑 Xoá</button>
+          </div>
+        </div>`,
+      )
+      .join("");
+    box.querySelectorAll("[data-lb]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const id = b.closest(".lb-item").dataset.id;
+        const act = b.dataset.lb;
+        if (act === "del" && !confirm("Xoá hẳn lưu bút này? Không khôi phục được.")) return;
+        b.disabled = true;
+        const t = sb.from("luu_but");
+        const { error: e } =
+          act === "del" ? await t.delete().eq("id", id) : await t.update({ approved: act === "ok" }).eq("id", id);
+        if (e) { b.disabled = false; return toast(e.message, true); }
+        toast(act === "ok" ? "Đã duyệt. Lưu bút sẽ hiện trên trang chủ." : act === "hide" ? "Đã ẩn lưu bút." : "Đã xoá lưu bút.");
+        renderGuestbook();
+      }),
+    );
   }
 
   // ===== Cài đặt chung (như Cài đặt → Tổng quan của WordPress) =====
