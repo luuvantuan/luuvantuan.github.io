@@ -1,0 +1,49 @@
+---
+// Bảng chọn game: mở khi bấm "Trò chơi" (link #choi-game ở menu, biểu tượng, chân trang).
+import { QUAN, TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+const title = { vi: "Chọn trò chơi", en: "Pick a game", "zh-hans": "选一个游戏", "zh-hant": "選一個遊戲", es: "Elige un juego" }[lang];
+const games = [
+  { open: "data-tank-open", icon: "🎯", name: s.tank },
+  { open: "data-game-open", icon: "🍌", name: s.game },
+  { open: "data-snake-open", icon: "🐍", name: s.snake },
+  { open: "data-quan-open", icon: "🪨", name: QUAN[lang].name },
+];
+---
+<dialog class="win game-dlg game-menu" aria-label={title}>
+  <div class="win-title">
+    <span class="win-name">{title}</span>
+    <span class="game-tools"><button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button></span>
+  </div>
+  <div class="game-list">
+    {games.map((g) => (
+      <button type="button" class="btn98 game-pick" data-pick={g.open}><span aria-hidden="true">{g.icon}</span>{g.name}</button>
+    ))}
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const dlg = document.querySelector(".game-menu");
+    if (!dlg) return;
+    // Chọn game nào thì bấm hộ đúng cái máy game đó ở Góc tuổi thơ.
+    dlg.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      dlg.close();
+      document.querySelector(`.toys [${b.dataset.pick}]`)?.click();
+    }));
+    dlg.querySelector(".game-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    const fromMenu = () => {
+      if (location.hash !== "#choi-game") return;
+      document.getElementById("goc-tuoi-tho")?.scrollIntoView();
+      if (!document.querySelector("dialog[open]")) dlg.showModal();
+      history.replaceState(null, "", location.pathname + location.search);
+    };
+    addEventListener("hashchange", fromMenu);
+    setTimeout(fromMenu, 0);
+  })();
+</script>

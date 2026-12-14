@@ -19,6 +19,7 @@ import BrickGame from "../components/BrickGame.astro";
 import TankGame from "../components/TankGame.astro";
 import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
+import GameMenu from "../components/GameMenu.astro";
 import { TX, QUAN, HOC_REGISTER } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -122,6 +123,7 @@ const hasTracks = tape.bai.length > 0;
         <TankGame lang={lang} />
         <SnakeGame lang={lang} />
         <QuanGame lang={lang} />
+        <GameMenu lang={lang} />
         {hasTracks && <Cassette lang={lang} />}
       </Window>
 

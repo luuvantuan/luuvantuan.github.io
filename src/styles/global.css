@@ -291,6 +291,11 @@ a:hover { color: var(--brand-dark); }
 .quan-pad .game-go { width: auto; padding: 0 20px; border-radius: 28px; background: #2e7d32; }
 .quan-pad .q-dir:disabled { opacity: .4; cursor: default; }
 
+/* Bảng chọn game */
+.game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+.game-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; cursor: pointer; text-align: center; font: 22px/1.1 var(--pixel); }
+.game-pick span { font-size: 34px; line-height: 1; }
+
 /* Băng cát xét */
 .tape-body { width: 190px; height: 120px; background: #2b2b2b; border-radius: 8px; padding: 10px; box-shadow: 4px 5px 0 rgba(0, 0, 0, .3); position: relative; }
 .tape-label { background: linear-gradient(180deg, #fff3d6 0 34%, #e2531b 34% 46%, #fff3d6 46%); height: 72px; border-radius: 4px; padding: 6px 12px; }
