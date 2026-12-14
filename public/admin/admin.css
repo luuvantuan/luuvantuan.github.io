@@ -327,6 +327,15 @@ dialog::backdrop { background: rgba(31, 29, 26, .45); }
     padding: 8px 4px; font-size: 13px; line-height: 1.25; min-height: 58px; background: rgba(255,255,255,.04);
   }
   .sidebar .nav-badge { margin-left: 0; position: absolute; top: 4px; right: 4px; }
+  /* Kéo xuống: chỉ còn ô của mục đang mở, dính trên cùng. */
+  .nav-mini:not([hidden]) {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; background: var(--sidebar); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .nav-mini .nav-badge { margin-left: 2px; }
+  .mini-nav-on .editor-head { top: 44px; }
   .main { padding: 20px 16px 48px; }
   .editor-head { margin: -20px -16px 20px; padding: 10px 16px; top: 0; }
   .md-toolbar { top: 0; position: static; }
@@ -460,6 +469,7 @@ dialog.wide { width: min(860px, 94vw); }
 /* Lưu bút */
 .nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #d63638; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .nav-badge[hidden] { display: none; }
+.nav-mini[hidden] { display: none; }
 .lb-item { padding: 14px 16px; margin-bottom: 10px; }
 .lb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .lb-msg { margin: 8px 0 10px; white-space: pre-wrap; word-break: break-word; }

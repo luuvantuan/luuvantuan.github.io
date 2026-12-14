@@ -618,11 +618,30 @@
           ${state.email ? `<div class="who">🔒 ${esc(state.email)}</div>` : ""}
           </div>
         </aside>
+        <a class="nav-mini" id="nav-mini" href="#" hidden aria-label="Mở menu"></a>
         <main class="main">${content}</main>
       </div>`;
   }
+  // Điện thoại: kéo xuống quá menu 3 cột thì chỉ còn một ô (mục đang mở) dính trên cùng; bấm ô đó để lên lại menu.
+  let navObserver = null;
+  function bindMiniNav() {
+    navObserver?.disconnect();
+    const list = $("#nav-list"), mini = $("#nav-mini");
+    if (!list || !mini || !("IntersectionObserver" in window)) return;
+    const active = list.querySelector("a.nav.active");
+    mini.innerHTML = active ? active.innerHTML : `${ICONS.dash}Menu`;
+    mini.querySelector(".nav-badge")?.removeAttribute("id");
+    mini.onclick = (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    navObserver = new IntersectionObserver(([en]) => {
+      const show = !en.isIntersecting && matchMedia("(max-width: 800px)").matches;
+      mini.hidden = !show;
+      document.body.classList.toggle("mini-nav-on", show);
+    });
+    navObserver.observe(list);
+  }
   function bindShell() {
     refreshLbCount();
+    bindMiniNav();
     $("#logout")?.addEventListener("click", async () => {
       if (!confirmLeave()) return;
       await sb.auth.signOut();
@@ -2639,7 +2658,7 @@
     if (error) return;
     state.lbPending = count || 0;
     const el = $("#lb-count");
-    if (el) { el.textContent = state.lbPending || ""; el.hidden = !state.lbPending; }
+    for (const b of [el, $("#nav-mini .nav-badge")]) if (b) { b.textContent = state.lbPending || ""; b.hidden = !state.lbPending; }
     const dash = $("#lb-dash");
     if (dash) dash.querySelector("b").textContent = state.lbPending;
   }
