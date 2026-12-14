@@ -1,5 +1,5 @@
 ---
-// Máy cát-xét chạy ẩn: bấm băng ở đầu trang lần đầu là phát, mỗi lần bấm tiếp là đổi bài. Hết bài tự chuyển.
+// Máy cát-xét chạy ẩn: bấm băng ở đầu trang lần đầu là phát, mỗi lần bấm tiếp là đổi bài (ngẫu nhiên). Hết bài tự chuyển.
 // Trình phát SoundCloud chính thức nằm ngoài màn hình; chỉ hiện một dòng nhỏ ghi tên bài, ca sĩ, link SoundCloud và nút tắt
 // (SoundCloud yêu cầu ghi nguồn). Danh sách ở src/data/cat-xet.json.
 import tape from "../data/cat-xet.json";
@@ -25,6 +25,8 @@ const s = TX[lang];
     const data = document.getElementById("tape-data");
     if (!mini || !data) return;
     const tracks = JSON.parse(data.textContent);
+    // Xáo danh sách mỗi lần mở trang: bài ngẫu nhiên, nghe hết một vòng mới lặp lại.
+    for (let k = tracks.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [tracks[k], tracks[j]] = [tracks[j], tracks[k]]; }
     const song = mini.querySelector(".tape-song");
     const holder = document.querySelector(".tape-player");
     const buttons = document.querySelectorAll("[data-tape-open]");
@@ -80,7 +82,7 @@ const s = TX[lang];
       if (widget && ready) { if (i === loaded) widget.play(); else load(); }
       else init().catch(stop);
     };
-    // Bấm băng: lần đầu phát bài 1, các lần sau đổi bài.
+    // Bấm băng: lần đầu phát, các lần sau đổi bài (thứ tự ngẫu nhiên).
     buttons.forEach((b) => b.addEventListener("click", () => play(i + 1)));
     mini.querySelector(".tape-off").addEventListener("click", stop);
     // Máy cát-xét vừa lăn tới màn hình thì chuẩn bị trình phát.
