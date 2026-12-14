@@ -612,7 +612,7 @@
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
           ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
-          <a class="nav" href="${SITE_URL}" target="_blank" rel="noopener">${ICONS.web}Xem web</a>
+          <a class="nav" href="${SITE_URL}" target="_self">${ICONS.web}Xem web</a>
           <div class="spacer"></div>
           <button class="nav" id="logout" type="button">${ICONS.out}Đăng xuất</button>
           ${state.email ? `<div class="who">🔒 ${esc(state.email)}</div>` : ""}
