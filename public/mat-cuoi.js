@@ -33,6 +33,21 @@
     ["O:-)", ["o:-)", "O:)"], [[4, 0, 7, 1, B], [3, 1, 1, 1, B], [11, 1, 1, 1, B], ...eyes, ...arc]],
     ["<3", [], null],
   ];
+  // Hình không phải mặt cười: mỗi chuỗi là một hàng 15 ô, chữ cái tra màu trong PAL.
+  const PAL = { R: "#e0232e", D: "#97101c", G: "#2f8f3a", Y: "#ffd83d", O: "#e8920c", W: "#ffffff", K: "#2a1d14", N: "#7a4a22", A: "#9a9a96", P: "#ff8fa8", B: "#2c4fa3" };
+  const ART = {
+    "@};-": ["......RRR......", ".....RDRRR.....", "....RRRDDRR....", "....RDRRDRR....", "....RRDDRRR....", ".....RRRRR.....", "......RRR......", ".......G.......", "..GG...G.......", "..GGGG.G...GG..", "...GGGGG.GGGG..", "......GGGGGG...", ".......GG......", ".......G.......", ".......G......."],
+    "%%-": ["...............", "...GG.....GG...", "..GGGG...GGGG..", "..GGGGG.GGGGG..", "...GGGGGGGGG...", ".....GGGGG.....", "......GDG......", ".....GGGGG.....", "...GGGGDGGGG...", "..GGGGGDGGGGG..", "..GGGG.D.GGGG..", "...GG..D..GG...", ".......D.......", "........D......", ".........D....."],
+    "~o)": ["....A...A......", ".....A...A.....", "....A...A......", "...............", "..KKKKKKKKKK...", "..KNNNNNNNNKKK.", "..KWWWWWWWWK.K.", "..KWWWWWWWWK.K.", "..KWWWWWWWWKKK.", "...KWWWWWWK....", "....KKKKKK.....", "...............", ".KKKKKKKKKKKK..", "..KKKKKKKKKK..."],
+    "(*)": ["...............", ".......O.......", "......OYO......", "......OYO......", ".....OYYYO.....", "OOOOOOYYYOOOOOO", ".OYYYYYYYYYYYO.", "..OYYYYYYYYYO..", "...OYYYYYYYO...", "...OYYYYYYYO...", "..OYYYYOYYYYO..", "..OYYOO.OOYYO..", ".OYOO.....OOYO.", ".OO.........OO."],
+    "(qua)": ["...............", "...YY.....YY...", "..Y..Y...Y..Y..", "...YY.Y.Y.YY...", ".....YYYYY.....", ".RRRRRRYRRRRRR.", ".RRRRRRYRRRRRR.", ".YYYYYYYYYYYYY.", "..RRRRRYRRRRR..", "..RRRRRYRRRRR..", "..RRRRRYRRRRR..", "..RRRRRYRRRRR..", "..RRRRRYRRRRR..", "..RRRRRYRRRRR.."],
+    "(banh)": [".......Y.......", "......YOY......", ".......O.......", ".......A.......", ".......A.......", "...PPPPPPPPP...", "..PPPPPPPPPPP..", "..PWPPWPPWPPP..", "..WWWWWWWWWWW..", "..NNNNNNNNNNN..", "..WWWWWWWWWWW..", "..NNNNNNNNNNN..", "AAAAAAAAAAAAAAA"],
+    "(nang)": [".......O.......", ".O.....O.....O.", "..O.........O..", "....YYYYYYY....", "...YYYYYYYYY...", "...YYYYYYYYY...", "OO.YYYYYYYYY.OO", "...YYYYYYYYY...", "...YYYYYYYYY...", "....YYYYYYY....", "...............", "..O....O....O..", ".O.....O.....O."],
+    "(nhac)": ["...............", ".....BBBBBBBBB.", ".....BBBBBBBBB.", ".....B.......B.", ".....B.......B.", ".....B.......B.", ".....B.......B.", ".....B.......B.", ".....B.......B.", "..BBBB....BBBB.", ".BBBBB...BBBBB.", ".BBBBB...BBBBB.", "..BBB.....BBB.."],
+    "*-:)": [".....OOOOO.....", "...OOYYYYYOO...", "..OYYWWYYYYYO..", "..OYWYYYYYYYO..", "..OYYYYYYYYYO..", "..OYYYYYYYYYO..", "...OYYYYYYYO...", "....OYYYYYO....", ".....OYYYO.....", ".....AAAAA.....", ".....KKKKK.....", ".....AAAAA.....", "......KKK......"],
+    "</3": ["...............", "..RRRR...RRRR..", ".RRRRRR.RRRRRR.", "RRRRRR.RRRRRRRR", "RRRRRRR.RRRRRRR", "RRRRRR.RRRRRRRR", ".RRRR.RRRRRRRR.", "..RRRR.RRRRRR..", "...RRR.RRRRR...", "....R.RRRRR....", ".....R.RRR.....", "......R.R......", ".......R......."],
+  };
+  Object.keys(ART).forEach((code) => LIST.push([code, code === "@};-" ? ["@>-"] : [], null]));
   const NS = "http://www.w3.org/2000/svg";
   function draw(code) {
     const item = LIST.find((m) => m[0] === code);
@@ -44,6 +59,10 @@
       Object.entries({ x, y, width: w, height: h, fill: c }).forEach(([k, v]) => r.setAttribute(k, v));
       svg.append(r);
     };
+    if (ART[code]) {
+      ART[code].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") rect([x, y, 1, 1, PAL[ch]]); }));
+      return svg;
+    }
     if (!item[2]) { // trái tim
       [[2, 2, 4], [9, 2, 4], [1, 3, 6], [8, 3, 6], [1, 4, 13], [1, 5, 13], [1, 6, 13], [2, 7, 11], [3, 8, 9], [4, 9, 7], [5, 10, 5], [6, 11, 3], [7, 12, 1]]
         .forEach(([x, y, w]) => rect([x, y, w, 1, R]));
