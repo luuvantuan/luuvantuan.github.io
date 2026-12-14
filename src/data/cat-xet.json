@@ -1,5 +1,5 @@
 {
-  "_ghichu": "Máy cát-xét ở Góc tuổi thơ: nhạc Âu Mỹ trên SoundCloud, từ tài khoản chính chủ của ca sĩ/DJ, chỉ bài phát được trọn vẹn và cho nhúng (kiểm 13/12/2026). Không lưu file nhạc: phát bằng trình phát chính thức của SoundCloud (chạy ẩn), trang ghi tên bài, ca sĩ và link về SoundCloud. Đổi nhạc: sửa danh sách này.",
+  "_ghichu": "Máy cát-xét ở Góc tuổi thơ: nhạc Âu Mỹ trên SoundCloud, từ tài khoản chính chủ của ca sĩ/DJ, chỉ bài phát được trọn vẹn và cho nhúng (kiểm 13/12 và 15/12/2026). Không lưu file nhạc: phát bằng trình phát chính thức của SoundCloud (chạy ẩn), trang ghi tên bài, ca sĩ và link về SoundCloud. Đổi nhạc: sửa danh sách này.",
   "bai": [
     {
       "title": "One Call Away",
@@ -120,6 +120,106 @@
       "title": "Spectrum",
       "by": "Zedd ft. Matthew Koma",
       "url": "https://soundcloud.com/zedd/spectrum"
+    },
+    {
+      "title": "I Won't Tell A Soul",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/i-wont-tell-a-soul"
+    },
+    {
+      "title": "Comethru",
+      "by": "Jeremy Zucker",
+      "url": "https://soundcloud.com/jeremyzucker/comethru-1"
+    },
+    {
+      "title": "Be Kind",
+      "by": "Marshmello & Halsey",
+      "url": "https://soundcloud.com/marshmellomusic/be-kind"
+    },
+    {
+      "title": "Modern Loneliness",
+      "by": "Lauv",
+      "url": "https://soundcloud.com/lauvsongs/modern-loneliness"
+    },
+    {
+      "title": "There For You",
+      "by": "Martin Garrix & Troye Sivan",
+      "url": "https://soundcloud.com/martingarrix/tfy"
+    },
+    {
+      "title": "Sunset Lover",
+      "by": "Petit Biscuit",
+      "url": "https://soundcloud.com/petitbiscuit/sunset-lover"
+    },
+    {
+      "title": "Girlfriend",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/girlfriend"
+    },
+    {
+      "title": "You Were Good To Me",
+      "by": "Jeremy Zucker & Chelsea Cutler",
+      "url": "https://soundcloud.com/jeremyzucker/jeremy-zucker-chelsea-cutler-you-were-good-to-me"
+    },
+    {
+      "title": "Leave Before You Love Me",
+      "by": "Marshmello x Jonas Brothers",
+      "url": "https://soundcloud.com/marshmellomusic/lbylm"
+    },
+    {
+      "title": "Love Somebody",
+      "by": "Lauv",
+      "url": "https://soundcloud.com/lauvsongs/love-somebody"
+    },
+    {
+      "title": "Ocean",
+      "by": "Martin Garrix ft. Khalid",
+      "url": "https://soundcloud.com/martingarrix/martin-garrix-feat-khalid-ocean"
+    },
+    {
+      "title": "Who I Am",
+      "by": "Alan Walker, Peder Elias, Putri Ariani",
+      "url": "https://soundcloud.com/alanwalker/alan-walker-peder-elias-putri-ariani-who-i-am"
+    },
+    {
+      "title": "I Warned Myself",
+      "by": "Charlie Puth",
+      "url": "https://soundcloud.com/charlieputh/charlie-puth-i-warned-myself"
+    },
+    {
+      "title": "Always, I'll Care",
+      "by": "Jeremy Zucker",
+      "url": "https://soundcloud.com/jeremyzucker/always-ill-care"
+    },
+    {
+      "title": "Summer Days",
+      "by": "Martin Garrix ft. Macklemore & Patrick Stump",
+      "url": "https://soundcloud.com/martingarrix/martin-garrix-feat-macklemore-patrick-stump-of-fall-out-boy-summer-days"
+    },
+    {
+      "title": "Love Like That",
+      "by": "Lauv",
+      "url": "https://soundcloud.com/lauvsongs/love-like-that"
+    },
+    {
+      "title": "Good Things Fall Apart",
+      "by": "ILLENIUM & Jon Bellion",
+      "url": "https://soundcloud.com/illeniumofficial/illenium-good-things-fall-apart-with-jon-bellion"
+    },
+    {
+      "title": "We Were Young",
+      "by": "Petit Biscuit ft. JP Cooper",
+      "url": "https://soundcloud.com/petitbiscuit/we-were-young-ft-jp-cooper"
+    },
+    {
+      "title": "Jolene (Dolly Parton, Kygo Edit)",
+      "by": "Kygo",
+      "url": "https://soundcloud.com/kygo/dolly-parton-jolene-kygo-edit"
+    },
+    {
+      "title": "Broken Strings",
+      "by": "Alan Walker",
+      "url": "https://soundcloud.com/alanwalker/broken-strings"
     }
   ]
 }
