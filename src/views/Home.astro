@@ -89,10 +89,9 @@ const hasTracks = tape.bai.length > 0;
     </nav>
 
     <div class="desk-main">
-      <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
-
       <Window title={heading || SITE.title} icon="floppy">
         <section class="intro hero98">
+          <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
           <p class="buddy">
             <span class="dot" aria-hidden="true"></span>
             <b>{SITE.title}</b> <span class="status">· {r.online}</span>
