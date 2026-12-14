@@ -114,6 +114,7 @@ a:hover { color: var(--brand-dark); }
 .brand:hover { color: var(--brand-dark); }
 .nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 .nav a { background: var(--face); color: var(--text); text-decoration: none; font: 21px/1 var(--pixel); padding: 5px 10px 6px; white-space: nowrap; }
+.nav a[hidden] { display: none; }
 .nav a:hover { background: var(--chip); color: var(--text); }
 .nav a[aria-current="page"] { border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px var(--sh); background: var(--chip); }
 .nav a.btn { color: var(--text); }

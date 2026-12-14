@@ -5,6 +5,7 @@ import { SITE, SHOW } from "../site";
 import { LANGS, LANG_INFO, DEFAULT_LANG, T, localize, splitPath, type Lang } from "../i18n";
 import Pixel from "../components/Pixel.astro";
 import { ICONS, RETRO } from "../retro";
+import { SUPABASE_URL, SUPABASE_KEY } from "../truongxua";
 
 interface Props {
   title?: string;
@@ -59,6 +60,8 @@ const toLink = (item: Link) => {
 const menu = (conf.menu ?? []).map(toLink);
 const r = RETRO[lang];
 const footerLinks = (conf.footerLinks ?? []).map(toLink);
+// Mục "Quản trị" trên menu: ẩn sẵn, chỉ hiện khi trình duyệt này đang đăng nhập admin (đủ 2 lớp) ở /admin.
+const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-hans": "管理", "zh-hant": "管理", es: "Admin" };
 ---
 <!doctype html>
 <html lang={LANG_INFO[lang].html}>
@@ -130,6 +133,7 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
           {menu.map((m) => (
             <a class={m.highlight ? "btn small" : undefined} href={m.href} aria-current={m.now} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
           ))}
+          <a class="nav-admin" href="/admin/" target="_self" rel="nofollow" hidden data-admin-link data-sb-url={SUPABASE_URL} data-sb-key={SUPABASE_KEY}>⚙ {adminLabel[lang]}</a>
           {SHOW.topics && <a href="/tag/" aria-current={current("/tag")}>Topics</a>}
           {SHOW.about && <a href="/gioi-thieu/" aria-current={current("/gioi-thieu")}>About</a>}
           <details class="lang-switch">
@@ -205,6 +209,41 @@ const footerLinks = (conf.footerLinks ?? []).map(toLink);
         else delete root.dataset.theme;
         localStorage.setItem("theme", dark ? "dark" : "light");
       });
+    </script>
+    <script is:inline>
+      // Mục "Quản trị" chỉ hiện cho admin. Khách chưa từng đăng nhập ở /admin thì không tải thêm gì.
+      // Đây chỉ là lối tắt: quyền thật vẫn do /admin và Supabase (is_admin + mã 2 lớp) kiểm.
+      (() => {
+        const link = document.querySelector("[data-admin-link]");
+        if (!link) return;
+        const AUTH = "lvt-admin-auth", FLAG = "lvt-is-admin";
+        const hide = () => { link.hidden = true; try { sessionStorage.removeItem(FLAG); } catch (e) {} };
+        let stored = null;
+        try { stored = localStorage.getItem(AUTH); } catch (e) {}
+        if (!stored) return hide();
+        try { if (sessionStorage.getItem(FLAG) === "1") link.hidden = false; } catch (e) {}
+        const check = async () => {
+          try {
+            const sb = supabase.createClient(link.dataset.sbUrl, link.dataset.sbKey, {
+              auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: AUTH },
+            });
+            const { data: s } = await sb.auth.getSession();
+            if (!s.session) return hide();
+            const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (aal?.currentLevel !== "aal2") return hide();
+            const { data: ok, error } = await sb.rpc("is_admin");
+            if (error) return; // mất mạng hay lỗi tạm: giữ nguyên như đang hiện
+            if (ok !== true) return hide();
+            link.hidden = false;
+            try { sessionStorage.setItem(FLAG, "1"); } catch (e) {}
+          } catch (e) {}
+        };
+        if (window.supabase) return check();
+        const js = document.createElement("script");
+        js.src = "/admin/vendor/supabase.min.js";
+        js.onload = check;
+        document.head.appendChild(js);
+      })();
     </script>
     {newTab && (
       <script is:inline>
