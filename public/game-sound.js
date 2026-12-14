@@ -13,7 +13,7 @@
     return ac;
   }
   ["pointerdown", "keydown", "click"].forEach((ev) => document.addEventListener(ev, (e) => {
-    if (e.target.closest && e.target.closest(".game-dlg, [data-game-open], [data-tank-open], [data-snake-open]")) ctx();
+    if (e.target.closest && e.target.closest(".game-dlg, [data-game-open], [data-tank-open], [data-snake-open], [data-quan-open]")) ctx();
   }, true));
 
   // Một nốt: tần số, độ dài (giây), kiểu sóng, âm lượng, trượt cao độ, trễ.
@@ -43,6 +43,7 @@
   // Nhạc nền: hai đoạn ngắn tự soạn, lặp lại. 0 là nghỉ.
   const TUNES = {
     teo: { step: 170, type: "triangle", lead: [523, 0, 659, 784, 0, 659, 587, 0, 523, 0, 587, 659, 0, 523, 440, 0], bass: [131, 175, 196, 131] },
+    quan: { step: 260, type: "triangle", lead: [392, 0, 0, 440, 523, 0, 440, 0, 392, 0, 0, 330, 294, 0, 330, 0], bass: [98, 110, 98, 73] },
     snake: { step: 190, type: "triangle", lead: [392, 0, 440, 0, 523, 440, 392, 0, 330, 0, 392, 440, 392, 0, 294, 0], bass: [98, 110, 131, 98] },
     tank: { step: 200, type: "square", lead: [220, 0, 220, 262, 0, 220, 196, 0, 220, 0, 220, 330, 0, 294, 262, 0], bass: [110, 110, 87, 98] },
   };

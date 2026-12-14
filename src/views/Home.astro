@@ -18,7 +18,8 @@ import Profile9x from "../components/Profile9x.astro";
 import BrickGame from "../components/BrickGame.astro";
 import TankGame from "../components/TankGame.astro";
 import SnakeGame from "../components/SnakeGame.astro";
-import { TX, HOC_REGISTER } from "../truongxua";
+import QuanGame from "../components/QuanGame.astro";
+import { TX, QUAN, HOC_REGISTER } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
 const t = T[lang];
@@ -116,10 +117,11 @@ const hasTracks = tape.bai.length > 0;
       <Profile9x lang={lang} />
 
       <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} />
+        <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
         <BrickGame lang={lang} />
         <TankGame lang={lang} />
         <SnakeGame lang={lang} />
+        <QuanGame lang={lang} />
         {hasTracks && <Cassette lang={lang} />}
       </Window>
 

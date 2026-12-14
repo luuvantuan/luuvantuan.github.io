@@ -196,17 +196,17 @@ a:hover { color: var(--brand-dark); }
 @keyframes blink { 50% { opacity: .35; } }
 
 /* Góc tuổi thơ */
-/* Băng cỡ đầy đủ trong khung đầu trang, hướng dẫn ngay bên dưới. Máy tính: bên phải tên. Điện thoại: ngay dưới tên. */
+/* Băng cỡ đầy đủ trong khung đầu trang, hướng dẫn ngay bên dưới. Máy tính: bên phải tên. Điện thoại: ngay dưới câu giới thiệu. */
 .tape-deck { float: right; display: flex; justify-content: center; margin: 0 0 10px 18px; scroll-margin-top: 130px; }
 .tape-deck .tape-hint { max-width: 210px; }
 @media (max-width: 640px) {
   .hero98 { display: flex; flex-direction: column; }
   .hero98 > .buddy { align-self: flex-start; }
   .tape-deck { order: 1; margin: 6px 0 14px; }
-  .hero98 > .intro-line, .hero98 > .note98 { order: 2; }
+  .hero98 > .note98 { order: 2; }
 }
-.toys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; align-items: end; justify-items: center; padding: 10px 4px 8px; }
-@media (max-width: 640px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toy.phone { grid-column: 1 / -1; } }
+.toys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 18px; align-items: end; justify-items: center; padding: 10px 4px 8px; }
+@media (max-width: 860px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lcd { background-color: var(--lcd); color: var(--lcd-ink); position: relative; overflow: hidden;
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .35);
   background-image: linear-gradient(rgba(0, 0, 0, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, .05) 1px, transparent 1px); background-size: 3px 3px; }
@@ -264,6 +264,32 @@ a:hover { color: var(--brand-dark); }
 .game-screen.snake-screen { border-color: #16264a; }
 .game-screen.snake-screen canvas { touch-action: none; }
 @media (prefers-reduced-motion: reduce) { .lcd-snake { animation: none; } }
+
+/* Bảng con chơi ô ăn quan */
+.toy.slate { display: grid; justify-items: center; gap: 8px; }
+.slate-body { width: 148px; height: 178px; padding: 8px; cursor: pointer; border: 8px solid #b9803f; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  background: #24452f; color: #f4f1e4; box-shadow: 4px 5px 0 rgba(0, 0, 0, .3); }
+.slate-name { font: 20px/1 var(--pixel); text-transform: uppercase; }
+.slate-board { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 10px; border: 2px solid #f4f1e4; border-radius: 999px; }
+.slate-board i { font: normal 13px/28px sans-serif; border: 1px solid #f4f1e4; }
+.game-shell.quan-shell { background: linear-gradient(160deg, #d9a766, #b9803f); color: #2a1a08; }
+.quan-score { margin: 0 0 6px; text-align: center; font: 22px/1 var(--pixel); }
+.quan-board { display: grid; grid-template-columns: 1.25fr repeat(5, 1fr) 1.25fr; grid-template-rows: 76px 76px; margin-bottom: 6px;
+  background: #24452f; border: 6px solid #5a3a18; border-radius: 10px; padding: 6px; }
+.q-cell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; padding: 3px 1px; border: 1px solid rgba(244, 241, 228, .7); background: transparent; color: #f4f1e4; font: inherit; opacity: 1; }
+.q-quan { padding: 14px 6px; }
+.q-cell b { font: 22px/1 var(--pixel); }
+.q-stones { font-size: 14px; line-height: .8; word-break: break-all; text-align: center; color: #ffe9a8; }
+.q-quan:first-child { border-radius: 999px 0 0 999px; } .q-quan[data-i="6"] { border-radius: 0 999px 999px 0; }
+.q-cell.can { cursor: pointer; background: rgba(255, 255, 255, .1); }
+.q-cell.sel { outline: 3px solid #ffd75a; outline-offset: -3px; }
+.q-cell.hot { background: rgba(255, 215, 90, .35); }
+.q-cell.eat { background: rgba(214, 38, 43, .7); }
+.quan-msg { min-height: 2.4em; margin: 6px 0; text-align: center; font: 22px/1.1 var(--pixel); }
+.quan-pad { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.quan-pad .game-btn { min-width: 72px; background: #3b3b3b; border-radius: 28px; }
+.quan-pad .game-go { width: auto; padding: 0 20px; border-radius: 28px; background: #2e7d32; }
+.quan-pad .q-dir:disabled { opacity: .4; cursor: default; }
 
 /* Băng cát xét */
 .tape-body { width: 190px; height: 120px; background: #2b2b2b; border-radius: 8px; padding: 10px; box-shadow: 4px 5px 0 rgba(0, 0, 0, .3); position: relative; }
@@ -428,7 +454,7 @@ button.brick-body { display: block; border: 0; cursor: pointer; font: inherit; c
 button.brick-body:hover { transform: translateY(-2px); }
 button.brick-body:focus-visible { outline: 3px dashed var(--brand, #e2531b); outline-offset: 4px; }
 .brick-lcd, .brick-pad { display: block; }
-.game-dlg { padding: 0; max-width: min(560px, 96vw); width: 100%; color: var(--text); background: var(--face); }
+.game-dlg { margin: auto; padding: 0; max-width: min(560px, 96vw); width: 100%; color: var(--text); background: var(--face); }
 .game-dlg::backdrop { background: rgba(10, 20, 60, .55); }
 .game-dlg .win-title { display: flex; align-items: center; justify-content: space-between; }
 .game-tools { display: flex; gap: 4px; }

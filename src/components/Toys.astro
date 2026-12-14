@@ -1,12 +1,12 @@
 ---
-// Góc tuổi thơ: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, điện thoại phím chơi Rắn săn mồi (3 máy game đứng liền nhau) (băng cát xét ở TapeDeck.astro, đầu trang) (nghe nhạc Âu Mỹ).
+// Góc tuổi thơ: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, điện thoại phím chơi Rắn săn mồi và bảng con chơi Ô ăn quan (4 máy game đứng liền nhau) (băng cát xét ở TapeDeck.astro, đầu trang) (nghe nhạc Âu Mỹ).
 // Màn hình mỗi máy ghi đúng tên game của máy đó.
 // Toàn bộ vẽ bằng CSS và hình pixel tự làm, không dùng hình hay logo của hãng nào.
 import Pixel from "./Pixel.astro";
 import { LCD_TANK, LCD_TEO, LCD_BANANA } from "../retro";
 
-interface Props { gameName: string; tankName: string; snakeName: string }
-const { gameName, tankName, snakeName } = Astro.props;
+interface Props { gameName: string; tankName: string; snakeName: string; quanName: string }
+const { gameName, tankName, snakeName, quanName } = Astro.props;
 ---
 <div class="toys">
   <div class="toy egg">
@@ -51,5 +51,13 @@ const { gameName, tankName, snakeName } = Astro.props;
       <span class="phone-keys">{Array.from({ length: 12 }, () => <i></i>)}</span>
     </button>
     <small class="tape-hint">🎮 {snakeName}</small>
+  </div>
+
+  <div class="toy slate">
+    <button type="button" class="slate-body" data-quan-open aria-label={quanName} title={quanName}>
+      <span class="slate-name">{quanName}</span>
+      <span class="slate-board">{Array.from({ length: 10 }, () => <i>∴</i>)}</span>
+    </button>
+    <small class="tape-hint">🎮 {quanName}</small>
   </div>
 </div>
