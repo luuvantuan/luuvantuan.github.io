@@ -196,11 +196,15 @@ a:hover { color: var(--brand-dark); }
 @keyframes blink { 50% { opacity: .35; } }
 
 /* Góc tuổi thơ */
-/* Băng cỡ đầy đủ trong khung đầu trang, hướng dẫn ngay bên dưới. Khung đủ rộng thì băng nằm bên phải tên, khung hẹp thì nằm giữa, phía trên tên. */
-.hero98 { container-type: inline-size; }
-.tape-deck { display: flex; justify-content: center; margin: 0 0 14px; scroll-margin-top: 130px; }
+/* Băng cỡ đầy đủ trong khung đầu trang, hướng dẫn ngay bên dưới. Máy tính: bên phải tên. Điện thoại: ngay dưới tên. */
+.tape-deck { float: right; display: flex; justify-content: center; margin: 0 0 10px 18px; scroll-margin-top: 130px; }
 .tape-deck .tape-hint { max-width: 210px; }
-@container (min-width: 500px) { .tape-deck { float: right; margin: 0 0 10px 18px; } }
+@media (max-width: 640px) {
+  .hero98 { display: flex; flex-direction: column; }
+  .hero98 > .buddy { align-self: flex-start; }
+  .tape-deck { order: 1; margin: 6px 0 14px; }
+  .hero98 > .intro-line, .hero98 > .note98 { order: 2; }
+}
 .toys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; align-items: end; justify-items: center; padding: 10px 4px 8px; }
 @media (max-width: 640px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toy.phone { grid-column: 1 / -1; } }
 .lcd { background-color: var(--lcd); color: var(--lcd-ink); position: relative; overflow: hidden;
