@@ -19,9 +19,10 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
 - **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
 
-## Tình hình hiện tại (cập nhật 13/12/2026)
+## Tình hình hiện tại (cập nhật 14/12/2026)
 
 ### Đã làm và đang chạy
+- **Mục "⚙ Quản trị" trên menu (14/12, anh bảo đưa lên):** link tới `/admin/` trong `src/layouts/Base.astro` (`[data-admin-link]`, ẩn sẵn). Chỉ khi trình duyệt có phiên `/admin` (localStorage `lvt-admin-auth`) mới tải `/admin/vendor/supabase.min.js`, kiểm đủ 2 lớp (aal2) và `rpc is_admin`; đúng thì hiện. Khách không tải gì thêm. Chỉ là lối tắt, quyền thật vẫn do /admin và Supabase kiểm. Đã thử 4 trường hợp bằng jsdom + supabase-js thật; **chưa xem trên trình duyệt thật.**
 - **Giao diện "thế giới 9x"** (pha tuổi thơ 9x Việt Nam và web thập niên 1990): cửa sổ kiểu Windows 98, thanh taskbar, đồng hồ, bộ đếm lượt ghé, chữ chạy. Menu và chân trang lấy từ `src/data/settings.json` (sửa ở /admin → Cài đặt), dùng các mục chức năng thay cho link mạng xã hội. 5 ngôn ngữ: vi, en, zh-hans, zh-hant, es (chữ giao diện 9x ở `src/truongxua.ts`, `src/retro.ts`).
 - **Lưu bút kiểu trường xưa** (`src/components/Guestbook.astro`): khách ghi lời nhắn vào bảng Supabase `luu_but` (dùng chung project với web học), mặc định `approved=false`, chỉ hiện khi đã duyệt. Không còn ô email/mật khẩu hay nút đăng nhập ở trang công khai.
 - **Duyệt lưu bút trong Quản trị:** `https://luuvantuan.com/admin/#/luu-but` (`public/admin/admin.js`, `renderGuestbook`): tab Chờ duyệt / Đã duyệt / Tất cả, nút Duyệt / Ẩn / Xoá, số chờ duyệt trên menu trái và ở Tổng quan. Đăng nhập admin = email + mật khẩu + Authenticator.
