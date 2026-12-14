@@ -50,6 +50,7 @@
   function music(name) {
     stopMusic();
     const m = TUNES[name];
+    if (!m) return;
     let i = 0;
     timer = setInterval(() => {
       // Máy cát-xét đang phát thì nhường, khỏi chồng hai bản nhạc.

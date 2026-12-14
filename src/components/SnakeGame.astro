@@ -38,7 +38,7 @@ const s = TX[lang];
   </div>
 </dialog>
 
-<script is:inline src="/game-sound.js"></script>
+<script is:inline src="/game-sound.js?v=2"></script>
 
 <script is:inline>
   (() => {
@@ -100,8 +100,8 @@ const s = TX[lang];
     }
     function start() {
       clearTimeout(timer); reset(); state = "play"; msg.textContent = ""; draw();
-      sfx.start(); snd.music("snake");
       timer = setTimeout(step, 400);
+      sfx.start(); snd.music("snake");
     }
     function over() {
       state = "over"; clearTimeout(timer); draw();
@@ -114,7 +114,7 @@ const s = TX[lang];
 
     // Nhớ tối đa 2 lần rẽ để bấm nhanh không bị mất; không cho quay ngược đầu.
     function turn(d) {
-      if (state !== "play") return;
+      if (state !== "play") start();
       const from = turns.length ? turns[turns.length - 1] : dir;
       if (turns.length < 2 && d !== from && d !== (from + 2) % 4) turns.push(d);
     }
