@@ -16,6 +16,7 @@ import tape from "../data/cat-xet.json";
 import Profile9x from "../components/Profile9x.astro";
 import BrickGame from "../components/BrickGame.astro";
 import TankGame from "../components/TankGame.astro";
+import SnakeGame from "../components/SnakeGame.astro";
 import { TX, HOC_REGISTER } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -113,9 +114,10 @@ const hasTracks = tape.bai.length > 0;
       <Profile9x lang={lang} />
 
       <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} gameName={x.game} tankName={x.tank} />
+        <Toys tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} gameName={x.game} tankName={x.tank} snakeName={x.snake} />
         <BrickGame lang={lang} />
         <TankGame lang={lang} />
+        <SnakeGame lang={lang} />
         {hasTracks && <Cassette lang={lang} />}
       </Window>
 

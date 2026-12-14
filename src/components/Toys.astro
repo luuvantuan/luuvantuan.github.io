@@ -1,13 +1,13 @@
 ---
-// Góc tuổi thơ 9x: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, băng cát xét (nghe nhạc Âu Mỹ).
+// Góc tuổi thơ: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, điện thoại phím chơi Rắn săn mồi (3 máy game đứng liền nhau), rồi tới băng cát xét (nghe nhạc Âu Mỹ).
 // Màn hình mỗi máy ghi đúng tên game của máy đó.
 // Toàn bộ vẽ bằng CSS và hình pixel tự làm, không dùng hình hay logo của hãng nào.
 import Pixel from "./Pixel.astro";
 import { LCD_TANK, LCD_TEO, LCD_BANANA } from "../retro";
 import tape from "../data/cat-xet.json";
 
-interface Props { tapeName: string; tapeHint: string; tapeEmpty: string; gameName: string; tankName: string }
-const { tapeName, tapeHint, tapeEmpty, gameName, tankName } = Astro.props;
+interface Props { tapeName: string; tapeHint: string; tapeEmpty: string; gameName: string; tankName: string; snakeName: string }
+const { tapeName, tapeHint, tapeEmpty, gameName, tankName, snakeName } = Astro.props;
 // Băng chưa có bài nào (chưa có link SoundCloud) thì là băng trắng, bấm không mở gì.
 const hasTracks = tape.bai.length > 0;
 ---
@@ -41,6 +41,19 @@ const hasTracks = tape.bai.length > 0;
       </span>
     </button>
     <small class="tape-hint">🎮 {gameName}</small>
+  </div>
+
+  <div class="toy phone">
+    <button type="button" class="phone-body" data-snake-open aria-label={snakeName} title={snakeName}>
+      <span class="phone-ear"></span>
+      <span class="lcd phone-lcd">
+        <span class="lcd-name">{snakeName}</span>
+        <span class="lcd-snake"></span>
+        <span class="lcd-plum"></span>
+      </span>
+      <span class="phone-keys">{Array.from({ length: 12 }, () => <i></i>)}</span>
+    </button>
+    <small class="tape-hint">🎮 {snakeName}</small>
   </div>
 
   <div class="toy tape">

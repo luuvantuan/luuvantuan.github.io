@@ -196,8 +196,9 @@ a:hover { color: var(--brand-dark); }
 @keyframes blink { 50% { opacity: .35; } }
 
 /* Góc tuổi thơ */
+.toys > .tape { grid-column: 1 / -1; }
 .toys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; align-items: end; justify-items: center; padding: 10px 4px 8px; }
-@media (max-width: 640px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toy.tape { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toy.phone { grid-column: 1 / -1; } }
 .lcd { background-color: var(--lcd); color: var(--lcd-ink); position: relative; overflow: hidden;
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .35);
   background-image: linear-gradient(rgba(0, 0, 0, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, .05) 1px, transparent 1px); background-size: 3px 3px; }
@@ -239,6 +240,22 @@ a:hover { color: var(--brand-dark); }
 .pad { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #c62828; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .3), 1px 1px 0 #5a1a1a; }
 .pad.up { left: 25px; top: 10px; } .pad.down { left: 25px; top: 48px; } .pad.left { left: 6px; top: 29px; } .pad.right { left: 44px; top: 29px; }
 .brick-pad .big { position: absolute; right: 4px; top: 20px; width: 34px; height: 34px; border-radius: 50%; background: #c62828; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .3), 1px 1px 0 #5a1a1a; }
+
+/* Điện thoại phím chơi rắn */
+.toy.phone { display: grid; justify-items: center; gap: 8px; }
+.phone-body { width: 118px; height: 190px; padding: 8px 10px; border: 0; cursor: pointer; border-radius: 26px 26px 34px 34px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: linear-gradient(160deg, #4d78c9, #27457f); box-shadow: inset -5px -6px 0 rgba(0, 0, 0, .18), 4px 5px 0 rgba(0, 0, 0, .3); }
+.phone-ear { width: 30px; height: 5px; flex: none; border-radius: 3px; background: #16264a; }
+.phone-lcd { display: block; width: 100%; height: 82px; flex: none; border: 5px solid #16264a; border-radius: 6px; }
+.lcd-snake { position: absolute; left: 8px; bottom: 8px; width: 30px; height: 6px; background: var(--lcd-ink); box-shadow: 24px -6px 0 -0px var(--lcd-ink); animation: snakecrawl 3s steps(6) infinite alternate; }
+.lcd-plum { position: absolute; right: 10px; bottom: 20px; width: 7px; height: 7px; border-radius: 50%; background: var(--lcd-ink); }
+@keyframes snakecrawl { to { transform: translateX(22px); } }
+.phone-keys { display: grid; grid-template-columns: repeat(3, 20px); gap: 5px 8px; }
+.phone-keys i { height: 9px; border-radius: 5px; background: #e6e9f2; box-shadow: 1px 2px 0 #16264a; }
+.game-shell.snake-shell { background: linear-gradient(160deg, #7ea2e4, #4d78c9); color: #0d1a36; }
+.game-screen.snake-screen { border-color: #16264a; }
+.game-screen.snake-screen canvas { touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .lcd-snake { animation: none; } }
 
 /* Băng cát xét */
 .tape-body { width: 190px; height: 120px; background: #2b2b2b; border-radius: 8px; padding: 10px; box-shadow: 4px 5px 0 rgba(0, 0, 0, .3); position: relative; }

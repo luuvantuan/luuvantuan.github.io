@@ -3,11 +3,11 @@
 import type { Lang } from "./i18n";
 
 export const RETRO: Record<Lang, { toys: string; online: string; visits: string; feed: string; posts: string }> = {
-  vi: { toys: "Góc tuổi thơ 9x", online: "đang trực tuyến", visits: "Lượt ghé của bạn", feed: "Cho thú cưng ăn", posts: "Bài viết" },
-  en: { toys: "90s kid corner", online: "online", visits: "Your visits", feed: "Feed the pet", posts: "Posts" },
-  "zh-hans": { toys: "90后童年角落", online: "在线", visits: "你的访问次数", feed: "喂宠物", posts: "文章" },
-  "zh-hant": { toys: "90後童年角落", online: "線上", visits: "你的造訪次數", feed: "餵寵物", posts: "文章" },
-  es: { toys: "Rincón de los 90", online: "en línea", visits: "Tus visitas", feed: "Alimentar a la mascota", posts: "Artículos" },
+  vi: { toys: "Góc tuổi thơ", online: "đang trực tuyến", visits: "Lượt ghé của bạn", feed: "Cho thú cưng ăn", posts: "Bài viết" },
+  en: { toys: "Childhood corner", online: "online", visits: "Your visits", feed: "Feed the pet", posts: "Posts" },
+  "zh-hans": { toys: "童年角落", online: "在线", visits: "你的访问次数", feed: "喂宠物", posts: "文章" },
+  "zh-hant": { toys: "童年角落", online: "線上", visits: "你的造訪次數", feed: "餵寵物", posts: "文章" },
+  es: { toys: "Rincón de la infancia", online: "en línea", visits: "Tus visitas", feed: "Alimentar a la mascota", posts: "Artículos" },
 };
 
 export type PixelArt = { rows: string[]; colors: Record<string, string> };

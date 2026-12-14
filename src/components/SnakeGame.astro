@@ -1,0 +1,153 @@
+---
+// Game "Rắn săn mồi" mở khi bấm chiếc điện thoại phím ở Góc tuổi thơ.
+// Lối chơi rắn ăn mồi quen thuộc; hình vẽ bằng canvas trong file này, âm thanh tự tạo ở public/game-sound.js.
+import { TX } from "../truongxua";
+import type { Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TX[lang];
+---
+<dialog class="win game-dlg snake-dlg" aria-label={s.snake} data-start={s.snakeStart} data-over={s.snakeOver}>
+  <div class="win-title">
+    <span class="win-name">{s.snake}</span>
+    <span class="game-tools">
+      <button type="button" class="game-mute" aria-label={s.gameSound} title={s.gameSound}>🔊</button>
+      <button type="button" class="game-x" aria-label={s.close} title={s.close}>×</button>
+    </span>
+  </div>
+  <div class="game-shell snake-shell">
+    <div class="game-screen snake-screen">
+      <canvas width="320" height="240" aria-label={s.snake}></canvas>
+      <div class="game-hud">
+        <span>{s.snakeScore} <b class="s-score">0</b></span>
+        <span>{s.gameBest} <b class="s-best">0</b></span>
+      </div>
+      <p class="game-msg" role="status">{s.snakeStart}</p>
+    </div>
+    <div class="tank-pad">
+      <div class="tank-dpad">
+        <button type="button" class="game-btn t-dir up" data-dir="0" aria-label="↑">▲</button>
+        <button type="button" class="game-btn t-dir left" data-dir="3" aria-label="←">◀</button>
+        <button type="button" class="game-btn t-dir right" data-dir="1" aria-label="→">▶</button>
+        <button type="button" class="game-btn t-dir down" data-dir="2" aria-label="↓">▼</button>
+      </div>
+      <button type="button" class="game-btn game-go" aria-label="▶">▶</button>
+    </div>
+    <p class="game-help">{s.snakeHelp}</p>
+  </div>
+</dialog>
+
+<script is:inline src="/game-sound.js"></script>
+
+<script is:inline>
+  (() => {
+    const dlg = document.querySelector(".snake-dlg");
+    if (!dlg) return;
+    const cv = dlg.querySelector("canvas"), g = cv.getContext("2d");
+    const C = 16, COLS = cv.width / C, ROWS = cv.height / C, TOP = 2; // 2 hàng trên cùng dành cho điểm số
+    const $ = (c) => dlg.querySelector(c);
+    const scoreEl = $(".s-score"), bestEl = $(".s-best"), msg = $(".game-msg");
+    const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+    const snd = window.gameSound, sfx = snd.sfx;
+    snd.paint();
+
+    let state = "idle", timer = 0, snake, dir, turns, food, score;
+    let best = 0;
+    try { best = +localStorage.getItem("snake-best") || 0; } catch {}
+    bestEl.textContent = best;
+
+    const on = (list, x, y) => list.some((p) => p.x === x && p.y === y);
+    // Mồi chỉ rơi vào ô còn trống
+    function drop() {
+      const free = [];
+      for (let y = TOP; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!on(snake, x, y)) free.push({ x, y });
+      food = free[Math.floor(Math.random() * free.length)];
+    }
+    function reset() {
+      snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }]; dir = 1; turns = []; score = 0;
+      scoreEl.textContent = 0; drop();
+    }
+
+    function draw() {
+      g.fillStyle = "#a7b58b"; g.fillRect(0, 0, cv.width, cv.height);
+      g.fillStyle = "#1f2a1a";
+      g.fillRect(0, TOP * C - 2, cv.width, 2);
+      snake.forEach((p, i) => {
+        g.fillStyle = "#1f2a1a"; g.fillRect(p.x * C + 1, p.y * C + 1, C - 2, C - 2);
+        if (i) { g.fillStyle = "#a7b58b"; g.fillRect(p.x * C + 6, p.y * C + 6, 4, 4); }
+      });
+      const h = snake[0]; // mắt
+      g.fillStyle = "#fff"; g.fillRect(h.x * C + 4, h.y * C + 4, 3, 3); g.fillRect(h.x * C + 9, h.y * C + 4, 3, 3);
+      if (food) {
+        const x = food.x * C + 8, y = food.y * C + 9;
+        g.fillStyle = "#8e1f4a"; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill();
+        g.fillStyle = "#2f6b2a"; g.fillRect(x, y - 9, 5, 3);
+      }
+    }
+
+    function step() {
+      if (turns.length) dir = turns.shift();
+      const x = snake[0].x + DX[dir], y = snake[0].y + DY[dir];
+      const eat = food && x === food.x && y === food.y;
+      // không ăn thì đuôi nhích đi, ô đuôi cũ được phép chui vào
+      if (x < 0 || y < TOP || x >= COLS || y >= ROWS || on(eat ? snake : snake.slice(0, -1), x, y)) return over();
+      snake.unshift({ x, y });
+      if (eat) { score++; scoreEl.textContent = score; sfx.banana(); drop(); } else snake.pop();
+      draw();
+      if (!food) return over();
+      timer = setTimeout(step, Math.max(70, 180 - score * 4));
+    }
+    function start() {
+      clearTimeout(timer); reset(); state = "play"; msg.textContent = ""; draw();
+      sfx.start(); snd.music("snake");
+      timer = setTimeout(step, 400);
+    }
+    function over() {
+      state = "over"; clearTimeout(timer); draw();
+      g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, cv.width, cv.height);
+      snd.stopMusic(); setTimeout(score > best ? sfx.best : sfx.over, 300);
+      if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("snake-best", best); } catch {} }
+      msg.textContent = dlg.dataset.over;
+    }
+    function stop() { snd.stopMusic(); clearTimeout(timer); if (state === "play") { state = "idle"; msg.textContent = dlg.dataset.start; } }
+
+    // Nhớ tối đa 2 lần rẽ để bấm nhanh không bị mất; không cho quay ngược đầu.
+    function turn(d) {
+      if (state !== "play") return;
+      const from = turns.length ? turns[turns.length - 1] : dir;
+      if (turns.length < 2 && d !== from && d !== (from + 2) % 4) turns.push(d);
+    }
+    const KEY = { ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3 };
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key in KEY) { e.preventDefault(); turn(KEY[e.key]); }
+      else if (e.key === " " || e.key === "Enter") {
+        if (e.target.closest(".game-mute, .game-x")) return;
+        e.preventDefault(); if (state !== "play") start();
+      }
+    });
+    dlg.querySelectorAll(".t-dir").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); turn(+b.dataset.dir); }));
+    let touch = null;
+    cv.addEventListener("pointerdown", (e) => { e.preventDefault(); if (state !== "play") return start(); touch = { x: e.clientX, y: e.clientY }; });
+    cv.addEventListener("pointermove", (e) => {
+      if (!touch) return;
+      const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+      turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+      touch = { x: e.clientX, y: e.clientY };
+    });
+    ["pointerup", "pointercancel"].forEach((ev) => cv.addEventListener(ev, () => (touch = null)));
+    $(".game-go").addEventListener("click", () => { if (state !== "play") start(); });
+
+    reset();
+    document.querySelectorAll("[data-snake-open]").forEach((b) => b.addEventListener("click", () => {
+      if (state !== "play") draw();
+      dlg.showModal(); $(".game-go").focus();
+    }));
+    $(".game-x").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("close", stop);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    // Chuyển sang tab khác thì dừng ván, khỏi đâm tường lúc không nhìn.
+    document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") stop(); });
+  })();
+</script>

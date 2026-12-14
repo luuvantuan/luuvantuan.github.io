@@ -19,7 +19,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
 - **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
 
-## Tình hình hiện tại (cập nhật 14/12/2026)
+## Tình hình hiện tại (cập nhật 15/12/2026)
 
 ### Đã làm và đang chạy
 - **Trang Quản trị trên điện thoại (14/12, anh bảo đưa lên):** màn hình hẹp (≤800px) menu hiện hết thành 3 cột, có biểu tượng, không phải kéo ngang, không nút ☰ (anh dặn). Máy tính giữ cột menu trái. Kéo xuống qua menu thì chỉ còn một thanh mỏng dính trên cùng ghi mục đang mở (`#nav-mini`, hàm `bindMiniNav`), bấm vào để cuộn lên lại menu (anh dặn). Nút "Xem web" mở ngay trong trang, không mở cửa sổ mới. Mã ở `public/admin/admin.css` (mục "Màn hình hẹp") và hàm `shell` trong `public/admin/admin.js`. Đã chụp thử khung 360/390px; **chưa thử trên điện thoại thật.**
@@ -28,7 +28,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Lưu bút kiểu trường xưa** (`src/components/Guestbook.astro`): khách ghi lời nhắn vào bảng Supabase `luu_but` (dùng chung project với web học), mặc định `approved=false`, chỉ hiện khi đã duyệt. Không còn ô email/mật khẩu hay nút đăng nhập ở trang công khai.
 - **Duyệt lưu bút trong Quản trị:** `https://luuvantuan.com/admin/#/luu-but` (`public/admin/admin.js`, `renderGuestbook`): tab Chờ duyệt / Đã duyệt / Tất cả, nút Duyệt / Ẩn / Xoá, số chờ duyệt trên menu trái và ở Tổng quan. Đăng nhập admin = email + mật khẩu + Authenticator.
 - **Email báo lưu bút mới:** sau khi khách gửi, trang gọi `POST https://hoc.luuvantuan.com/api/luu-but-moi` (mã ở repo membership-site, `app/api/luu-but-moi/route.ts`). Server gửi một email tới tài khoản admin, tối đa một thư mỗi 10 phút, không gửi trùng. **Chưa thử gửi thật.**
-- **Góc tuổi thơ** (`src/components/Toys.astro`): máy chơi game "Tèo đi hái chuối" (`BrickGame.astro`, game nhảy tự làm) và "Xe tăng bút bi" (`TankGame.astro`), mở trong cửa sổ bật lên, tên game hiện trên màn LCD.
+- **Góc tuổi thơ** (`src/components/Toys.astro`; anh dặn 15/12/2026: tên góc không có chữ "9x"): ba game đứng liền nhau, băng cát-xét xuống dưới. "Xe tăng bút bi" (`TankGame.astro`), "Tèo đi hái chuối" (`BrickGame.astro`), "Rắn săn mồi" trên điện thoại phím (`SnakeGame.astro`, thêm 15/12), mở trong cửa sổ bật lên. **Rắn săn mồi chưa thử trên điện thoại thật.**
 - **Cài như ứng dụng điện thoại (PWA, 13/12):** `public/manifest.webmanifest`, `public/icons/`, `public/sw.js` (lấy bản mới trên mạng trước, mất mạng thì dùng bản đã lưu hoặc `offline.html`). **Chưa thử cài trên điện thoại thật.**
 - **Âm thanh hai game (13/12):** `public/game-sound.js`, tiếng động và nhạc nền tự soạn bằng Web Audio, có nút 🔊/🔇 nhớ lựa chọn; cát-xét đang phát thì nhạc nền game im. **Chưa nghe thử bằng tai, chưa thử trên điện thoại.**
 - **Băng cát-xét chạy ẩn** (`src/components/Cassette.astro`, danh sách `src/data/cat-xet.json`): 24 bài Âu Mỹ từ tài khoản SoundCloud chính chủ. Bấm băng lần đầu là phát, bấm tiếp là đổi bài, hết bài tự chuyển (SoundCloud Widget API, khung phát đặt ngoài màn hình). Góc dưới phải chỉ có một dòng tên bài, ca sĩ, link SoundCloud và nút tắt (SoundCloud yêu cầu ghi nguồn). **Chưa thử trên điện thoại thật.**
