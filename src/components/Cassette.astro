@@ -1,5 +1,5 @@
 ---
-// Máy cát-xét chạy ẩn: bấm băng ở Góc tuổi thơ lần đầu là phát, mỗi lần bấm tiếp là đổi bài. Hết bài tự chuyển.
+// Máy cát-xét chạy ẩn: bấm băng ở đầu trang lần đầu là phát, mỗi lần bấm tiếp là đổi bài. Hết bài tự chuyển.
 // Trình phát SoundCloud chính thức nằm ngoài màn hình; chỉ hiện một dòng nhỏ ghi tên bài, ca sĩ, link SoundCloud và nút tắt
 // (SoundCloud yêu cầu ghi nguồn). Danh sách ở src/data/cat-xet.json.
 import tape from "../data/cat-xet.json";
@@ -99,8 +99,8 @@ const s = TX[lang];
       e.preventDefault();
       window.open(u.href, "_blank", "noopener");
     });
-    // Link #cat-xet (menu, chân trang): cuộn tới Góc tuổi thơ để bấm băng.
-    const fromLink = () => { if (location.hash === "#cat-xet") { document.getElementById("goc-tuoi-tho")?.scrollIntoView(); history.replaceState(null, "", location.pathname + location.search); } };
+    // Link #cat-xet (menu, chân trang): cuộn tới băng ở đầu trang.
+    const fromLink = () => { if (location.hash === "#cat-xet") { document.getElementById("bang-cat-xet")?.scrollIntoView(); history.replaceState(null, "", location.pathname + location.search); } };
     addEventListener("hashchange", fromLink); setTimeout(fromLink, 0);
   })();
 </script>

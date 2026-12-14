@@ -196,7 +196,8 @@ a:hover { color: var(--brand-dark); }
 @keyframes blink { 50% { opacity: .35; } }
 
 /* Góc tuổi thơ */
-.toys > .tape { grid-column: 1 / -1; }
+.tape-deck { display: flex; justify-content: center; scroll-margin-top: 130px; }
+.tape-deck .tape-hint, .tape-deck .tape.playing .tape-hint { color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, .7); }
 .toys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 18px; align-items: end; justify-items: center; padding: 10px 4px 8px; }
 @media (max-width: 640px) { .toys { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toy.phone { grid-column: 1 / -1; } }
 .lcd { background-color: var(--lcd); color: var(--lcd-ink); position: relative; overflow: hidden;

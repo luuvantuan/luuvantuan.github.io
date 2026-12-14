@@ -9,6 +9,7 @@ import { LANGS, LANG_INFO, T, localize, splitPath } from "../i18n";
 import Window from "../components/Window.astro";
 import Pixel from "../components/Pixel.astro";
 import Toys from "../components/Toys.astro";
+import TapeDeck from "../components/TapeDeck.astro";
 import { ICONS, RETRO, iconFor } from "../retro";
 import Guestbook from "../components/Guestbook.astro";
 import Cassette from "../components/Cassette.astro";
@@ -88,6 +89,8 @@ const hasTracks = tape.bai.length > 0;
     </nav>
 
     <div class="desk-main">
+      <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
+
       <Window title={heading || SITE.title} icon="floppy">
         <section class="intro hero98">
           <p class="buddy">
@@ -114,7 +117,7 @@ const hasTracks = tape.bai.length > 0;
       <Profile9x lang={lang} />
 
       <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} gameName={x.game} tankName={x.tank} snakeName={x.snake} />
+        <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} />
         <BrickGame lang={lang} />
         <TankGame lang={lang} />
         <SnakeGame lang={lang} />

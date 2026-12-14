@@ -1,15 +1,12 @@
 ---
-// Góc tuổi thơ: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, điện thoại phím chơi Rắn săn mồi (3 máy game đứng liền nhau), rồi tới băng cát xét (nghe nhạc Âu Mỹ).
+// Góc tuổi thơ: máy quả trứng chơi Xe tăng bút bi, máy chơi game gạch chơi Tèo đi hái chuối, điện thoại phím chơi Rắn săn mồi (3 máy game đứng liền nhau) (băng cát xét ở TapeDeck.astro, đầu trang) (nghe nhạc Âu Mỹ).
 // Màn hình mỗi máy ghi đúng tên game của máy đó.
 // Toàn bộ vẽ bằng CSS và hình pixel tự làm, không dùng hình hay logo của hãng nào.
 import Pixel from "./Pixel.astro";
 import { LCD_TANK, LCD_TEO, LCD_BANANA } from "../retro";
-import tape from "../data/cat-xet.json";
 
-interface Props { tapeName: string; tapeHint: string; tapeEmpty: string; gameName: string; tankName: string; snakeName: string }
-const { tapeName, tapeHint, tapeEmpty, gameName, tankName, snakeName } = Astro.props;
-// Băng chưa có bài nào (chưa có link SoundCloud) thì là băng trắng, bấm không mở gì.
-const hasTracks = tape.bai.length > 0;
+interface Props { gameName: string; tankName: string; snakeName: string }
+const { gameName, tankName, snakeName } = Astro.props;
 ---
 <div class="toys">
   <div class="toy egg">
@@ -54,19 +51,5 @@ const hasTracks = tape.bai.length > 0;
       <span class="phone-keys">{Array.from({ length: 12 }, () => <i></i>)}</span>
     </button>
     <small class="tape-hint">🎮 {snakeName}</small>
-  </div>
-
-  <div class="toy tape">
-    <button type="button" class={hasTracks ? "tape-body" : "tape-body blank"} data-tape-open={hasTracks ? "" : undefined}
-      disabled={!hasTracks} aria-label={hasTracks ? tapeName : `${tapeName}: ${tapeEmpty}`} title={hasTracks ? tapeName : tapeEmpty}>
-      <span class="tape-label">
-        <span class="tape-line"></span>
-        <span class="tape-window">
-          <span class="reel"></span><span class="reel"></span>
-        </span>
-      </span>
-      <span class="tape-foot"></span>
-    </button>
-    <small class="tape-hint">📻 {hasTracks ? tapeHint : tapeEmpty}</small>
   </div>
 </div>
