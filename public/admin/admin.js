@@ -599,10 +599,14 @@
   // ===== Khung chính =====
   function shell(active, content) {
     const nav = (key, href, icon, label) => `<a class="nav ${active === key ? "active" : ""}" href="${href}">${icon}${label}</a>`;
+    // Tên mục đang mở, hiện trên nút Menu ở màn hình hẹp (điện thoại).
+    const here = { dash: "Bảng tin", posts: "Tất cả bài", new: "Viết bài mới", topics: "Chủ đề", luubut: "Lưu bút", media: "Thư viện Media", settings: "Cài đặt", security: "Bảo mật" }[active] || "Menu";
     return `
       <div class="shell">
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
           <a class="brand" href="#/"><div class="logo">T</div><span>Quản trị blog</span></a>
+          <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-list"><span class="burger" aria-hidden="true">☰</span><span>${here}</span><span class="nav-toggle-count" id="lb-count-m" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></button>
+          <div class="nav-list" id="nav-list">
           ${nav("dash", "#/", ICONS.dash, "Bảng tin")}
           ${nav("posts", "#/posts", ICONS.posts, "Tất cả bài")}
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
@@ -615,12 +619,18 @@
           <div class="spacer"></div>
           <button class="nav" id="logout" type="button">${ICONS.out}Đăng xuất</button>
           ${state.email ? `<div class="who">🔒 ${esc(state.email)}</div>` : ""}
+          </div>
         </aside>
         <main class="main">${content}</main>
       </div>`;
   }
   function bindShell() {
     refreshLbCount();
+    // Điện thoại: bấm "☰" để mở / đóng menu xếp dọc; chọn một mục thì tự đóng.
+    const side = $("#sidebar"), toggle = $("#nav-toggle");
+    const setOpen = (open) => { side?.classList.toggle("open", open); toggle?.setAttribute("aria-expanded", String(open)); };
+    toggle?.addEventListener("click", () => setOpen(!side.classList.contains("open")));
+    $$("#nav-list a.nav").forEach((a) => a.addEventListener("click", () => setOpen(false)));
     $("#logout")?.addEventListener("click", async () => {
       if (!confirmLeave()) return;
       await sb.auth.signOut();
@@ -2637,7 +2647,7 @@
     if (error) return;
     state.lbPending = count || 0;
     const el = $("#lb-count");
-    if (el) { el.textContent = state.lbPending || ""; el.hidden = !state.lbPending; }
+    for (const b of [el, $("#lb-count-m")]) if (b) { b.textContent = state.lbPending || ""; b.hidden = !state.lbPending; }
     const dash = $("#lb-dash");
     if (dash) dash.querySelector("b").textContent = state.lbPending;
   }

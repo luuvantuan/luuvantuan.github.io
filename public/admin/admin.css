@@ -119,6 +119,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .sidebar .nav:hover { background: rgba(255,255,255,.07); color: #fff; }
 .sidebar .nav.active { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+.sidebar .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; }
+.sidebar .nav-toggle { display: none; }
 .sidebar .spacer { flex: 1; }
 .sidebar .who { font-size: 12px; color: #9c968c; padding: 8px 12px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon { width: 18px; height: 18px; flex: none; }
@@ -316,16 +318,28 @@ dialog::backdrop { background: rgba(31, 29, 26, .45); }
   .editor-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  /* Điện thoại: thanh trên cùng có nút "☰", bấm vào mở menu xếp dọc (không phải kéo ngang). */
   .sidebar {
     position: sticky; top: 0; z-index: 10; height: auto;
-    flex-direction: row; align-items: center; gap: 2px; padding: 8px 10px; overflow-x: auto;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px; padding: 8px 10px;
   }
   .sidebar .brand { padding: 0 8px 0 0; }
-  .sidebar .brand span, .sidebar .spacer, .sidebar .who { display: none; }
-  .sidebar .nav { padding: 8px 10px; white-space: nowrap; }
+  .sidebar .brand span, .sidebar .spacer { display: none; }
+  .sidebar .nav-toggle {
+    display: inline-flex; align-items: center; gap: 8px; margin-left: auto;
+    padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18);
+    background: rgba(255,255,255,.07); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .sidebar .nav-toggle .burger { font-size: 18px; line-height: 1; }
+  .sidebar .nav-toggle-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #d63638; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+  .sidebar .nav-toggle-count[hidden] { display: none; }
+  .sidebar .nav-list { display: none; flex-basis: 100%; padding: 8px 0 4px; max-height: calc(100vh - 60px); overflow-y: auto; }
+  .sidebar.open .nav-list { display: flex; }
+  .sidebar .nav { padding: 12px 12px; font-size: 16px; }
+  .sidebar .who { padding: 10px 12px 2px; }
   .main { padding: 20px 16px 48px; }
-  .editor-head { margin: -20px -16px 20px; padding: 10px 16px; top: 52px; }
+  .editor-head { margin: -20px -16px 20px; padding: 10px 16px; top: 57px; }
   .md-toolbar { top: 0; position: static; }
   .post-table thead { display: none; }
   .post-table, .post-table tbody, .post-table tr, .post-table td { display: block; width: 100%; }
