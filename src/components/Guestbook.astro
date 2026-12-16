@@ -8,13 +8,15 @@ const { lang } = Astro.props;
 const s = TX[lang];
 ---
 <div class="gb" data-url={SUPABASE_URL} data-key={SUPABASE_KEY} data-lang={lang}
-  data-thanks={s.gbThanks} data-empty={s.gbEmpty} data-error={s.gbError} data-bad={s.gbBad}>
+  data-thanks={s.gbThanks} data-empty={s.gbEmpty} data-error={s.gbError} data-bad={s.gbBad}
+  data-rules={JSON.stringify(s.gbRules)}>
   <form class="gb-form">
     <label>{s.gbName}<input name="name" required maxlength="60" autocomplete="nickname" /></label>
     <label>{s.gbPhone}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" /></label>
     <label>{s.gbEmail}<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
     <label>{s.gbLink}<input name="link" type="text" required inputmode="url" maxlength="300" autocomplete="url" placeholder="facebook.com/…" /></label>
-    <label>{s.gbMsg}<textarea name="message" required maxlength="1000" rows="3"></textarea></label>
+    <label>{s.gbMsg}<textarea name="message" required maxlength="1000" rows="4"></textarea></label>
+    <p class="gb-count" aria-live="polite"></p>
     <div class="gb-icons" role="group" aria-label=":)"></div>
     <label class="gb-optin"><input name="nhan_thu" type="checkbox" value="1" /> {s.gbOptin}</label>
     <p class="gb-private">🔒 {s.gbContact}</p>
@@ -25,7 +27,8 @@ const s = TX[lang];
   <ol class="gb-list" aria-live="polite"><li class="gb-muted">{s.gbLoading}</li></ol>
 </div>
 
-<script is:inline src="/mat-cuoi.js?v=2"></script>
+<script is:inline src="/mat-cuoi.js?v=3"></script>
+<script is:inline src="/kiem-loi-nhan.js?v=1"></script>
 
 <script is:inline>
   document.querySelectorAll(".gb").forEach((box) => {
@@ -53,6 +56,19 @@ const s = TX[lang];
     const form = box.querySelector("form");
     // Bấm mặt cười thì chèn mã vào đúng chỗ con trỏ trong ô lời nhắn.
     const area = form.querySelector("textarea");
+    // Lời nhắn ít nhất 100 ký tự không tính mặt cười, icon; có nghĩa, không spam (anh dặn 16/12/2026).
+    // Luật ở /kiem-loi-nhan.js, Supabase kiểm lại y hệt; lỗi từ Supabase dạng "lb_<mã>".
+    const rules = JSON.parse(box.dataset.rules || "{}");
+    const K = window.kiemLoiNhan;
+    const say = (code, n) => (rules[code] || box.dataset.error).replace("{n}", String(n ?? ""));
+    const count = box.querySelector(".gb-count");
+    const showCount = () => {
+      const n = K.len(area.value);
+      count.textContent = say("dem", n);
+      count.classList.toggle("ok", n >= K.MIN);
+    };
+    area.addEventListener("input", showCount);
+    showCount();
     box.querySelector(".gb-icons").append(...window.matCuoi.codes.map((code) => {
       const b = document.createElement("button");
       b.type = "button"; b.title = code; b.append(window.matCuoi.draw(code));
@@ -60,7 +76,7 @@ const s = TX[lang];
         const from = area.selectionStart, to = area.selectionEnd;
         const add = (from && !/\s$/.test(area.value.slice(0, from)) ? " " : "") + code + " ";
         if (area.value.length - (to - from) + add.length > area.maxLength) return;
-        area.setRangeText(add, from, to, "end"); area.focus();
+        area.setRangeText(add, from, to, "end"); area.focus(); showCount();
       });
       return b;
     }));
@@ -70,6 +86,8 @@ const s = TX[lang];
       if (f.get("website")) return; // ô bẫy máy tự gửi
       const name = String(f.get("name") || "").trim(), message = String(f.get("message") || "").trim();
       if (!name || !message) return;
+      const loi = K.kiem(message);
+      if (loi) { status.textContent = say(loi, K.len(message)); area.focus(); return; }
       // Liên lạc (bắt buộc, anh dặn 16/12): chỉ admin đọc được, Supabase chặn khách đọc các cột này.
       const email = String(f.get("email") || "").trim();
       const phone = String(f.get("phone") || "").trim();
@@ -83,9 +101,15 @@ const s = TX[lang];
       const btn = form.querySelector("button[type=submit]");
       btn.disabled = true; status.textContent = "…";
       fetch(api, { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(row) })
-        .then((r) => {
-          if (!r.ok) throw r.status;
-          form.reset(); status.textContent = box.dataset.thanks;
+        .then(async (r) => {
+          if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            const m = /^lb_(\w+)$/.exec(err.message || "");
+            if (m && rules[m[1]]) { status.textContent = say(m[1], K.len(message)); return; }
+            if (err.message === "luu_but_thieu_lien_he" || err.code === "23514") { status.textContent = box.dataset.bad; return; }
+            throw r.status;
+          }
+          form.reset(); showCount(); status.textContent = box.dataset.thanks;
           // Báo admin qua email (web học gửi; chỉ tên người viết, không kèm nội dung).
           try { fetch("https://hoc.luuvantuan.com/api/luu-but-moi", { method: "POST", mode: "no-cors", keepalive: true }); } catch {}
         })

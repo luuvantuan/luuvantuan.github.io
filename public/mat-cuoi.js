@@ -80,5 +80,7 @@
   const RE = new RegExp("(" + [...MAP.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")).join("|") + ")");
   // Đổi một đoạn chữ thành chữ xen mặt cười (chỉ tạo text node và svg, không chèn HTML của khách).
   const render = (text) => String(text).split(RE).map((part, i) => (i % 2 ? draw(MAP.get(part)) : part));
-  window.matCuoi = { codes: LIST.map((m) => m[0]), draw, render };
+  // Bỏ mã mặt cười, hình (để đếm chữ của lời nhắn không tính icon).
+  const strip = (text) => String(text).split(RE).filter((_, i) => i % 2 === 0).join(" ");
+  window.matCuoi = { codes: LIST.map((m) => m[0]), all: [...MAP.keys()], draw, render, strip };
 })();
