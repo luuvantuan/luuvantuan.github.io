@@ -474,6 +474,17 @@ dialog.wide { width: min(860px, 94vw); }
 .lb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .lb-msg { margin: 8px 0 10px; white-space: pre-wrap; word-break: break-word; }
 .lb-contact { margin: -4px 0 10px; font-size: 14px; overflow-wrap: anywhere; }
+.lb-reach { margin: 0 0 10px; flex-wrap: wrap; }
+.lb-tag { font-size: 12px; padding: 1px 6px; border-radius: 10px; border: 1px solid currentColor; opacity: .75; }
+.lb-tag.on { color: #2e8b57; opacity: 1; }
+.lb-tag.off { color: #b45309; opacity: 1; }
+.lb-reply, .lb-bulk { display: grid; gap: 8px; }
+.lb-reply { margin: 0 0 10px; }
+.lb-reply label, .lb-bulk label { display: grid; gap: 4px; font-size: 14px; }
+.lb-reply input, .lb-reply textarea, .lb-bulk input, .lb-bulk textarea { font: inherit; padding: 8px; width: 100%; box-sizing: border-box; }
+.lb-bulk { margin-bottom: 12px; }
+.lb-bulk summary { cursor: pointer; font-weight: 600; }
+.lb-bulk button { justify-self: start; }
 .lb-actions { display: flex; gap: 8px; }
 .lb-ok, .lb-wait { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
 .lb-ok { background: #e7f6ec; color: #1a7f37; }

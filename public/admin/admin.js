@@ -2663,6 +2663,62 @@
     if (dash) dash.querySelector("b").textContent = state.lbPending;
   }
 
+  // Gửi thư lưu bút: web học (hoc.luuvantuan.com) gửi qua SMTP, kiểm admin bằng token đăng nhập.
+  const LB_MAIL_API = "https://hoc.luuvantuan.com/api/luu-but/gui-thu";
+  async function guestbookMail(payload) {
+    const { data } = await sb.auth.getSession();
+    const token = data.session && data.session.access_token;
+    if (!token) throw new Error("Phiên đăng nhập hết hạn, anh đăng nhập lại.");
+    let res;
+    try {
+      res = await fetch(LB_MAIL_API, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    } catch { throw new Error("Không kết nối được máy gửi thư."); }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Gửi không được (" + res.status + ").");
+    return j;
+  }
+
+  function bindGuestbookMail(box) {
+    const panel = box.querySelector(".lb-bulk");
+    if (!panel) return;
+    const count = panel.querySelector("#lb-bulk-count");
+    const status = panel.querySelector("#lb-bulk-status");
+    const btn = panel.querySelector("#lb-bulk-send");
+    let total = 0;
+    panel.addEventListener("toggle", async () => {
+      if (!panel.open) return;
+      count.textContent = "Đang đếm người nhận…";
+      try {
+        const r = await guestbookMail({ kind: "preview" });
+        total = r.total;
+        count.innerHTML = `Sẽ gửi tới <b>${r.total}</b> người.` + (r.total > r.max ? ` Mỗi lần gửi tối đa ${r.max} người (giới hạn của Gmail), phần còn lại gửi lần sau.` : "");
+      } catch (e) { count.textContent = e.message; }
+    });
+    btn.addEventListener("click", async () => {
+      const subject = panel.querySelector("#lb-bulk-sub").value.trim();
+      const body = panel.querySelector("#lb-bulk-body").value.trim();
+      if (!subject || !body) return toast("Cần tiêu đề và nội dung.", true);
+      if (!total) return toast("Chưa có ai tick nhận thư.", true);
+      const sample = body.replace(/\{ten\}/gi, "Lan").slice(0, 300);
+      if (!confirm(`Gửi thư "${subject}" tới ${total} người?\n\nXem trước (người nhận tên Lan):\n${sample}${body.length > 300 ? "…" : ""}\n\nGửi rồi không thu hồi được.`)) return;
+      btn.disabled = true;
+      try {
+        const c = await guestbookMail({ kind: "create", subject, body });
+        let done = 0;
+        status.textContent = `Đang gửi… 0/${c.total}`;
+        for (;;) {
+          const r = await guestbookMail({ kind: "send", thu_id: c.thu_id });
+          done = r.done;
+          status.textContent = `Đang gửi… ${done}/${c.total}` + (r.failed ? ` (${r.failed} thư lỗi, thử lại sau)` : "");
+          if (!r.remaining || !r.sent || r.capped) break;
+        }
+        status.textContent = `Đã gửi ${done}/${c.total} thư.`;
+        toast(`Đã gửi ${done} thư.`);
+      } catch (e) { status.textContent = e.message; toast(e.message, true); }
+      btn.disabled = false;
+    });
+  }
+
   async function renderGuestbook() {
     editor = null;
     const show = state.lbShow || "pending";
@@ -2696,25 +2752,49 @@
       box.innerHTML = `<div class="empty">${show === "pending" ? "Không có lưu bút nào chờ duyệt. 👍" : "Chưa có lưu bút nào."}</div>`;
       return;
     }
-    // Email, số điện thoại, link: khách không đọc được (Supabase chặn), admin đọc qua hàm luu_but_lien_he.
+    // Email, số điện thoại, link: khách không đọc được (Supabase chặn), admin đọc qua hàm luu_but_lien_lac.
     const contact = {};
-    const { data: lh, error: lhErr } = await sb.rpc("luu_but_lien_he", { ids: data.map((r) => r.id) });
+    const { data: lh, error: lhErr } = await sb.rpc("luu_but_lien_lac", { ids: data.map((r) => r.id) });
     for (const c of lh || []) contact[c.id] = c;
+    const zaloOf = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("84")) d = "0" + d.slice(2); return d; };
+    const linkName = (u) => (/facebook\.com|fb\.com|fb\.me/i.test(u) ? "Facebook" : /instagram\.com|instagr\.am/i.test(u) ? "Instagram" : "Mở link");
     const contactHtml = (c) => {
       if (!c) return "";
       const parts = [];
       if (c.email) parts.push(`✉ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`);
       if (c.phone) parts.push(`☎ <a href="tel:${esc(c.phone.replace(/[^0-9+]/g, ""))}">${esc(c.phone)}</a>`);
       if (c.link && /^https?:\/\//i.test(c.link)) parts.push(`🔗 <a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a>`);
-      return parts.length ? `<p class="lb-contact">${parts.join(" · ")}</p>` : "";
+      if (c.email) parts.push(c.huy_thu_at ? '<span class="lb-tag off">Đã huỷ nhận thư</span>' : c.nhan_thu ? '<span class="lb-tag on">Nhận thư</span>' : '<span class="lb-tag">Không nhận thư hàng loạt</span>');
+      const btns = [];
+      if (c.email) btns.push('<button type="button" class="btn small" data-lb="reply">✉ Trả lời qua email</button>');
+      if (c.phone && zaloOf(c.phone).length >= 9) btns.push(`<a class="btn small" href="https://zalo.me/${esc(zaloOf(c.phone))}" target="_blank" rel="noopener noreferrer">💬 Zalo</a>`);
+      if (c.link && /^https?:\/\//i.test(c.link)) btns.push(`<a class="btn small" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">👤 ${linkName(c.link)}</a>`);
+      return (parts.length ? `<p class="lb-contact">${parts.join(" · ")}</p>` : "") + (btns.length ? `<div class="lb-actions lb-reach">${btns.join("")}</div>` : "");
     };
-    box.innerHTML = (lhErr ? `<p class="hint">Không đọc được email, số điện thoại, link: ${esc(lhErr.message)}</p>` : "") + data
+    box.innerHTML = (lhErr ? `<p class="hint">Không đọc được email, số điện thoại, link: ${esc(lhErr.message)}</p>` : "") +
+      `<details class="card lb-bulk"><summary>📨 Gửi thư cho mọi người đã viết lưu bút</summary>
+        <p class="hint">Chỉ gửi cho người đã tick "Nhận thư từ Tuấn", lưu bút đã duyệt, chưa huỷ nhận; mỗi email một thư, cuối thư có link huỷ nhận. Gõ <b>{ten}</b> để chèn tên người nhận.</p>
+        <p class="hint" id="lb-bulk-count">Đang đếm người nhận…</p>
+        <label>Tiêu đề<input id="lb-bulk-sub" maxlength="200" /></label>
+        <label>Nội dung<textarea id="lb-bulk-body" rows="8" maxlength="20000">Chào {ten},
+
+</textarea></label>
+        <button type="button" class="btn primary" id="lb-bulk-send">Gửi</button>
+        <p class="hint" id="lb-bulk-status"></p>
+      </details>` + data
       .map(
         (r) => `
         <div class="card lb-item" data-id="${esc(String(r.id))}">
           <div class="lb-top"><b>${esc(r.name || "")}</b><span class="hint">${esc(new Date(r.created_at).toLocaleString("vi-VN"))}${r.lang ? " · " + esc(r.lang) : ""}</span>${r.approved ? '<span class="lb-ok">Đã duyệt</span>' : '<span class="lb-wait">Chờ duyệt</span>'}</div>
           <p class="lb-msg">${esc(r.message || "")}</p>
           ${contactHtml(contact[r.id])}
+          <div class="lb-reply" hidden>
+            <label>Tiêu đề<input data-f="sub" maxlength="200" value="Cảm ơn {ten} đã ghi lưu bút" /></label>
+            <label>Nội dung<textarea data-f="body" rows="6" maxlength="20000">Chào {ten},
+
+</textarea></label>
+            <div class="lb-actions"><button type="button" class="btn small primary" data-lb="reply-send">Gửi thư</button><button type="button" class="btn small" data-lb="reply-cancel">Thôi</button></div>
+          </div>
           <div class="lb-actions">
             ${r.approved ? '<button type="button" class="btn small" data-lb="hide">Ẩn đi</button>' : '<button type="button" class="btn small primary" data-lb="ok">✔ Duyệt</button>'}
             <button type="button" class="btn small danger" data-lb="del">🗑 Xoá</button>
@@ -2722,10 +2802,27 @@
         </div>`,
       )
       .join("");
+    bindGuestbookMail(box);
     box.querySelectorAll("[data-lb]").forEach((b) =>
       b.addEventListener("click", async () => {
         const id = b.closest(".lb-item").dataset.id;
         const act = b.dataset.lb;
+        const form = b.closest(".lb-item").querySelector(".lb-reply");
+        if (act === "reply") { form.hidden = false; form.querySelector("textarea").focus(); return; }
+        if (act === "reply-cancel") { form.hidden = true; return; }
+        if (act === "reply-send") {
+          const subject = form.querySelector("[data-f=sub]").value.trim();
+          const body = form.querySelector("[data-f=body]").value.trim();
+          if (!subject || !body) return toast("Cần tiêu đề và nội dung.", true);
+          b.disabled = true;
+          try {
+            const r = await guestbookMail({ kind: "reply", id: Number(id), subject, body });
+            toast("Đã gửi thư tới " + r.to);
+            form.hidden = true;
+          } catch (e) { toast(e.message, true); }
+          b.disabled = false;
+          return;
+        }
         if (act === "del" && !confirm("Xoá hẳn lưu bút này? Không khôi phục được.")) return;
         b.disabled = true;
         const t = sb.from("luu_but");

@@ -11,14 +11,13 @@ const s = TX[lang];
   data-thanks={s.gbThanks} data-empty={s.gbEmpty} data-error={s.gbError} data-bad={s.gbBad}>
   <form class="gb-form">
     <label>{s.gbName}<input name="name" required maxlength="60" autocomplete="nickname" /></label>
+    <label>{s.gbPhone}<input name="phone" type="tel" required maxlength="30" autocomplete="tel" /></label>
+    <label>{s.gbEmail}<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
+    <label>{s.gbLink}<input name="link" type="text" required inputmode="url" maxlength="300" autocomplete="url" placeholder="facebook.com/…" /></label>
     <label>{s.gbMsg}<textarea name="message" required maxlength="1000" rows="3"></textarea></label>
     <div class="gb-icons" role="group" aria-label=":)"></div>
-    <fieldset class="gb-contact">
-      <legend>🔒 {s.gbContact}</legend>
-      <label>{s.gbEmail}<input name="email" type="email" maxlength="200" autocomplete="email" /></label>
-      <label>{s.gbPhone}<input name="phone" type="tel" maxlength="30" autocomplete="tel" /></label>
-      <label>{s.gbLink}<input name="link" type="text" inputmode="url" maxlength="300" autocomplete="url" placeholder="facebook.com/…" /></label>
-    </fieldset>
+    <label class="gb-optin"><input name="nhan_thu" type="checkbox" value="1" /> {s.gbOptin}</label>
+    <p class="gb-private">🔒 {s.gbContact}</p>
     <label class="gb-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
     <button type="submit" class="btn98">✎ {s.gbSend}</button>
     <p class="gb-status" role="status"></p>
@@ -71,18 +70,16 @@ const s = TX[lang];
       if (f.get("website")) return; // ô bẫy máy tự gửi
       const name = String(f.get("name") || "").trim(), message = String(f.get("message") || "").trim();
       if (!name || !message) return;
-      // Liên lạc (không bắt buộc): chỉ admin đọc được, Supabase chặn khách đọc các cột này.
+      // Liên lạc (bắt buộc, anh dặn 16/12): chỉ admin đọc được, Supabase chặn khách đọc các cột này.
       const email = String(f.get("email") || "").trim();
       const phone = String(f.get("phone") || "").trim();
       let link = String(f.get("link") || "").trim();
       if (link && !/^https?:\/\//i.test(link)) link = "https://" + link.replace(/^\/+/, "");
-      if ((email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) || (phone && !/^[0-9 +().-]{6,30}$/.test(phone)) || (link && !/^https?:\/\/\S+$/i.test(link))) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^[0-9 +().-]{6,30}$/.test(phone) || !/^https?:\/\/\S+$/i.test(link)) {
         status.textContent = box.dataset.bad; return;
       }
-      const row = { name, message, lang };
-      if (email) row.email = email;
-      if (phone) row.phone = phone;
-      if (link) row.link = link;
+      // Ô "Nhận thư từ Tuấn" để khách tự tick (không tick sẵn): thư hàng loạt chỉ gửi cho người đồng ý.
+      const row = { name, message, lang, email, phone, link, nhan_thu: f.get("nhan_thu") === "1" };
       const btn = form.querySelector("button[type=submit]");
       btn.disabled = true; status.textContent = "…";
       fetch(api, { method: "POST", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify(row) })
