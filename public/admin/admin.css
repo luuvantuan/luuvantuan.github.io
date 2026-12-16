@@ -473,6 +473,7 @@ dialog.wide { width: min(860px, 94vw); }
 .lb-item { padding: 14px 16px; margin-bottom: 10px; }
 .lb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .lb-msg { margin: 8px 0 10px; white-space: pre-wrap; word-break: break-word; }
+.lb-contact { margin: -4px 0 10px; font-size: 14px; overflow-wrap: anywhere; }
 .lb-actions { display: flex; gap: 8px; }
 .lb-ok, .lb-wait { font-size: 12px; padding: 1px 8px; border-radius: 10px; }
 .lb-ok { background: #e7f6ec; color: #1a7f37; }

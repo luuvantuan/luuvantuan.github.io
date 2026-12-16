@@ -2670,7 +2670,7 @@
       "luubut",
       `
       <div class="page-head"><h1>Lưu bút</h1></div>
-      <p class="hint">Khách viết ở mục Lưu bút trên trang chủ. Lưu bút chỉ hiện ra cho mọi người sau khi anh bấm <b>Duyệt</b>.</p>
+      <p class="hint">Khách viết ở mục Lưu bút trên trang chủ. Lưu bút chỉ hiện ra cho mọi người sau khi anh bấm <b>Duyệt</b>. Email, số điện thoại, link khách để lại chỉ anh thấy ở đây, không bao giờ hiện công khai.</p>
       <div class="tabs" style="margin:12px 0">
         <button type="button" class="tab ${show === "pending" ? "active" : ""}" data-lb-show="pending">Chờ duyệt</button>
         <button type="button" class="tab ${show === "approved" ? "active" : ""}" data-lb-show="approved">Đã duyệt</button>
@@ -2696,12 +2696,25 @@
       box.innerHTML = `<div class="empty">${show === "pending" ? "Không có lưu bút nào chờ duyệt. 👍" : "Chưa có lưu bút nào."}</div>`;
       return;
     }
-    box.innerHTML = data
+    // Email, số điện thoại, link: khách không đọc được (Supabase chặn), admin đọc qua hàm luu_but_lien_he.
+    const contact = {};
+    const { data: lh, error: lhErr } = await sb.rpc("luu_but_lien_he", { ids: data.map((r) => r.id) });
+    for (const c of lh || []) contact[c.id] = c;
+    const contactHtml = (c) => {
+      if (!c) return "";
+      const parts = [];
+      if (c.email) parts.push(`✉ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`);
+      if (c.phone) parts.push(`☎ <a href="tel:${esc(c.phone.replace(/[^0-9+]/g, ""))}">${esc(c.phone)}</a>`);
+      if (c.link && /^https?:\/\//i.test(c.link)) parts.push(`🔗 <a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer nofollow">${esc(c.link)}</a>`);
+      return parts.length ? `<p class="lb-contact">${parts.join(" · ")}</p>` : "";
+    };
+    box.innerHTML = (lhErr ? `<p class="hint">Không đọc được email, số điện thoại, link: ${esc(lhErr.message)}</p>` : "") + data
       .map(
         (r) => `
         <div class="card lb-item" data-id="${esc(String(r.id))}">
           <div class="lb-top"><b>${esc(r.name || "")}</b><span class="hint">${esc(new Date(r.created_at).toLocaleString("vi-VN"))}${r.lang ? " · " + esc(r.lang) : ""}</span>${r.approved ? '<span class="lb-ok">Đã duyệt</span>' : '<span class="lb-wait">Chờ duyệt</span>'}</div>
           <p class="lb-msg">${esc(r.message || "")}</p>
+          ${contactHtml(contact[r.id])}
           <div class="lb-actions">
             ${r.approved ? '<button type="button" class="btn small" data-lb="hide">Ẩn đi</button>' : '<button type="button" class="btn small primary" data-lb="ok">✔ Duyệt</button>'}
             <button type="button" class="btn small danger" data-lb="del">🗑 Xoá</button>

@@ -12,6 +12,7 @@ export const HOC_REGISTER = "https://hoc.luuvantuan.com/register";
 
 type S = {
   gb: string; gbName: string; gbMsg: string; gbSend: string; gbThanks: string; gbEmpty: string; gbError: string; gbLoading: string;
+  gbContact: string; gbEmail: string; gbPhone: string; gbLink: string; gbBad: string;
   friends: string; friendsText: string; friendsBtn: string;
   tape: string; tapeHint: string; sideA: string; sideB: string; tapePick: string; tapeNote: string; tapePlay: string; tapeNext: string; tapeEmpty: string;
   profile: string; schools: string; schoolsAsk: string; album: string;
@@ -25,6 +26,7 @@ export const TX: Record<Lang, S> = {
     gb: "Lưu bút", gbName: "Tên bạn", gbMsg: "Lời nhắn", gbSend: "Ghi lưu bút",
     gbThanks: "Cảm ơn bạn! Lời nhắn sẽ hiện sau khi Tuấn đọc.", gbEmpty: "Chưa có lời nhắn nào. Bạn ghi trang đầu nhé!",
     gbError: "Chưa gửi được, bạn thử lại sau nhé.", gbLoading: "Đang mở lưu bút…",
+    gbContact: "Để lại liên lạc (không bắt buộc, chỉ Tuấn xem, không hiện công khai)", gbEmail: "Email", gbPhone: "Số điện thoại", gbLink: "Blog, Facebook hoặc Instagram", gbBad: "Email, số điện thoại hoặc link chưa đúng, bạn xem lại nhé.",
     friends: "Bạn bè & học cùng", friendsText: "Muốn làm bạn và học cùng Tuấn? Tạo tài khoản miễn phí ở trang Học cùng Tuấn.", friendsBtn: "Đăng ký thành viên",
     tape: "Máy cát-xét", tapeHint: "Bấm băng là phát, bấm nữa là chuyển bài", tapeEmpty: "Băng trắng, sắp có",
     profile: "Hồ sơ 9x", schools: "Trường xưa", schoolsAsk: "Bạn cũng học ở đây? Ghi lưu bút cho Tuấn nhé!", album: "Album ảnh xưa",
@@ -35,6 +37,7 @@ export const TX: Record<Lang, S> = {
     gb: "Guestbook", gbName: "Your name", gbMsg: "Message", gbSend: "Sign the guestbook",
     gbThanks: "Thank you! Your message will appear after Tuan reads it.", gbEmpty: "No messages yet. Be the first to sign!",
     gbError: "Could not send, please try again later.", gbLoading: "Opening the guestbook…",
+    gbContact: "Leave your contact (optional, only Tuan sees it, never shown publicly)", gbEmail: "Email", gbPhone: "Phone number", gbLink: "Blog, Facebook or Instagram", gbBad: "The email, phone number or link doesn't look right, please check it.",
     friends: "Friends & learning", friendsText: "Want to be friends and learn with Tuan? Create a free account on Learn with Tuan.", friendsBtn: "Sign up",
     tape: "Cassette player", tapeHint: "Click the tape to play, click again for the next track", tapeEmpty: "Blank tape, coming soon",
     profile: "90s profile", schools: "Old schools", schoolsAsk: "Did you study here too? Sign the guestbook!", album: "Old photo album",
@@ -45,6 +48,7 @@ export const TX: Record<Lang, S> = {
     gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "写留言",
     gbThanks: "谢谢你！留言在团读过后显示。", gbEmpty: "还没有留言，来写第一页吧！",
     gbError: "暂时无法发送，请稍后再试。", gbLoading: "正在打开留言簿…",
+    gbContact: "留下联系方式（选填，只有团能看到，不会公开）", gbEmail: "电子邮箱", gbPhone: "电话号码", gbLink: "博客、Facebook 或 Instagram", gbBad: "邮箱、电话或链接格式不对，请检查一下。",
     friends: "交朋友，一起学", friendsText: "想和团交朋友、一起学习？在“和团一起学”免费注册。", friendsBtn: "注册会员",
     tape: "卡带机", tapeHint: "点击磁带播放，再点切换下一首", tapeEmpty: "空白磁带，敬请期待",
     profile: "90后档案", schools: "母校", schoolsAsk: "你也在这里读过书吗？给团留言吧！", album: "老照片",
@@ -55,6 +59,7 @@ export const TX: Record<Lang, S> = {
     gb: "留言簿", gbName: "你的名字", gbMsg: "留言", gbSend: "寫留言",
     gbThanks: "謝謝你！留言在團讀過後顯示。", gbEmpty: "還沒有留言，來寫第一頁吧！",
     gbError: "暫時無法發送，請稍後再試。", gbLoading: "正在打開留言簿…",
+    gbContact: "留下聯絡方式（選填，只有團看得到，不會公開）", gbEmail: "電子郵件", gbPhone: "電話號碼", gbLink: "部落格、Facebook 或 Instagram", gbBad: "郵件、電話或連結格式不對，請檢查一下。",
     friends: "交朋友，一起學", friendsText: "想和團交朋友、一起學習？在「和團一起學」免費註冊。", friendsBtn: "註冊會員",
     tape: "卡帶機", tapeHint: "點擊磁帶播放，再點切換下一首", tapeEmpty: "空白磁帶，敬請期待",
     profile: "90後檔案", schools: "母校", schoolsAsk: "你也在這裡讀過書嗎？給團留言吧！", album: "老照片",
@@ -65,6 +70,7 @@ export const TX: Record<Lang, S> = {
     gb: "Libro de visitas", gbName: "Tu nombre", gbMsg: "Mensaje", gbSend: "Firmar",
     gbThanks: "¡Gracias! Tu mensaje aparecerá cuando Tuan lo lea.", gbEmpty: "Aún no hay mensajes. ¡Firma el primero!",
     gbError: "No se pudo enviar, inténtalo más tarde.", gbLoading: "Abriendo el libro de visitas…",
+    gbContact: "Deja tu contacto (opcional, solo Tuan lo ve, nunca se publica)", gbEmail: "Correo", gbPhone: "Teléfono", gbLink: "Blog, Facebook o Instagram", gbBad: "El correo, el teléfono o el enlace no parece correcto, revísalo.",
     friends: "Amigos y aprender", friendsText: "¿Quieres ser amigo y aprender con Tuan? Crea una cuenta gratis en Aprende con Tuan.", friendsBtn: "Registrarse",
     tape: "Radiocasete", tapeHint: "Pulsa la cinta para escuchar; otra vez, la siguiente", tapeEmpty: "Cinta virgen, muy pronto",
     profile: "Perfil de los 90", schools: "Mis escuelas", schoolsAsk: "¿También estudiaste aquí? ¡Firma el libro!", album: "Álbum de fotos antiguas",
