@@ -15,6 +15,10 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 
 ## Quy tắc anh đặt (giữ lâu dài)
 - **Mật khẩu, token, key (anh dặn 19/12/2026, "lần sau đừng để sơ suất tương tự"):** không bao giờ cất token, key, mật khẩu trong Supabase Storage, trong file, trong repo hay trong mã chạy trên trang. Chỉ cất ở Supabase → Edge Functions → Secrets (hoặc Secrets của GitHub Actions), chỉ mã máy chủ đọc, không bao giờ gửi xuống trình duyệt. Kiểm điều này trước mỗi lần đẩy lên.
+- **Không dùng Vercel (anh dặn 18–19/12/2026):** trang này chạy trên GitHub Pages, phần cần máy chủ chạy bằng hàm Supabase (`supabase/functions/`). Không thêm gì dựa vào Vercel.
+- **Giữ giao diện 9x (anh dặn 19/12/2026):** sửa tính năng thì giữ nguyên giao diện "thế giới 9x" hiện có, không làm lại giao diện khi anh chưa bảo.
+- **Không ăn vào hạn mức Claude Code của anh (anh dặn 17/12/2026):** Claude Duet (trên đám mây) không được dùng hạn mức Claude Code thường của anh. Sắp chạm giới hạn thì đẩy hết việc lên GitHub, ghi việc đang làm, nhánh, bước kế tiếp vào mục "Tình hình hiện tại" bên dưới, rồi dừng để Claude Code trên máy anh làm tiếp.
+- **Mọi điều anh dặn đều ghi vào đây (anh dặn 19/12/2026):** quy tắc mới anh đưa thì thêm ngay vào mục này trong cùng đợt việc, để Claude trên máy anh cũng biết.
 - **Lệnh terminal đưa anh (anh dặn 19/12/2026):** phải đủ, dán vào Windows PowerShell là chạy, mở đầu bằng `cd` vào đường dẫn đầy đủ, vd. `cd C:\luuvantuandotcom\luuvantuan-blog`, có `git pull` / `npm install` khi cần.
 - **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức, từ tài khoản chính chủ. Anh dặn (13/12/2026): không dùng NCS nữa, lấy nhạc Âu Mỹ trên SoundCloud, chạy ẩn, bấm một cái là đổi bài.
 - **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
