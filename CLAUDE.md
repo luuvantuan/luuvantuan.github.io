@@ -14,6 +14,8 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Cuối mỗi đợt việc: cập nhật mục "Tình hình hiện tại" bên dưới, commit cùng đợt đó, để Claude ở mọi nơi (web, terminal trên máy anh) biết đang làm gì.
 
 ## Quy tắc anh đặt (giữ lâu dài)
+- **Mật khẩu, token, key (anh dặn 19/12/2026, "lần sau đừng để sơ suất tương tự"):** không bao giờ cất token, key, mật khẩu trong Supabase Storage, trong file, trong repo hay trong mã chạy trên trang. Chỉ cất ở Supabase → Edge Functions → Secrets (hoặc Secrets của GitHub Actions), chỉ mã máy chủ đọc, không bao giờ gửi xuống trình duyệt. Kiểm điều này trước mỗi lần đẩy lên.
+- **Lệnh terminal đưa anh (anh dặn 19/12/2026):** phải đủ, dán vào Windows PowerShell là chạy, mở đầu bằng `cd` vào đường dẫn đầy đủ, vd. `cd C:\luuvantuandotcom\luuvantuan-blog`, có `git pull` / `npm install` khi cần.
 - **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức, từ tài khoản chính chủ. Anh dặn (13/12/2026): không dùng NCS nữa, lấy nhạc Âu Mỹ trên SoundCloud, chạy ẩn, bấm một cái là đổi bài.
 - **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
@@ -24,7 +26,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 ### Bỏ hẳn Vercel (19/12/2026, anh dặn "chuyển từ Vercel qua Supabase", giữ giao diện cũ)
 - Trang này không còn gọi máy chủ nào trên Vercel (hoc.luuvantuan.com đã thành trang tĩnh nên các `/api/...` cũ chết, làm anh không vào được /admin: đăng nhập Supabase xong thì kẹt ở bước tải bài).
 - Thay bằng 2 hàm Supabase (Edge Functions, project `gncrtwkdjihtwyfnudxw`, `verify_jwt = false`, hàm tự kiểm quyền). Mã ở `supabase/functions/`:
-  - `blog-admin`: cầu nối GitHub cho /admin (viết, sửa, xoá bài, ảnh, cài đặt). Chỉ admin `is_admin` + aal2. GitHub token cất ở Storage riêng tư `blog-admin/github-token.txt` (đã có sẵn từ trước, không phải nhập lại). `PROXY` trong `public/admin/admin.js`.
+  - `blog-admin`: cầu nối GitHub cho /admin (viết, sửa, xoá bài, ảnh, cài đặt). Chỉ admin `is_admin` + aal2. GitHub token nằm trong Secret `BLOG_GITHUB_TOKEN` (anh tự nhập ở Supabase → Edge Functions → Secrets; trang quản trị không nhận token nữa). File cũ `blog-admin/github-token.txt` trong Storage (kho riêng tư, chưa từng công khai) chỉ dùng tạm khi chưa có Secret; lần đầu mở /admin với Secret ghi được vào repo thì hàm tự xoá file cũ. `PROXY` trong `public/admin/admin.js`.
   - `luu-but`: `/moi` báo email lưu bút mới (Guestbook.astro gọi sau khi khách gửi, `data-notify`), `/gui-thu` trả lời và thư hàng loạt từ /admin, `/huy-thu?t=` huỷ nhận thư. Trang huỷ: `src/pages/huy-thu.astro` (`/huy-thu/?t=`).
   - Triển khai lại hàm: dùng công cụ Supabase (MCP `deploy_edge_function`, gửi kèm `../_shared/common.ts`) hoặc trên máy anh `supabase functions deploy blog-admin --no-verify-jwt` (cần Supabase CLI).
 - **SMTP đã nhập vào Supabase (19/12, anh làm); đã thử một lưu bút thử, email báo lưu bút mới gửi đi được, lưu bút thử đã xoá.** Đổi SMTP thì sửa ở: Supabase → Edge Functions → Secrets, thêm `SMTP_HOST` (smtp.gmail.com), `SMTP_PORT` (465), `SMTP_USER` (gmail gửi thư), `SMTP_PASS` (mật khẩu ứng dụng Gmail 16 ký tự), `MAIL_FROM` (tuỳ chọn). Chưa nhập thì lưu bút vẫn gửi và duyệt bình thường, chỉ không có email.
@@ -49,6 +51,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
 
 ### Đang chờ anh
+- Tạo GitHub token mới, nhập vào Secret `BLOG_GITHUB_TOKEN` của Supabase, mở /admin một lần (hàm tự xoá file token cũ), rồi xoá token cũ trên GitHub. Sau đó kiểm: `storage.objects` không còn `blog-admin/github-token.txt`.
 - Xoá project Vercel khi thấy /admin chạy (anh tự xoá).
 - **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
 - Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên điện thoại.

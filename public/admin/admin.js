@@ -25,6 +25,7 @@
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
   const PROXY = SB_URL + "/functions/v1/blog-admin";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
+  const SECRETS_URL = "https://supabase.com/dashboard/project/gncrtwkdjihtwyfnudxw/functions/secrets";
   const FORGOT_URL = "https://hoc.luuvantuan.com/forgot-password";
   const MAX_UPLOAD_MB = 3; // giữ nhỏ cho nhanh (file đi qua hàm Supabase dưới dạng base64)
   const MAX_IMAGE_SIDE = 2000; // ảnh lớn hơn sẽ được thu nhỏ trước khi tải lên
@@ -534,13 +535,7 @@
     authCard('<p class="boot">Đang tải bài viết…</p>');
     try {
       const st = await api("/_status");
-      if (!st.hasToken) {
-        // Chuyển token của cách đăng nhập cũ (đang nằm trên trình duyệt) lên máy chủ, rồi xoá khỏi trình duyệt
-        const old = (() => { try { return localStorage.getItem(OLD_TOKEN_KEY) || sessionStorage.getItem(OLD_TOKEN_KEY); } catch { return null; } })();
-        let moved = false;
-        if (old) moved = await api("/_token", { method: "POST", body: { token: old } }).then(() => true, () => false);
-        if (!moved) return renderConnectGithub();
-      }
+      if (!st.hasToken) return renderConnectGithub();
       try { localStorage.removeItem(OLD_TOKEN_KEY); sessionStorage.removeItem(OLD_TOKEN_KEY); } catch {}
       const { data } = await sb.auth.getUser();
       state.email = data.user?.email || state.email;
@@ -572,29 +567,22 @@
         <li>Mở <a href="${esc(tokenUrl)}" target="_blank" rel="noopener">trang tạo token của GitHub</a>.</li>
         <li><b>Repository access</b>: <i>Only select repositories</i> → <b>${esc(REPO)}</b>.</li>
         <li><b>Permissions</b>: <i>Contents</i> = <b>Read and write</b>, <i>Actions</i> = <b>Read-only</b>.</li>
-        <li>Bấm <b>Generate token</b>, copy mã <code>github_pat_…</code> và dán vào ô dưới.</li>
+        <li>Bấm <b>Generate token</b>, copy mã <code>github_pat_…</code>.</li>
+        <li>Mở <a href="${esc(SECRETS_URL)}" target="_blank" rel="noopener">Supabase → Edge Functions → Secrets</a>, thêm tên <code>BLOG_GITHUB_TOKEN</code>, dán mã vào ô giá trị, bấm <b>Save</b>. Đã có tên này thì sửa giá trị.</li>
+        <li>Quay lại đây bấm <b>Thử lại</b>. Token cũ trên GitHub thì xoá ở trang token của GitHub.</li>
       </ol>`;
   }
 
   function renderConnectGithub(error = "") {
     authCard(`
-      <form id="gh-form">
+      <div>
         <h1>Kết nối GitHub (làm 1 lần)</h1>
-        <p>Máy chủ cần một GitHub token để lưu bài. Token được cất trên máy chủ, không nằm trên trình duyệt.</p>
+        <p>Máy chủ cần một GitHub token để lưu bài. Token cất trong Secrets của Supabase, không nằm trên trình duyệt.</p>
         ${githubTokenSteps()}
-        <div class="field"><input class="input" id="gh-token" type="password" placeholder="github_pat_…" required /></div>
         ${error ? `<div class="error-text">${esc(error)}</div>` : ""}
-        <div class="field"><button class="btn primary" style="width:100%" type="submit">Lưu và tiếp tục</button></div>
-      </form>`);
-    $("#gh-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/_token", { method: "POST", body: { token: $("#gh-token").value.trim() } });
-        finishLogin();
-      } catch (err) {
-        renderConnectGithub(err.message);
-      }
-    });
+        <div class="field"><button class="btn primary" style="width:100%" type="button" id="gh-retry">Thử lại</button></div>
+      </div>`);
+    $("#gh-retry").addEventListener("click", () => finishLogin());
   }
 
   // ===== Khung chính =====
@@ -2567,10 +2555,8 @@
         </div>
         <div class="card side-card">
           <h3>Kết nối GitHub</h3>
-          <p>${st.hasToken ? '<span class="pill published">Đã kết nối</span> Token được cất trên máy chủ, không nằm trên trình duyệt.' : '<span class="pill draft">Chưa kết nối</span>'}</p>
-          <details><summary>Thay GitHub token (khi token hết hạn)</summary>${githubTokenSteps()}
-            <form id="tok-form"><input class="input" id="tok" type="password" placeholder="github_pat_…" required /><button class="btn small" type="submit" style="margin-top:8px">Lưu token mới</button></form>
-          </details>
+          <p>${st.hasToken ? '<span class="pill published">Đã kết nối</span> ' + (st.source === "secret" ? "Token cất trong Secrets của Supabase, không nằm trên trình duyệt." : st.secretBad ? "Token trong Secrets chưa đúng (không ghi được vào repo), đang dùng tạm token cũ. Kiểm lại theo các bước bên dưới." : "Token đang ở chỗ cũ, nên chuyển sang Secrets của Supabase (xem bên dưới).") : '<span class="pill draft">Chưa kết nối</span>'}</p>
+          <details><summary>Thay GitHub token (khi token hết hạn)</summary>${githubTokenSteps()}</details>
         </div>
         <div class="card side-card">
           <h3>Phiên đăng nhập</h3>
@@ -2590,16 +2576,6 @@
       toast("Đã đổi mật khẩu.");
     });
     $("#mfa-move")?.addEventListener("click", () => renderMfaEnroll(totp[0].id));
-    $("#tok-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/_token", { method: "POST", body: { token: $("#tok").value.trim() } });
-        toast("Đã lưu token mới.");
-        renderSecurity();
-      } catch (err) {
-        toast(err.message, true);
-      }
-    });
     $("#out-all").addEventListener("click", async () => {
       if (!confirm("Đăng xuất khỏi mọi thiết bị?")) return;
       await sb.auth.signOut({ scope: "global" });
