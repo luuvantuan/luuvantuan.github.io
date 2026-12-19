@@ -14,7 +14,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Cuối mỗi đợt việc: cập nhật mục "Tình hình hiện tại" bên dưới, commit cùng đợt đó, để Claude ở mọi nơi (web, terminal trên máy anh) biết đang làm gì.
 
 ## Quy tắc anh đặt (giữ lâu dài)
-- **Mật khẩu, token, key (anh dặn 19/12/2026, "lần sau đừng để sơ suất tương tự"):** không bao giờ cất token, key, mật khẩu trong Supabase Storage, trong file, trong repo hay trong mã chạy trên trang. Chỉ cất ở Supabase → Edge Functions → Secrets (hoặc Secrets của GitHub Actions), chỉ mã máy chủ đọc, không bao giờ gửi xuống trình duyệt. Kiểm điều này trước mỗi lần đẩy lên.
+- **Mật khẩu, token, key (anh dặn 19/12/2026, "lần sau đừng để sơ suất tương tự"):** không bao giờ cất token, key, mật khẩu trong Supabase Storage, trong file, trong repo hay trong mã chạy trên trang. Chỉ cất ở Supabase → Edge Functions → Secrets (hoặc Secrets của GitHub Actions), chỉ mã máy chủ đọc, không bao giờ gửi xuống trình duyệt. Kiểm điều này trước mỗi lần đẩy lên. Ngoại lệ đã biết: GitHub token cũ của /admin vẫn nằm trong kho Storage riêng tư `blog-admin/github-token.txt` (anh quyết 19/12 chưa đổi token). Lần tới token hết hạn hay phải thay thì tạo token mới, nhập vào Secret `BLOG_GITHUB_TOKEN` (hàm tự xoá file cũ), không cất lại vào Storage.
 - **Không dùng Vercel (anh dặn 18–19/12/2026):** trang này chạy trên GitHub Pages, phần cần máy chủ chạy bằng hàm Supabase (`supabase/functions/`). Không thêm gì dựa vào Vercel.
 - **Supabase chỉ dùng gói miễn phí (anh dặn 19/12/2026, "đừng để Supabase bắt anh trả phí hay nâng cấp, giữ mọi thứ đủ dùng thôi"):** không làm gì khiến phải trả tiền hay nâng cấp. Supabase chỉ giữ dữ liệu nhỏ (lưu bút, 2 hàm `blog-admin`, `luu-but`); ảnh, video, file lớn để trên GitHub Pages (`public/`), không đưa lên Supabase. Không gọi hàm Supabase theo lịch hay lặp liên tục.
 - **Giữ giao diện 9x (anh dặn 19/12/2026):** sửa tính năng thì giữ nguyên giao diện "thế giới 9x" hiện có, không làm lại giao diện khi anh chưa bảo.
@@ -56,7 +56,6 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
 
 ### Đang chờ anh
-- Tạo GitHub token mới, nhập vào Secret `BLOG_GITHUB_TOKEN` của Supabase, mở /admin một lần (hàm tự xoá file token cũ), rồi xoá token cũ trên GitHub. Sau đó kiểm: `storage.objects` không còn `blog-admin/github-token.txt`.
 - Xoá project Vercel khi thấy /admin chạy (anh tự xoá).
 - **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
 - Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên điện thoại.
