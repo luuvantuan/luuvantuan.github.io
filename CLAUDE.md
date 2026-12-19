@@ -27,7 +27,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
   - `blog-admin`: cầu nối GitHub cho /admin (viết, sửa, xoá bài, ảnh, cài đặt). Chỉ admin `is_admin` + aal2. GitHub token cất ở Storage riêng tư `blog-admin/github-token.txt` (đã có sẵn từ trước, không phải nhập lại). `PROXY` trong `public/admin/admin.js`.
   - `luu-but`: `/moi` báo email lưu bút mới (Guestbook.astro gọi sau khi khách gửi, `data-notify`), `/gui-thu` trả lời và thư hàng loạt từ /admin, `/huy-thu?t=` huỷ nhận thư. Trang huỷ: `src/pages/huy-thu.astro` (`/huy-thu/?t=`).
   - Triển khai lại hàm: dùng công cụ Supabase (MCP `deploy_edge_function`, gửi kèm `../_shared/common.ts`) hoặc trên máy anh `supabase functions deploy blog-admin --no-verify-jwt` (cần Supabase CLI).
-- **Gửi thư cần SMTP trong Supabase** (anh tự nhập, không dán vào chat): Supabase → Edge Functions → Secrets, thêm `SMTP_HOST` (smtp.gmail.com), `SMTP_PORT` (465), `SMTP_USER` (gmail gửi thư), `SMTP_PASS` (mật khẩu ứng dụng Gmail 16 ký tự), `MAIL_FROM` (tuỳ chọn). Chưa nhập thì lưu bút vẫn gửi và duyệt bình thường, chỉ không có email.
+- **SMTP đã nhập vào Supabase (19/12, anh làm); đã thử một lưu bút thử, email báo lưu bút mới gửi đi được, lưu bút thử đã xoá.** Đổi SMTP thì sửa ở: Supabase → Edge Functions → Secrets, thêm `SMTP_HOST` (smtp.gmail.com), `SMTP_PORT` (465), `SMTP_USER` (gmail gửi thư), `SMTP_PASS` (mật khẩu ứng dụng Gmail 16 ký tự), `MAIL_FROM` (tuỳ chọn). Chưa nhập thì lưu bút vẫn gửi và duyệt bình thường, chỉ không có email.
 - Viết blog vẫn lưu bài thành file Markdown trong repo (giữ SEO, bài cũ còn nguyên), không chuyển bài vào bảng Supabase.
 - Chưa thử: gọi 2 hàm từ trình duyệt thật (máy đám mây không vào được supabase.co); đã chạy thử trên máy đám mây bằng Deno (kiểm kiểu, CORS, chặn khi chưa đăng nhập).
 
@@ -49,7 +49,6 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Đã bỏ: nhạc nền tự phát, mục "Nhạc học trò", 6 bài nhạc học trò, trang `/quan-tri-luu-but`.
 
 ### Đang chờ anh
-- Nhập SMTP vào Supabase → Edge Functions → Secrets (xem mục "Bỏ hẳn Vercel") để có email lưu bút.
 - Xoá project Vercel khi thấy /admin chạy (anh tự xoá).
 - **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
 - Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên điện thoại.
