@@ -1,0 +1,44 @@
+---
+// Trang huỷ nhận thư từ lưu bút. Link trong thư chỉ mở trang này; phải bấm nút mới huỷ
+// (để máy quét link của hộp thư không tự huỷ thay người đọc). Hàm Supabase "luu-but" làm việc huỷ.
+import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
+import { SUPABASE_URL } from "../truongxua";
+const api = `${SUPABASE_URL}/functions/v1/luu-but/huy-thu`;
+---
+<Base title="Huỷ nhận thư" noindex hreflang={false}>
+  <Window title="Huỷ nhận thư" icon="letter">
+    <section class="ht" data-api={api}>
+      <h1>Không nhận thư từ Tuấn nữa? / Stop receiving emails from Tuan?</h1>
+      <p class="ht-msg" hidden></p>
+      <button class="ht-btn" type="button" hidden>Huỷ nhận thư / Unsubscribe</button>
+      <p><a href="/">luuvantuan.com</a></p>
+    </section>
+  </Window>
+</Base>
+<style>
+  .ht { padding: 8px 4px 16px; }
+  .ht h1 { font-size: 1.15rem; margin: 0 0 14px; }
+  .ht-btn { font: inherit; padding: 6px 16px; margin: 4px 0 14px; cursor: pointer; }
+  .ht-msg { font-weight: 600; }
+</style>
+<script is:inline>
+  (() => {
+    const box = document.querySelector(".ht");
+    const msg = box.querySelector(".ht-msg");
+    const btn = box.querySelector(".ht-btn");
+    const t = new URLSearchParams(location.search).get("t") || "";
+    const say = (s) => { msg.textContent = s; msg.hidden = false; };
+    if (!/^[0-9a-f-]{36}$/i.test(t)) { say("Link không đúng. / This link is not valid."); return; }
+    btn.hidden = false;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const r = await fetch(box.dataset.api + "?t=" + encodeURIComponent(t), { method: "POST" });
+        if (r.ok) { btn.hidden = true; say("Đã huỷ. Bạn sẽ không nhận thư từ lưu bút luuvantuan.com nữa. / You won't receive these emails anymore."); }
+        else say("Link không đúng hoặc đã hết hạn. / This link is not valid.");
+      } catch { say("Không kết nối được, bạn thử lại sau. / Please try again later."); }
+      btn.disabled = false;
+    });
+  })();
+</script>

@@ -3,8 +3,8 @@
  * --------------------------------------------------------------
  * Đăng nhập: email + mật khẩu, rồi mã 6 số từ Google Authenticator (bảo mật 2 lớp).
  *   Tài khoản và mã 2 lớp do Supabase quản lý (cùng hệ thống tài khoản với hoc.luuvantuan.com).
- *   Mọi lệnh đọc / ghi GitHub đi qua máy chủ https://hoc.luuvantuan.com/api/blog-admin,
- *   máy chủ chỉ cho qua khi tài khoản là admin VÀ đã nhập đúng mã 2 lớp. GitHub token nằm trên máy chủ.
+ *   Mọi lệnh đọc / ghi GitHub đi qua hàm Supabase "blog-admin" (supabase/functions/blog-admin),
+ *   hàm chỉ cho qua khi tài khoản là admin VÀ đã nhập đúng mã 2 lớp. GitHub token nằm trên Supabase.
  * Bài viết: src/content/blog/*.md · Bản dịch: src/content/dich/<ngôn ngữ>/*.md
  * Mỗi lần lưu = 1 commit lên nhánh main, GitHub Actions tự dựng lại web.
  */
@@ -22,11 +22,11 @@
   const TOPICS_FILE = "src/data/topics.json";
   const SITE_URL = "https://luuvantuan.com";
   const SITE_NAME = "Lưu Văn Tuấn";
-  const PROXY = "https://hoc.luuvantuan.com/api/blog-admin";
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
+  const PROXY = SB_URL + "/functions/v1/blog-admin";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
   const FORGOT_URL = "https://hoc.luuvantuan.com/forgot-password";
-  const MAX_UPLOAD_MB = 3; // giới hạn của máy chủ trung gian (Vercel ~4,5MB sau khi mã hoá)
+  const MAX_UPLOAD_MB = 3; // giữ nhỏ cho nhanh (file đi qua hàm Supabase dưới dạng base64)
   const MAX_IMAGE_SIDE = 2000; // ảnh lớn hơn sẽ được thu nhỏ trước khi tải lên
   const OLD_TOKEN_KEY = "lvt-admin-token"; // cách đăng nhập cũ (token trên trình duyệt) — tự chuyển lên máy chủ rồi xoá
   const LANGS = [
@@ -162,6 +162,7 @@
         cache: "no-store",
         headers: {
           Authorization: `Bearer ${await accessToken()}`,
+          apikey: SB_KEY,
           ...(body ? { "Content-Type": "application/json" } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
@@ -561,7 +562,7 @@
       "https://github.com/settings/personal-access-tokens/new?" +
       new URLSearchParams({
         name: "Quan tri blog luuvantuan.com (may chu)",
-        description: "Trang luuvantuan.com/admin dang bai qua hoc.luuvantuan.com",
+        description: "Trang luuvantuan.com/admin dang bai qua Supabase",
         target_name: OWNER,
         expires_in: "366",
         contents: "write",
@@ -2663,15 +2664,15 @@
     if (dash) dash.querySelector("b").textContent = state.lbPending;
   }
 
-  // Gửi thư lưu bút: web học (hoc.luuvantuan.com) gửi qua SMTP, kiểm admin bằng token đăng nhập.
-  const LB_MAIL_API = "https://hoc.luuvantuan.com/api/luu-but/gui-thu";
+  // Gửi thư lưu bút: hàm Supabase "luu-but" gửi qua SMTP, kiểm admin bằng token đăng nhập.
+  const LB_MAIL_API = SB_URL + "/functions/v1/luu-but/gui-thu";
   async function guestbookMail(payload) {
     const { data } = await sb.auth.getSession();
     const token = data.session && data.session.access_token;
     if (!token) throw new Error("Phiên đăng nhập hết hạn, anh đăng nhập lại.");
     let res;
     try {
-      res = await fetch(LB_MAIL_API, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      res = await fetch(LB_MAIL_API, { method: "POST", headers: { Authorization: "Bearer " + token, apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     } catch { throw new Error("Không kết nối được máy gửi thư."); }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || "Gửi không được (" + res.status + ").");

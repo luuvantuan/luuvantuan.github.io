@@ -7,7 +7,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = TX[lang];
 ---
-<div class="gb" data-url={SUPABASE_URL} data-key={SUPABASE_KEY} data-lang={lang}
+<div class="gb" data-url={SUPABASE_URL} data-key={SUPABASE_KEY} data-lang={lang} data-notify={`${SUPABASE_URL}/functions/v1/luu-but/moi`}
   data-thanks={s.gbThanks} data-empty={s.gbEmpty} data-error={s.gbError} data-bad={s.gbBad}
   data-rules={JSON.stringify(s.gbRules)}>
   <form class="gb-form">
@@ -110,8 +110,8 @@ const s = TX[lang];
             throw r.status;
           }
           form.reset(); showCount(); status.textContent = box.dataset.thanks;
-          // Báo admin qua email (web học gửi; chỉ tên người viết, không kèm nội dung).
-          try { fetch("https://hoc.luuvantuan.com/api/luu-but-moi", { method: "POST", mode: "no-cors", keepalive: true }); } catch {}
+          // Báo admin qua email (hàm Supabase "luu-but" gửi; chỉ tên người viết, không kèm nội dung).
+          try { fetch(box.dataset.notify, { method: "POST", mode: "no-cors", keepalive: true }); } catch {}
         })
         .catch(() => { status.textContent = box.dataset.error; })
         .finally(() => { btn.disabled = false; });
