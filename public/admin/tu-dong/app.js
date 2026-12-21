@@ -23,6 +23,8 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const app = $("#app");
+  // Tên sản phẩm: tên chính + dòng "bởi luuvantuan.com" viết nhỏ, nghiêng, màu khác (css .bn/.by)
+  const BRAND = `<span class="bn">Hệ Thống Marketing và chăm sóc khách hàng tự động</span><em class="by">bởi luuvantuan.com</em>`;
   const fmtDate = (s) => (s ? new Date(s).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
   const slugify = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -82,7 +84,7 @@
       if (!live.length) {
         const exp = state.wsList.filter((w) => w.status === "hoat-dong" && w.role === "chu");
         if (!exp.length) return blocked("Gói của bạn đã hết hạn hoặc đang tạm khoá. Liên hệ Lưu Văn Tuấn để gia hạn.");
-        app.innerHTML = `<div class="login wide"><h1>⚡ Tự động</h1><p>Gói của shop đã hết hạn. Dữ liệu vẫn giữ nguyên; gia hạn xong là dùng lại ngay.</p><div id="rn"></div><p><button class="btn" id="out">Đăng xuất</button></p></div>`;
+        app.innerHTML = `<div class="login wide"><h1>⚡ ${BRAND}</h1><p>Gói của shop đã hết hạn. Dữ liệu vẫn giữ nguyên; gia hạn xong là dùng lại ngay.</p><div id="rn"></div><p><button class="btn" id="out">Đăng xuất</button></p></div>`;
         $("#out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
         return renewForm($("#rn"), exp);
       }
@@ -96,7 +98,7 @@
     route();
   }
   function needLogin(why) {
-    app.innerHTML = `<div class="login"><h1>⚡ Tự động</h1><p>${esc(why)}</p>
+    app.innerHTML = `<div class="login"><h1>⚡ ${BRAND}</h1><p>${esc(why)}</p>
       <p>Đăng nhập ở trang Quản trị (email, mật khẩu, mã 2 lớp), xong quay lại trang này là vào được.</p>
       <p><a class="btn primary" href="/admin/">Mở trang Quản trị</a> <a class="btn" href="/admin/tu-dong/">Tải lại</a></p></div>`;
   }
@@ -132,11 +134,11 @@
     renewForm($("#rn", main), mine);
   }
   function blocked(why) {
-    app.innerHTML = `<div class="login"><h1>⚡ Tự động</h1><p>${esc(why)}</p><p><button class="btn" id="out">Đăng xuất</button></p></div>`;
+    app.innerHTML = `<div class="login"><h1>⚡ ${BRAND}</h1><p>${esc(why)}</p><p><button class="btn" id="out">Đăng xuất</button></p></div>`;
     $("#out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   }
   function loginForm(msg = "") {
-    app.innerHTML = `<form class="login" id="lf"><h1>⚡ Tự động</h1><p class="muted">Đăng nhập không gian làm việc của bạn</p>
+    app.innerHTML = `<form class="login" id="lf"><h1>⚡ ${BRAND}</h1><p class="muted">Đăng nhập không gian làm việc của bạn</p>
       <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
       <label class="f">Mật khẩu<input name="pw" type="password" autocomplete="current-password" required></label>
       <p class="err">${esc(msg)}</p><button class="btn primary">Đăng nhập</button>
@@ -168,7 +170,7 @@
   async function mfaForm(msg = "") {
     const { data: f } = await sb.auth.mfa.listFactors();
     const factor = (f?.totp || [])[0];
-    app.innerHTML = `<form class="login" id="mf"><h1>⚡ Tự động</h1><p>Nhập mã 6 số trong Google Authenticator</p>
+    app.innerHTML = `<form class="login" id="mf"><h1>⚡ ${BRAND}</h1><p>Nhập mã 6 số trong Google Authenticator</p>
       <label class="f"><input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
       <p class="err">${esc(msg)}</p><button class="btn primary">Xác nhận</button></form>`;
     $("#mf").addEventListener("submit", async (e) => {
@@ -226,7 +228,7 @@
     : `<div class="ws-name">${esc(state.ws?.name || "")}</div>`;
   function shell(active, inner) {
     app.innerHTML = `<div class="layout">
-      <nav class="side"><div class="brand">⚡ Tự động</div>${wsPicker()}
+      <nav class="side"><div class="brand">⚡ ${BRAND}</div>${wsPicker()}
         ${NAV.map(([h, i, t]) => h === "-" ? `<div class="side-h">${t}</div>` : `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
         ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a>` : ""}
         <div class="side-foot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a> · <a href="#" id="logout">Đăng xuất</a>'}</div>

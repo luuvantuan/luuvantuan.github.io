@@ -10,7 +10,11 @@ h1{font-size:24px;margin:4px 0 12px}h2{font-size:19px;margin:22px 0 8px}h3{margi
 .side{width:210px;flex:none;background:#132017;color:#dfe9e2;padding:16px 10px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:#2c4a35 transparent}
 .side>*{flex:none}
 .side-foot{padding-top:12px}
-.side .brand{font-weight:700;font-size:18px;padding:4px 10px 14px}
+.side .brand{font-weight:700;font-size:15px;line-height:1.3;padding:4px 10px 14px}
+/* Tên sản phẩm: dòng "bởi luuvantuan.com" nhỏ, nghiêng, màu khác */
+.by{display:block;font-style:italic;font-weight:400;font-size:.66em;line-height:1.3;color:var(--pri);margin-top:3px;letter-spacing:.2px}
+.side .brand .by{color:#7fd69a;font-size:12.5px}
+.login h1{font-size:21px;line-height:1.3}
 .side a{color:#cfdcd3;text-decoration:none;padding:9px 10px 9px 8px;border-radius:8px;display:flex;gap:10px;border-left:3px solid transparent}
 .side a:hover{background:rgba(255,255,255,.06);color:#fff}
 .side a.on{background:rgba(255,255,255,.04);color:#fff;font-weight:600;border-left-color:#4fbf72}
