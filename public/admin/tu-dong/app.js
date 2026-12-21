@@ -415,10 +415,12 @@
     }
     const BGO = [["", "Mặc định"], ["nhat", "Nhạt"], ["mau", "Màu chủ đạo"], ["toi", "Tối"], ["anh", "Ảnh nền"]];
     body += `<div class="row"><label class="f">Nền của khối<select data-k="bg">${BGO.map(([k, v]) => `<option value="${k}" ${(b.bg || "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${b.bg === "anh" ? inp("bgimg", "Link ảnh nền (ảnh của anh hoặc ảnh miễn phí bản quyền)") : ""}</div>`;
-    return `<div class="blk" data-i="${i}"><div class="blk-head"><span class="grip" draggable="true" title="Kéo để đổi chỗ khối">⠿</span><b>${BLOCKS[b.type]?.label || b.type}</b>
+    return `<div class="blk" data-i="${i}"><div class="blk-head"><b>${BLOCKS[b.type]?.label || b.type}</b>
       <span><button type="button" class="icon" data-act="up" title="Lên">↑</button><button type="button" class="icon" data-act="down" title="Xuống">↓</button><button type="button" class="icon" data-act="del" title="Xoá">✕</button></span></div>${body}</div>`;
   }
 
+  // Biểu tượng cho từng loại khối trong cột kéo thả
+  const VBI = { heading: "T", text: "¶", image: "🖼", video: "▶", list: "☰", price: "₫", button: "🔘", form: "📝", order: "🛒", countdown: "⏱", spacer: "↕", features: "✨", faq: "❓", pricing: "💰", sticky: "📌", trial: "🎁" };
   async function funnelEdit(id, pageId) {
     const main = shell("pheu", `Đang tải…`);
     const f = await must(sb.from("td_funnels").select("*").eq("id", id).single());
@@ -433,35 +435,62 @@
         ${f.status === "chay" ? `<a class="btn" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Mở trang</a>` : ""}</div></div>
       <div class="steps">${pages.map((p, i) => `<a href="#/pheu/${id}/${p.id}" class="step ${p.id === page?.id ? "on" : ""}">Bước ${i + 1}: ${esc(p.title || "Không tên")} <small>${p.views} xem</small></a>`).join("")}
         <button class="btn sm" id="addp">+ Thêm bước</button></div>
-      ${page ? `<div class="editor"><div class="ed-left">
-          <div class="row"><label class="f grow">Tên bước<input id="ptitle" value="${esc(page.title)}"></label></div>
-          <details class="theme" open><summary>Giao diện của trang</summary><div class="row">
-            <label class="f">Kiểu<select data-t="look">${[["xanh", "Xanh chè, sáng sủa"], ["am", "Ấm áp, màu đất"], ["toi", "Nền tối, nổi bật"]].map(([k, v]) => `<option value="${k}" ${(page.theme?.look || "xanh") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-            <label class="f">Màu nhấn (để trống là theo kiểu)<input type="color" data-t="accent" value="${esc(page.theme?.accent || "#1f7a3a")}"></label>
-            <label class="f">Kiểu chữ<select data-t="font"><option value="sans">Hiện đại</option><option value="serif" ${page.theme?.font === "serif" ? "selected" : ""}>Có chân</option></select></label>
-            <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${page.theme?.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div>
-          <p class="muted">Mỗi khối có mục "Nền của khối" ở cuối: chọn nền nhạt, màu chủ đạo, tối hoặc ảnh. Các khối liền nhau cùng nền sẽ gộp thành một dải.</p></details>
-          <div id="blocks"></div>
-          <div class="add"><select id="addb"><option value="">+ Thêm khối…</option>${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select></div>
-          <div class="row sticky"><button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span>
-            <span class="grow"></span><button class="btn danger sm" id="delp">Xoá bước</button></div>
-        </div>
-        <div class="ed-right"><div class="phone"><div id="pv"></div></div></div></div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
+      ${page ? `<div class="row vb-top"><label class="f grow">Tên bước<input id="ptitle" value="${esc(page.title)}"></label>
+          <button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span><button class="btn danger sm" id="delp">Xoá bước</button></div>
+        <div class="vb">
+          <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
+            <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa.</p></div>
+          <div class="vb-page"><div id="pv"></div><div id="dropline"></div></div>
+          <div class="vb-side" id="side"></div>
+        </div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
 
     const blocks = page ? JSON.parse(JSON.stringify(page.blocks || [])) : [];
     const theme = page ? { ...(page.theme || {}) } : {};
+    let sel = null;
     const mark = () => { dirty = true; $("#dirty").textContent = "Chưa lưu"; };
-    const preview = () => FunnelRender.render({ funnel: f.slug, name: f.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, $("#pv"), { preview: true });
-    const draw = () => {
-      $("#blocks").innerHTML = blocks.map(blockEditor).join("") || `<div class="empty">Trang trống. Thêm khối ở dưới.</div>`;
-      preview();
+    const pvEl = () => $("#pv");
+    // Gắn khung chọn và thanh công cụ nhỏ lên khối đang chọn trên trang
+    const decorate = () => {
+      $$(".vb-tb", pvEl()).forEach((x) => x.remove());
+      $$(".fb-blk", pvEl()).forEach((el) => el.classList.toggle("sel", Number(el.dataset.bi) === sel));
+      const el = sel === null ? null : $(`.fb-blk[data-bi="${sel}"]`, pvEl());
+      if (!el) return;
+      const tb = document.createElement("div");
+      tb.className = "vb-tb";
+      tb.innerHTML = `<span class="vb-grip" draggable="true" title="Kéo để đổi chỗ khối">⠿</span><button type="button" data-a="up" title="Lên">↑</button><button type="button" data-a="down" title="Xuống">↓</button><button type="button" data-a="dup" title="Nhân đôi">⧉</button><button type="button" data-a="del" title="Xoá">✕</button>`;
+      el.appendChild(tb);
+    };
+    const preview = () => {
+      FunnelRender.render({ funnel: f.slug, name: f.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, pvEl(), { preview: true, builder: true });
+      decorate();
+    };
+    const themeHtml = () => `<div class="blk"><h3 style="margin:0 0 8px">Giao diện của trang</h3><div class="row">
+        <label class="f">Kiểu<select data-t="look">${[["xanh", "Xanh chè, sáng sủa"], ["am", "Ấm áp, màu đất"], ["toi", "Nền tối, nổi bật"]].map(([k, v]) => `<option value="${k}" ${(theme.look || "xanh") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="f">Màu nhấn<input type="color" data-t="accent" value="${esc(theme.accent || "#1f7a3a")}"></label>
+        <label class="f">Kiểu chữ<select data-t="font"><option value="sans">Hiện đại</option><option value="serif" ${theme.font === "serif" ? "selected" : ""}>Có chân</option></select></label>
+        <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${theme.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div>
+        <p class="muted">Kéo khối từ cột bên trái thả vào trang. Bấm vào một khối trên trang để sửa nội dung khối đó ở đây. Mỗi khối có mục "Nền của khối" để đổi nền.</p></div>`;
+    const renderSide = () => {
+      $("#side").innerHTML = sel === null ? themeHtml() : `<button type="button" class="btn sm" id="unsel" style="margin-bottom:8px">← Giao diện trang</button>${blockEditor(blocks[sel], sel)}`;
+    };
+    const redraw = () => { renderSide(); preview(); };
+    const select = (i) => { sel = i; renderSide(); decorate(); };
+    const act = (a, i) => {
+      if (a === "del") { if (!confirm("Xoá khối này?")) return; blocks.splice(i, 1); sel = null; }
+      else if (a === "up" && i > 0) { [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]]; sel = i - 1; }
+      else if (a === "down" && i < blocks.length - 1) { [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]]; sel = i + 1; }
+      else if (a === "dup") { blocks.splice(i + 1, 0, JSON.parse(JSON.stringify(blocks[i]))); sel = i + 1; }
+      else return;
+      mark(); redraw();
     };
     if (page) {
-      draw();
-      $("#blocks").addEventListener("input", (e) => {
-        const box = e.target.closest(".blk"); if (!box) return;
-        const b = blocks[Number(box.dataset.i)];
+      redraw();
+      // Khung bên phải: sửa khối đang chọn hoặc giao diện trang
+      $("#side").addEventListener("input", (e) => {
         const el = e.target;
+        if (el.dataset.t) { theme[el.dataset.t] = el.value; mark(); preview(); return; }
+        const box = el.closest(".blk"); if (!box || sel === null) return;
+        const b = blocks[sel];
         if (el.dataset.bool) b[el.dataset.bool] = el.checked;
         else if (el.dataset.field) b.fields = $$("[data-field]", box).filter((x) => x.checked).map((x) => x.dataset.field);
         else if (el.dataset.k) {
@@ -470,51 +499,69 @@
           else if (el.dataset.num !== undefined) v = Number(v);
           else if (el.dataset.dt !== undefined) v = v ? new Date(v).toISOString() : "";
           b[el.dataset.k] = v;
-          if (el.dataset.k === "bg") { mark(); draw(); return; }
+          if (el.dataset.k === "bg") { mark(); renderSide(); preview(); return; }
         }
         mark(); preview();
       });
-      $("#blocks").addEventListener("click", (e) => {
+      $("#side").addEventListener("click", (e) => {
+        if (e.target.closest("#unsel")) { sel = null; renderSide(); decorate(); return; }
         const btn = e.target.closest("[data-act]"); if (!btn) return;
-        const i = Number(btn.closest(".blk").dataset.i);
-        if (btn.dataset.act === "del") { if (!confirm("Xoá khối này?")) return; blocks.splice(i, 1); }
-        if (btn.dataset.act === "up" && i > 0) [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]];
-        if (btn.dataset.act === "down" && i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]];
-        mark(); draw();
+        act(btn.dataset.act, Number(btn.closest(".blk").dataset.i));
       });
-      // Kéo thả đổi chỗ khối: nắm tay cầm ⠿ rồi thả lên khối khác (nửa trên = chèn trước, nửa dưới = chèn sau)
-      let dragFrom = null;
-      const clearDrop = () => $$(".blk.drop-before,.blk.drop-after,.blk.dragging", $("#blocks")).forEach((x) => x.classList.remove("drop-before", "drop-after", "dragging"));
-      $("#blocks").addEventListener("dragstart", (e) => {
-        const g = e.target.closest(".grip"); if (!g) return;
-        const box = g.closest(".blk"); dragFrom = Number(box.dataset.i);
-        e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragFrom));
-        try { e.dataTransfer.setDragImage(box, 20, 20); } catch (_) { /* trình duyệt cũ */ }
-        box.classList.add("dragging");
-      });
-      $("#blocks").addEventListener("dragover", (e) => {
-        if (dragFrom === null) return;
-        const box = e.target.closest(".blk"); if (!box) return;
-        e.preventDefault(); e.dataTransfer.dropEffect = "move";
-        const r = box.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
-        $$(".blk.drop-before,.blk.drop-after", $("#blocks")).forEach((x) => x.classList.remove("drop-before", "drop-after"));
-        box.classList.add(after ? "drop-after" : "drop-before");
-      });
-      $("#blocks").addEventListener("drop", (e) => {
-        if (dragFrom === null) return;
-        const box = e.target.closest(".blk"); if (!box) { clearDrop(); dragFrom = null; return; }
+      // Bấm vào khối trên trang để chọn; bấm thanh công cụ nhỏ để lên/xuống/nhân đôi/xoá
+      pvEl().addEventListener("click", (e) => {
         e.preventDefault();
-        const r = box.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
-        let to = Number(box.dataset.i) + (after ? 1 : 0);
-        const from = dragFrom; dragFrom = null; clearDrop();
-        if (to > from) to--;
-        if (to === from) return;
-        const [moved] = blocks.splice(from, 1); blocks.splice(to, 0, moved);
-        mark(); draw();
+        const tb = e.target.closest(".vb-tb button"), blk = e.target.closest(".fb-blk");
+        if (tb && blk) { act(tb.dataset.a, Number(blk.dataset.bi)); return; }
+        if (blk) select(Number(blk.dataset.bi)); else { sel = null; renderSide(); decorate(); }
       });
-      $("#blocks").addEventListener("dragend", () => { dragFrom = null; clearDrop(); });
-      $("#addb").addEventListener("change", (e) => { if (!e.target.value) return; blocks.push(BLOCKS[e.target.value].make()); e.target.value = ""; mark(); draw(); });
-      $$("[data-t]").forEach((el) => el.addEventListener("input", () => { theme[el.dataset.t] = el.value; mark(); preview(); }));
+      // Bấm khối ở cột trái: thêm sau khối đang chọn (hoặc cuối trang)
+      $(".vb-pal").addEventListener("click", (e) => {
+        const it = e.target.closest(".vb-it"); if (!it) return;
+        const at = sel === null ? blocks.length : sel + 1;
+        blocks.splice(at, 0, BLOCKS[it.dataset.type].make()); sel = at;
+        mark(); redraw();
+        $(`.fb-blk[data-bi="${at}"]`, pvEl())?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+      // Kéo thả: từ cột trái vào trang (thêm khối mới) hoặc nắm ⠿ trên khối đang chọn để đổi chỗ
+      let drag = null;
+      const cv = $(".vb-page"), line = $("#dropline");
+      const slot = (y) => {
+        const els = $$(".fb-blk", pvEl());
+        const cr = cv.getBoundingClientRect();
+        if (!els.length) return { idx: 0, y: cr.top + 10 };
+        let best = null;
+        for (const el of els) {
+          const r = el.getBoundingClientRect(), mid = r.top + r.height / 2, d = Math.abs(y - mid);
+          if (!best || d < best.d) best = { d, i: Number(el.dataset.bi), r, after: y > mid };
+        }
+        return { idx: best.i + (best.after ? 1 : 0), y: best.after ? best.r.bottom : best.r.top };
+      };
+      const hideLine = () => { line.style.display = "none"; };
+      $(".vb-pal").addEventListener("dragstart", (e) => {
+        const it = e.target.closest(".vb-it"); if (!it) return;
+        drag = { type: "new", key: it.dataset.type }; e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData("text/plain", it.dataset.type);
+      });
+      pvEl().addEventListener("dragstart", (e) => {
+        const g = e.target.closest(".vb-grip"); if (!g) return;
+        drag = { type: "move", from: Number(g.closest(".fb-blk").dataset.bi) }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "move");
+      });
+      cv.addEventListener("dragover", (e) => {
+        if (!drag) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = drag.type === "new" ? "copy" : "move";
+        const s = slot(e.clientY), cr = cv.getBoundingClientRect();
+        line.style.display = "block"; line.style.top = (s.y - cr.top + cv.scrollTop - 2) + "px";
+      });
+      cv.addEventListener("dragleave", (e) => { if (!cv.contains(e.relatedTarget)) hideLine(); });
+      cv.addEventListener("drop", (e) => {
+        if (!drag) return;
+        e.preventDefault(); hideLine();
+        const s = slot(e.clientY), d = drag; drag = null;
+        if (d.type === "new") { blocks.splice(s.idx, 0, BLOCKS[d.key].make()); sel = s.idx; }
+        else { let to = s.idx; if (to > d.from) to--; if (to === d.from) return; const [m] = blocks.splice(d.from, 1); blocks.splice(to, 0, m); sel = to; }
+        mark(); redraw();
+      });
+      $(".vb").addEventListener("dragend", () => { drag = null; hideLine(); });
       $("#ptitle").addEventListener("input", (e) => { page.title = e.target.value; mark(); });
       $("#save").addEventListener("click", async () => {
         await must(sb.from("td_pages").update({ title: page.title, blocks, theme }).eq("id", page.id));

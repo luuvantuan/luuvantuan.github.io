@@ -187,7 +187,10 @@
     return btns ? `<div class="fb-sticky">${btns}</div>` : "";
   }
 
+  // Chế độ trình dựng (chỉ trong /admin): mỗi khối bọc trong .fb-blk để chọn và thả được; thanh dính đáy chỉ hiện chỗ giữ chỗ
+  const stickyPh = (blocks) => blocks.map((b, i) => (b.type === "sticky" ? `<div class="fb-blk" data-bi="${i}"><div class="fb-empty">📌 Thanh Zalo / gọi điện dính đáy màn hình (hiện ở cuối trang khách xem)</div></div>` : "")).join("");
   function render(data, root, opts = {}) {
+    const wrapB = (h, i) => (opts.builder ? `<div class="fb-blk" data-bi="${i}">${h}</div>` : h);
     if (!opts.preview && data && data.funnel) refCode(data.funnel);
     const t = data.theme || {};
     const L = LOOKS[t.look] || LOOKS.xanh;
@@ -204,7 +207,7 @@
     document.documentElement.style.setProperty("--fb-bg", L.bg);
     root.className = "fb-root " + (t.font === "serif" ? "fb-serif" : "fb-sans") + (t.width === "rong" ? " fb-wide" : "") + (LOOKS[t.look] === LOOKS.toi ? " fb-dark" : "");
     root.innerHTML = `<main class="fb-main">${sections(data.blocks || []).map((g) =>
-      `<section class="fb-sec fb-bg-${g.bg || "none"}"${g.img ? ` style="background-image:url('${esc(cssUrl(g.img))}')"` : ""}><div class="fb-in">${g.items.map((x) => block(x.b, ctx, x.i)).join("")}</div></section>`).join("")}</main>${stickyBar(data.blocks || [])}`;
+      `<section class="fb-sec fb-bg-${g.bg || "none"}"${g.img ? ` style="background-image:url('${esc(cssUrl(g.img))}')"` : ""}><div class="fb-in">${g.items.map((x) => wrapB(block(x.b, ctx, x.i), x.i)).join("")}</div></section>`).join("")}</main>${opts.builder ? stickyPh(data.blocks || []) : stickyBar(data.blocks || [])}`;
     if (!opts.preview) document.title = data.title || data.name || "Lưu Văn Tuấn";
     bindCountdowns(root);
     bindForms(root, data, opts);

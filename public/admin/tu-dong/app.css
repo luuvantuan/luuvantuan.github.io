@@ -153,3 +153,25 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 
 .blk-head{justify-content:flex-start}
 .blk-head b{margin-right:auto}
+
+/* Trình dựng trang trực quan: cột khối bên trái, trang ở giữa, khung sửa bên phải */
+.vb-top{align-items:flex-end;margin:6px 0 12px}
+.vb{display:grid;grid-template-columns:190px minmax(0,1fr) 340px;gap:14px;align-items:start}
+.vb-pal{position:sticky;top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:calc(100vh - 120px);overflow:auto}
+.vb-pal h4{margin:0 0 8px;font-size:14px}
+.vb-pal-grid{display:grid;grid-template-columns:1fr;gap:6px}
+.vb-it{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#f8faf8;cursor:grab;font-size:13px;line-height:1.2;user-select:none}
+.vb-it:hover{border-color:#1f7a3a;background:#eef7ef}
+.vb-ic{font-size:18px;width:24px;text-align:center;flex:none}
+.vb-page{position:relative;height:calc(100vh - 140px);min-height:480px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.vb-page .fb-root{min-height:100%}
+.vb-page .fb-sec{padding:34px 18px}
+#dropline{display:none;position:absolute;left:0;right:0;height:4px;background:#1f7a3a;border-radius:2px;pointer-events:none;z-index:50;box-shadow:0 0 0 3px rgba(31,122,58,.25)}
+.vb-side{position:sticky;top:10px;max-height:calc(100vh - 120px);overflow:auto}
+.fb-blk{position:relative;outline:2px solid transparent;outline-offset:3px;border-radius:6px;cursor:pointer;min-height:10px}
+.fb-blk:hover{outline-color:rgba(31,122,58,.45)}
+.fb-blk.sel{outline-color:#1f7a3a}
+.vb-tb{position:absolute;top:-18px;right:6px;display:flex;gap:2px;background:#1f7a3a;border-radius:8px;padding:2px 4px;z-index:30;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.vb-tb button,.vb-grip{background:none;border:0;color:#fff;font-size:15px;cursor:pointer;padding:2px 7px;line-height:1.2;font-family:inherit}
+.vb-grip{cursor:grab}
+@media(max-width:1100px){.vb{grid-template-columns:1fr}.vb-pal{position:static;max-height:none}.vb-pal-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.vb-side{position:static;max-height:none}.vb-page{height:70vh}}
