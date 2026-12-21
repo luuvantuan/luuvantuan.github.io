@@ -1285,13 +1285,13 @@
   const NODES = {
     "nguon-pheu": { g: "src", icon: "🧲", label: "Trang landing (khách đăng ký)", out: 1, fields: [["match", "Phễu (trống = mọi phễu)", "funnel"]] },
     "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
-    "nguon-dat-hang": { g: "src", icon: "🛒", label: "Đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
-    "nguon-thanh-toan": { g: "src", icon: "💰", label: "Đã thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-dat-hang": { g: "src", icon: "🛒", label: "Khách đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-thanh-toan": { g: "src", icon: "💰", label: "Khách thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-diem": { g: "src", icon: "⭐", label: "Đạt điểm", out: 1, fields: [["match", "Khi điểm đạt từ", "num"]] },
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
     "nguon-dat-lich": { g: "src", icon: "📅", label: "Đặt lịch hẹn", out: 1, fields: [["match", "Tên loại lịch (trống = mọi)", "text"]] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
-    cho: { g: "act", icon: "⏳", label: "Chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
+    cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "vao-chuoi": { g: "act", icon: "📨", label: "Vào chuỗi email", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
@@ -1356,8 +1356,8 @@
         <div class="row"><span class="muted" id="dirty"></span><button class="btn" id="vers">Bản đã lưu</button><button class="btn primary" id="save">Lưu</button>
           <button class="btn ${cp.active ? "" : "primary"}" id="tog">${cp.active ? "Tắt" : "Bật chạy"}</button><button class="btn danger sm" id="delc">Bỏ vào thùng rác</button></div></div>
       <div class="builder">
-        <aside class="pal"><b>Khách vào từ</b>${pal("src")}<b>Rồi làm</b>${pal("act")}
-          <p class="muted small">Kéo khối ra bảng vẽ. Nối dây: kéo từ chấm bên phải khối này sang chấm bên trái khối kia. Xoá khối hay dây: bấm chọn rồi nhấn phím Delete.</p></aside>
+        <aside class="pal"><b>Bắt đầu khi</b>${pal("src")}<b>Thêm khi cần</b>${pal("act")}
+          <p class="muted small">Mọi công cụ đều ở đây: lúc nào cần landing, email, đồng hồ chờ, thanh toán thì kéo khối đó vào lưới. Nối dây: kéo từ chấm bên phải khối này sang chấm bên trái khối kia. Xoá khối hay dây: bấm chọn rồi nhấn phím Delete.</p></aside>
         <div class="canvas-wrap"><div id="df" class="df"></div>
           <div class="zoom"><button class="btn sm" data-z="in">+</button><button class="btn sm" data-z="out">−</button><button class="btn sm" data-z="reset">100%</button></div></div>
         <aside class="props" id="props"><p class="muted">Bấm vào một khối để sửa.</p></aside>
