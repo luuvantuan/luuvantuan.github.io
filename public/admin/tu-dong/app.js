@@ -349,6 +349,7 @@
     button: { label: "Nút bấm", make: () => ({ type: "button", label: "Mua ngay", action: "link", link: "", align: "center" }) },
     form: { label: "Form đăng ký", make: () => ({ type: "form", title: "", fields: ["name", "email"], button: "Gửi", after: "next" }) },
     order: { label: "Đặt hàng + mã QR chuyển khoản", make: () => ({ type: "order", title: "Đặt hàng", product: "[Tên sản phẩm]", price: 0, old_price: 0, allow_qty: false, need_address: false, button: "Đặt hàng" }) },
+    trial: { label: "Dùng thử miễn phí 14 ngày (tự tạo tài khoản app)", make: () => ({ type: "trial", title: "Dùng thử miễn phí 14 ngày", button: "Bắt đầu dùng thử" }) },
     countdown: { label: "Đếm ngược", make: () => ({ type: "countdown", label: "Ưu đãi kết thúc sau", until: "", align: "center" }) },
     spacer: { label: "Khoảng trống", make: () => ({ type: "spacer", h: 24 }) },
   };
@@ -379,6 +380,7 @@
         inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") +
         (state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
         `<p class="muted">Khách đặt xong sẽ thấy mã QR chuyển khoản đúng số tiền, nội dung là mã đơn. Tài khoản nhận tiền đặt ở mục Cài đặt. Đơn hiện ở mục Đơn hàng.</p>`; break;
+      case "trial": body = inp("title", "Lời mời trên form") + inp("button", "Chữ trên nút") + inp("message", "Lời nhắn sau khi gửi (tuỳ chọn)") + `<p class="muted">Khách điền email là có tài khoản dùng thử 14 ngày (gói Dùng thử), nhận thư đặt mật khẩu rồi vào app. Chỉ dùng cho trang của chủ nền tảng.</p>`; break;
       case "countdown": body = inp("label", "Dòng chữ") + `<label class="f">Kết thúc lúc<input type="datetime-local" data-k="until" data-dt value="${b.until ? new Date(b.until).toISOString().slice(0, 16) : ""}"></label>` + al(); break;
       case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;
     }
@@ -411,7 +413,7 @@
             <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${page.theme?.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div>
           <p class="muted">Mỗi khối có mục "Nền của khối" ở cuối: chọn nền nhạt, màu chủ đạo, tối hoặc ảnh. Các khối liền nhau cùng nền sẽ gộp thành một dải.</p></details>
           <div id="blocks"></div>
-          <div class="add"><select id="addb"><option value="">+ Thêm khối…</option>${Object.entries(BLOCKS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select></div>
+          <div class="add"><select id="addb"><option value="">+ Thêm khối…</option>${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select></div>
           <div class="row sticky"><button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span>
             <span class="grow"></span><button class="btn danger sm" id="delp">Xoá bước</button></div>
         </div>

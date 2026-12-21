@@ -16,6 +16,7 @@
   }
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
   const FN = SB_URL + "/functions/v1/tu-dong";
+  const FN_TRIAL = SB_URL + "/functions/v1/dung-thu";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const safeUrl = (u) => {
@@ -93,6 +94,16 @@
           <div class="fb-form-msg" role="status"></div>
         </form>`;
       }
+      case "trial":
+        // Tự đăng ký dùng thử app (chỉ trang của chủ nền tảng): điền email là có tài khoản, không cần hẹn gọi
+        return `<form class="fb-form fb-trial" novalidate data-msg="${esc(b.message || "Xong rồi! Mình đã gửi thư tới email của bạn. Bấm nút trong thư để đặt mật khẩu và vào dùng ngay (xem cả mục Quảng cáo hoặc Spam nếu chưa thấy).")}">
+          ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
+          <label class="fb-field"><span>Họ tên</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
+          <label class="fb-field"><span>Email</span><input name="email" type="email" autocomplete="email"></label>
+          <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button type="submit" class="fb-btn" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Bắt đầu dùng thử miễn phí")}</button>
+          <div class="fb-form-msg" role="status"></div>
+        </form>`;
       case "order": {
         const price = Math.round(Number(b.price) || 0);
         const bump = Math.round(Number(b.bump_price) || 0);
@@ -165,6 +176,30 @@
     bindCountdowns(root);
     bindForms(root, data, opts);
     bindOrders(root, data, opts);
+    bindTrials(root, opts);
+  }
+
+  function bindTrials(root, opts) {
+    root.querySelectorAll(".fb-trial").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = form.querySelector(".fb-form-msg"), btn = form.querySelector("button");
+        const val = (n) => form.elements[n]?.value?.trim() || "";
+        msg.className = "fb-form-msg";
+        if (opts.preview) { msg.textContent = "Đây là bản xem trước, form không gửi đi."; return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(val("email"))) { msg.textContent = "Bạn điền email cho đúng nhé."; msg.classList.add("err"); return; }
+        btn.disabled = true;
+        try {
+          const r = await fetch(FN_TRIAL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: val("name"), email: val("email"), website: val("website") }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Chưa gửi được, bạn thử lại nhé.");
+          form.innerHTML = `<div class="fb-done">${esc(form.dataset.msg)}</div>`;
+        } catch (err) {
+          msg.textContent = err.message; msg.classList.add("err");
+          btn.disabled = false;
+        }
+      });
+    });
   }
 
   function bindCountdowns(root) {
