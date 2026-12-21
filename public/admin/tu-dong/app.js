@@ -498,9 +498,97 @@
   const STATUS = { "dang-nhan": ["Đang nhận email", "ok"], "cho-xac-nhan": ["Chờ xác nhận", "warn"], "da-huy": ["Đã huỷ nhận", "bad"], "chi-luu": ["Chỉ lưu liên lạc", ""] };
   const pill = (s) => `<span class="pill ${STATUS[s]?.[1] || ""}">${STATUS[s]?.[0] || s}</span>`;
 
+  // ===== Nhập danh bạ từ file CSV hoặc Excel (.xlsx), đọc ngay trên trình duyệt, không dùng thư viện ngoài =====
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, "");
+    const first = text.split(/\r?\n/, 1)[0] || "";
+    const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ";" : (first.includes("\t") && !first.includes(",") ? "\t" : ",");
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === sep) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => String(c).trim()));
+  }
+  async function unzipEntry(buf, want) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("File Excel hỏng hoặc không phải .xlsx");
+    let p = dv.getUint32(eocd + 16, true);
+    const n = dv.getUint16(eocd + 10, true);
+    for (let k = 0; k < n; k++) {
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+      if (want(name)) {
+        const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+        const data = u8.subarray(start, start + csize);
+        if (method === 0) return new TextDecoder().decode(data);
+        const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(ds).text();
+      }
+      p += 46 + nl + el + cl;
+    }
+    return null;
+  }
+  async function parseXLSX(buf) {
+    const xml = (s) => new DOMParser().parseFromString(s, "application/xml");
+    const ssXml = await unzipEntry(buf, (n) => n === "xl/sharedStrings.xml");
+    const shared = ssXml ? [...xml(ssXml).getElementsByTagName("si")].map((si) => [...si.getElementsByTagName("t")].map((t) => t.textContent).join("")) : [];
+    const sheet = await unzipEntry(buf, (n) => /^xl\/worksheets\/sheet\d*\.xml$/.test(n));
+    if (!sheet) throw new Error("Không thấy trang tính trong file");
+    const col = (ref) => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    return [...xml(sheet).getElementsByTagName("row")].map((r) => {
+      const out = [];
+      for (const c of r.getElementsByTagName("c")) {
+        const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0]?.textContent ?? "";
+        out[col(c.getAttribute("r") || "A")] = t === "s" ? shared[Number(v)] ?? "" : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((x) => x.textContent).join("") : v;
+      }
+      return Array.from(out, (x) => x ?? "");
+    }).filter((r) => r.some((c) => String(c).trim()));
+  }
+  const IMP_FIELDS = [["", "(bỏ qua)"], ["name", "Họ tên"], ["email", "Email"], ["phone", "Số điện thoại"], ["tags", "Nhãn"], ["note", "Ghi chú"]];
+  const guessField = (h) => { const s = norm(h); return /mail/.test(s) ? "email" : /(dien thoai|sdt|phone|mobile|zalo|so dt)/.test(s) ? "phone" : /(ten|name|khach)/.test(s) ? "name" : /(nhan|tag|nhom)/.test(s) ? "tags" : /(ghi chu|note)/.test(s) ? "note" : ""; };
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim(); }
+  function importContacts() {
+    const m = modal("Nhập danh bạ", `<p class="muted">Chọn file CSV hoặc Excel (.xlsx). Dòng đầu là tên cột. Khách nhập vào chỉ được lưu liên lạc, không nhận email quảng cáo cho tới khi chính họ đăng ký và bấm xác nhận. Trùng email hoặc số điện thoại thì gộp, không tạo trùng.</p>
+      <input type="file" id="f" accept=".csv,.txt,.xlsx,text/csv"><div id="map"></div>
+      <label class="f">Gắn thêm nhãn cho cả file<input name="tag" value="nhap-${new Date().toISOString().slice(0, 10)}" maxlength="60"></label>`, async (mm) => {
+      if (!rows) { toast("Chọn file trước", true); return false; }
+      const map = $$("[data-col]", mm).map((s) => s.value);
+      if (!map.includes("email") && !map.includes("phone")) { toast("Cần ít nhất cột Email hoặc Số điện thoại", true); return false; }
+      const data = rows.slice(1).map((r) => { const o = {}; map.forEach((f, i) => { if (f) o[f] = o[f] ? o[f] + ", " + r[i] : String(r[i] ?? ""); }); if (/^[1-9]\d{8}$/.test(String(o.phone || "").replace(/\D/g, ""))) o.phone = "0" + String(o.phone).replace(/\D/g, ""); return o; }); // Excel làm mất số 0 đầu
+      const tot = { moi: 0, gop: 0, bo: 0, het_cho: 0 };
+      for (let i = 0; i < data.length; i += 500) {
+        $("button.primary", mm).textContent = `Đang nhập ${Math.min(i + 500, data.length)}/${data.length}…`;
+        const { data: r, error } = await sb.rpc("td_import_contacts", { p_ws: W(), p_rows: data.slice(i, i + 500), p_tag: $("[name=tag]", mm).value.trim() || null });
+        if (error) { toast(error.message, true); return false; }
+        for (const k in tot) tot[k] += r[k] || 0;
+      }
+      alert(`Xong: ${tot.moi} khách mới, ${tot.gop} người đã có (đã gộp), ${tot.bo} dòng bỏ qua vì thiếu email và số điện thoại${tot.het_cho ? `, ${tot.het_cho} người chưa nhập vì gói đã đủ số khách` : ""}.`);
+      route();
+    }, "Nhập");
+    let rows = null;
+    $("#f", m).addEventListener("change", async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) return toast("File lớn quá 10MB, tách nhỏ giúp nhé", true);
+      try { rows = /\.xlsx$/i.test(file.name) ? await parseXLSX(await file.arrayBuffer()) : parseCSV(await file.text()); }
+      catch (err) { rows = null; return toast(err.message || "Không đọc được file", true); }
+      if (rows.length < 2) { rows = null; return toast("File không có dòng dữ liệu nào", true); }
+      const head = rows[0];
+      $("#map", m).innerHTML = `<p><b>${rows.length - 1}</b> dòng. Chọn cột nào là gì:</p><table class="tbl"><tr>${head.map((h, i) => `<th>${esc(h)}<br><select data-col="${i}">${IMP_FIELDS.map(([k, t]) => `<option value="${k}" ${guessField(h) === k ? "selected" : ""}>${t}</option>`).join("")}</select></th>`).join("")}</tr>
+        ${rows.slice(1, 4).map((r) => `<tr>${head.map((_, i) => `<td>${esc(r[i] ?? "")}</td>`).join("")}</tr>`).join("")}</table>`;
+    });
+  }
+
   async function contacts() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
-    const main = shell("khach", `<div class="head"><h1>Khách hàng</h1><div class="row"><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
+    const main = shell("khach", `<div class="head"><h1>Khách hàng</h1><div class="row"><button class="btn" id="imp">Nhập file</button><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
         <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
@@ -533,6 +621,7 @@
         await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }));
         route();
       }));
+    $("#imp").addEventListener("click", importContacts);
     $("#csv").addEventListener("click", async () => {
       const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).is("deleted_at", null).order("created_at").limit(10000));
       const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
