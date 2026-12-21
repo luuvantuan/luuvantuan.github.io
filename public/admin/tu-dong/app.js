@@ -163,7 +163,7 @@
       if (sending) return;
       sending = true; const sb0 = $("#ff button.primary"); if (sb0) { sb0.disabled = true; sb0.textContent = "Đang gửi…"; }
       const email = $("[name=email]", e.target).value.trim();
-      try { await fetch(FunnelRender.FN + "/quen-mat-khau", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); } catch (_) { /* vẫn báo như nhau */ }
+      try { await fetch(SB_URL + "/functions/v1/dung-thu/quen-mat-khau", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); } catch (_) { /* vẫn báo như nhau */ }
       app.innerHTML = `<div class="login"><h1>Đã gửi</h1><p>Nếu email này có tài khoản, bạn sẽ nhận link đặt mật khẩu trong vài phút. Nhớ xem cả thư mục Spam.</p><p><a class="btn" href="/app/">Về trang đăng nhập</a></p></div>`;
     });
   }
