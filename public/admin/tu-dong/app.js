@@ -65,6 +65,7 @@
     }
     const { data: s } = await sb.auth.getSession();
     if (!s.session) return MODE === "app" ? loginForm() : needLogin("Anh chưa đăng nhập.");
+    state.uid = s.session.user.id;
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.nextLevel === "aal2" && aal?.currentLevel !== "aal2") {
       return MODE === "app" ? mfaForm() : needLogin("Cần nhập mã Google Authenticator ở trang Quản trị.");
@@ -196,6 +197,8 @@
     ["", "📊", "Tổng quan"],
     ["pheu", "🧲", "Phễu"],
     ["khach", "👥", "Khách hàng"],
+    ["chot-don", "📋", "Chốt đơn"],
+    ["viec", "✅", "Việc"],
     ["email", "✉️", "Chuỗi email"],
     ["hang-loat", "📣", "Gửi hàng loạt"],
     ["tu-dong", "🔀", "Tự động hoá"],
@@ -230,7 +233,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -539,45 +542,272 @@
     });
   }
 
+  // ===== Hồ sơ khách đầy đủ =====
+  const isBoss = () => state.isOwner || state.ws?.role === "chu";
+  let _people = null;
+  async function people() {
+    if (!_people || _people.ws !== W()) _people = { ws: W(), list: [].concat((await sb.rpc("td_people", { p_ws: W() })).data || []) };
+    return _people.list;
+  }
+  const cname = (c) => c ? (c.name || c.email || c.phone || "(chưa có tên)") : "";
+  // Chọn một khách: gõ tên, số điện thoại hoặc email
+  function pickContact(title, notId) {
+    return new Promise((resolve) => {
+      let chosen = null;
+      const m = modal(title, `<label class="f">Tìm khách<input name="q" placeholder="tên, số điện thoại hoặc email" autocomplete="off"></label><div id="pk" class="pick-list"><p class="muted">Gõ ít nhất 2 chữ.</p></div>`,
+        async () => { resolve(chosen); return !!chosen || (toast("Chọn một khách trong danh sách", true), false); }, "Chọn");
+      $("[data-x]", m).addEventListener("click", () => resolve(null));
+      let timer;
+      $("[name=q]", m).addEventListener("input", (e) => {
+        clearTimeout(timer);
+        const q = e.target.value.trim().replace(/[%,()]/g, " ");
+        if (q.length < 2) return;
+        timer = setTimeout(async () => {
+          const rows = await must(sb.from("td_contacts").select("id, name, email, phone").eq("workspace_id", W()).is("deleted_at", null)
+            .or(`name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`).limit(8));
+          $("#pk", m).innerHTML = rows.filter((r) => r.id !== notId).map((r) => `<button type="button" class="pick" data-id="${r.id}"><b>${esc(cname(r))}</b> <span class="muted">${esc(r.phone || "")} ${esc(r.email || "")}</span></button>`).join("") || '<p class="muted">Không thấy ai.</p>';
+          $$(".pick", m).forEach((b) => b.addEventListener("click", () => { $$(".pick", m).forEach((x) => x.classList.remove("on")); b.classList.add("on"); chosen = rows.find((r) => r.id === Number(b.dataset.id)); }));
+        }, 250);
+      });
+    });
+  }
+  const TL = {
+    "khach-noi": ["💬", "Khách nói"], "shop-noi": ["🤖", "Shop trả lời"], "ghi-chu": ["📝", "Ghi chú"], viec: ["✅", "Việc"],
+    don: ["🧾", "Đơn hàng"], thu: ["✉️", "Email"], "su-kien": ["•", ""],
+  };
+  const EV = { "dang-ky": "Điền form", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
+  const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
+  function tlLine(r) {
+    const [ic, lb] = TL[r.kind] || ["•", r.kind];
+    let text = esc(r.body || "");
+    if (r.kind === "su-kien") {
+      let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
+      text = `<b>${esc(EV[r.title] || r.title)}</b>${d.funnel ? " · phễu " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}`;
+    } else if (r.kind === "khach-noi" || r.kind === "shop-noi") text = `<span class="muted">${esc(r.title)}:</span> ${text}`;
+    else if (r.kind === "viec") text = `${text} <span class="pill">${TASK_ST[r.title] || esc(r.title)}</span>`;
+    else if (r.kind === "don") text = `${text} <span class="pill ${r.title === "da-thanh-toan" ? "ok" : ""}">${r.title === "da-thanh-toan" ? "đã trả" : r.title === "huy" ? "huỷ" : "chờ trả"}</span>`;
+    else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
+    else if (r.kind === "ghi-chu") text = `${r.title === "ghim" ? "📌 " : ""}<span class="pre">${text}</span>${r.who ? ` <span class="muted">· ${esc(r.who)}</span>` : ""}`;
+    return `<div class="tl ${r.kind}"><span class="tl-ic" title="${esc(lb)}">${ic}</span><div><span class="muted">${fmtDate(r.at)}</span> ${text}</div></div>`;
+  }
+
   async function contactView(id) {
     const main = shell("khach", "Đang tải…");
     const c = await must(sb.from("td_contacts").select("*").eq("id", id).single());
-    const [ev, en, msgs] = await Promise.all([
-      must(sb.from("td_events").select("kind, data, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(50)),
+    const [en, orders, tasks, links, kids, ref, ppl] = await Promise.all([
       must(sb.from("td_enrollments").select("status, next_position, next_at, td_sequences(name)").eq("contact_id", id)),
-      must(sb.from("td_bot_messages").select("direction, text, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(30)),
+      must(sb.from("td_orders").select("id, code, product, amount, status, created_at, paid_at").eq("contact_id", id).is("deleted_at", null).order("created_at", { ascending: false })),
+      must(sb.from("td_tasks").select("id, title, status, due_at, assignee").eq("contact_id", id).is("deleted_at", null).neq("status", "xong").order("due_at", { ascending: true, nullsFirst: false })),
+      must(sb.from("td_contact_links").select("id, a, b, label").is("deleted_at", null).or(`a.eq.${id},b.eq.${id}`)),
+      must(sb.from("td_contacts").select("id, name, email, phone").eq("referred_by", id).is("deleted_at", null).limit(50)),
+      c.referred_by ? must(sb.from("td_contacts").select("id, name, email, phone").eq("id", c.referred_by).maybeSingle()) : null,
+      people(),
     ]);
+    const otherIds = links.map((l) => (l.a === c.id ? l.b : l.a));
+    const others = otherIds.length ? await must(sb.from("td_contacts").select("id, name, email, phone").in("id", otherIds)) : [];
+    const paid = orders.filter((o) => o.status === "da-thanh-toan");
+    const total = paid.reduce((s, o) => s + Number(o.amount || 0), 0);
     const statusOpts = ["chi-luu", "da-huy"].concat(c.status === "dang-nhan" || c.status === "cho-xac-nhan" ? [c.status] : []);
-    main.innerHTML = `<a href="#/khach" class="muted">← Khách hàng</a><h1>${esc(c.name || "(chưa có tên)")}</h1>
-      <div class="grid2"><form class="panel" id="cf">
+    const pname = (u) => esc(ppl.find((p) => p.user_id === u)?.name || "");
+    main.innerHTML = `<a href="#/khach" class="muted">← Khách hàng</a><h1>${esc(cname(c))}</h1>
+      <p class="muted">${pill(c.status)} · ${c.score || 0} điểm · ${paid.length} đơn đã trả · tổng ${money(total)} · nguồn ${esc(c.source || "")} · từ ${fmtDate(c.created_at)}</p>
+      <div class="grid2"><div>
+      <form class="panel" id="cf"><h3>Thông tin</h3>
         <label class="f">Họ tên<input name="name" value="${esc(c.name || "")}"></label>
         <label class="f">Email<input name="email" value="${esc(c.email || "")}" ${c.status === "dang-nhan" ? "readonly" : ""}></label>
         <label class="f">Số điện thoại<input name="phone" value="${esc(c.phone || "")}"></label>
         <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags" value="${esc((c.tags || []).join(", "))}"></label>
         <label class="f">Trạng thái<select name="status">${statusOpts.map((s) => `<option value="${s}" ${c.status === s ? "selected" : ""}>${STATUS[s][0]}</option>`).join("")}</select>
           <small>"Đang nhận email" chỉ có khi khách tự bấm xác nhận.</small></label>
-        <label class="f">Ghi chú<textarea name="notes" rows="3">${esc(c.notes || "")}</textarea></label>
+        ${c.notes ? `<p class="muted pre">Ghi chú cũ: ${esc(c.notes)}</p>` : ""}
         <div class="row"><button class="btn primary">Lưu</button>
           ${c.status === "cho-xac-nhan" ? `<button type="button" class="btn" id="resend">Gửi lại thư xác nhận</button>` : ""}
           ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">💬 Zalo</a>` : ""}
           <span class="grow"></span><button type="button" class="btn danger sm" id="del">Xoá khách</button></div>
       </form>
-      <div><div class="panel"><h3>Thông tin</h3><p>${pill(c.status)}</p><p class="muted">Nguồn: ${esc(c.source || "")} · Tạo ${fmtDate(c.created_at)}${c.confirmed_at ? " · Xác nhận " + fmtDate(c.confirmed_at) : ""}${c.unsub_at ? " · Huỷ " + fmtDate(c.unsub_at) : ""}</p></div>
-        <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
-        <div class="panel"><h3>Hoạt động</h3>${ev.length ? ev.map((e) => `<p><span class="muted">${fmtDate(e.created_at)}</span> ${esc(e.kind)} ${e.data?.funnel ? "· " + esc(e.data.funnel) : ""}</p>`).join("") : '<p class="muted">Chưa có.</p>'}</div>
-        ${msgs.length ? `<div class="panel"><h3>Tin Messenger</h3>${msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : "👤"} ${esc(m.text)}</p>`).join("")}</div>` : ""}
+      <div class="panel"><h3>Quan hệ</h3>
+        <p><b>Người giới thiệu:</b> ${ref ? `<a href="#/khach/${ref.id}">${esc(cname(ref))}</a> <button class="btn sm" id="unref">Bỏ</button>` : `<span class="muted">chưa có</span> <button class="btn sm" id="setref">Chọn</button>`}</p>
+        <p><b>Đã giới thiệu (${kids.length}):</b> ${kids.length ? kids.map((k) => `<a href="#/khach/${k.id}">${esc(cname(k))}</a>`).join(", ") : '<span class="muted">chưa có</span>'}</p>
+        <div><b>Người thân, công ty, quen biết:</b>${links.map((l) => { const o = others.find((x) => x.id === (l.a === c.id ? l.b : l.a)); return `<p>${esc(l.label)}: <a href="#/khach/${o?.id}">${esc(cname(o))}</a> <button class="btn sm" data-unlink="${l.id}">Bỏ</button></p>`; }).join("") || ' <span class="muted">chưa có</span>'}</div>
+        <button class="btn sm" id="addlink">+ Thêm quan hệ</button></div>
+      <div class="panel"><h3>Mua hàng (${orders.length})</h3>${orders.length ? `<table class="tbl"><tr><th>Ngày</th><th>Sản phẩm</th><th>Tiền</th><th></th></tr>${orders.map((o) => `<tr><td>${fmtDate(o.created_at)}</td><td>${esc(o.product)}<div class="muted">${esc(o.code)}</div></td><td>${money(o.amount)}</td><td>${o.status === "da-thanh-toan" ? `<span class="pill ok">đã trả ${fmtDate(o.paid_at)}</span>` : o.status === "huy" ? '<span class="pill">huỷ</span>' : '<span class="pill warn">chờ trả</span>'}</td></tr>`).join("")}</table>` : '<p class="muted">Chưa mua gì.</p>'}</div>
+      <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
+      </div><div>
+      <form class="panel" id="nf"><h3>Ghi chú</h3><textarea name="body" rows="3" placeholder="Khách nói gì, thích gì, hẹn gì…"></textarea>
+        <div class="row"><label><input type="checkbox" name="pin"> Ghim</label><span class="grow"></span><button class="btn primary sm">Thêm ghi chú</button></div></form>
+      <div class="panel"><h3>Việc đang mở (${tasks.length})</h3>${tasks.map((t) => `<p>${esc(t.title)} <span class="muted">${t.assignee ? "· " + pname(t.assignee) : ""}${t.due_at ? " · hạn " + fmtDate(t.due_at) : ""}</span> <span class="pill ${t.due_at && new Date(t.due_at) < new Date() ? "bad" : ""}">${TASK_ST[t.status]}</span></p>`).join("") || '<p class="muted">Không có.</p>'}
+        <button class="btn sm" id="addtask">+ Giao việc về khách này</button></div>
+      <div class="panel"><h3>Dòng thời gian</h3><div class="chips" id="tf">${[["", "Tất cả"], ["noi", "Lời khách nói"], ["ghi-chu", "Ghi chú"], ["don", "Mua hàng"], ["thu", "Email"], ["viec", "Việc"]].map(([k, t], i) => `<button type="button" class="chip ${i ? "" : "on"}" data-f="${k}">${t}</button>`).join("")}</div><div id="tl">Đang tải…</div></div>
       </div></div>`;
+    const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind);
+    const draw = (f) => { const rows = tl.filter((r) => !f || (f === "noi" ? r.kind === "khach-noi" || r.kind === "shop-noi" : r.kind === f)); $("#tl").innerHTML = rows.map(tlLine).join("") || '<p class="muted">Chưa có.</p>'; };
+    draw("");
+    $("#tf").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; $$("#tf .chip").forEach((x) => x.classList.toggle("on", x === b)); draw(b.dataset.f); });
     $("#cf").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = (n) => $(`[name=${n}]`, e.target).value.trim();
-      await must(sb.from("td_contacts").update({ name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, status: v("status") }).eq("id", c.id));
+      await must(sb.from("td_contacts").update({ name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), status: v("status") }).eq("id", c.id));
       toast("Đã lưu"); route();
     });
+    $("#nf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = $("[name=body]", e.target).value.trim();
+      if (!body) return;
+      await must(sb.from("td_notes").insert({ workspace_id: c.workspace_id, contact_id: c.id, body, pinned: $("[name=pin]", e.target).checked }));
+      toast("Đã thêm ghi chú"); route();
+    });
+    $("#setref")?.addEventListener("click", async () => { const p = await pickContact("Ai giới thiệu khách này?", c.id); if (p) { await must(sb.from("td_contacts").update({ referred_by: p.id }).eq("id", c.id)); route(); } });
+    $("#unref")?.addEventListener("click", async () => { await must(sb.from("td_contacts").update({ referred_by: null }).eq("id", c.id)); route(); });
+    $("#addlink").addEventListener("click", async () => {
+      const p = await pickContact("Nối với khách nào?", c.id);
+      if (!p) return;
+      modal("Quan hệ với " + cname(p), `<label class="f">Là gì của nhau<input name="l" list="lbls" value="người thân" required maxlength="60"></label><datalist id="lbls">${["vợ chồng", "bố mẹ - con", "anh chị em", "người thân", "cùng công ty", "đồng nghiệp", "bạn bè", "đối tác"].map((x) => `<option value="${x}">`).join("")}</datalist>`,
+        async (m) => { await must(sb.from("td_contact_links").insert({ workspace_id: c.workspace_id, a: c.id, b: p.id, label: $("[name=l]", m).value.trim() })); route(); });
+    });
+    main.addEventListener("click", async (e) => {
+      const u = e.target.dataset?.unlink;
+      if (u && confirm("Bỏ quan hệ này? Lấy lại được ở Thùng rác.")) { await must(sb.from("td_contact_links").update({ deleted_at: new Date().toISOString() }).eq("id", u)); route(); }
+    });
+    $("#addtask").addEventListener("click", () => taskForm({ contact: c }));
     $("#resend")?.addEventListener("click", async () => { try { await fn("resend-confirm", { contact_id: c.id }); toast("Đã gửi lại"); } catch (err) { toast(err.message, true); } });
     $("#del").addEventListener("click", async () => {
       if (!confirm("Bỏ khách này vào thùng rác? Chuỗi email đang chạy sẽ dừng. Lấy lại được ở mục Thùng rác.")) return;
       await must(sb.from("td_contacts").update({ deleted_at: new Date().toISOString() }).eq("id", c.id));
       location.hash = "#/khach";
+    });
+  }
+
+  // ===== Giao việc =====
+  async function taskForm({ contact = null, deal = null, task = null } = {}) {
+    const ppl = await people();
+    const t = task || {};
+    const due = t.due_at ? new Date(new Date(t.due_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+    const canAssign = isBoss();
+    modal(task ? "Sửa việc" : "Giao việc", `<label class="f">Việc cần làm<input name="title" required maxlength="200" value="${esc(t.title || (deal ? "Theo " + deal.title : ""))}"></label>
+      <label class="f">Ghi chú<textarea name="note" rows="3" maxlength="4000">${esc(t.note || "")}</textarea></label>
+      <label class="f">Người làm<select name="who" ${canAssign ? "" : "disabled"}>${ppl.map((p) => `<option value="${p.user_id}" ${(t.assignee || state.uid) === p.user_id ? "selected" : ""}>${esc(p.name)}${p.user_id === state.uid ? " (tôi)" : ""}</option>`).join("")}</select>${canAssign ? "" : "<small>Nhân viên chỉ giao việc cho chính mình.</small>"}</label>
+      <label class="f">Hạn<input type="datetime-local" name="due" value="${due}"></label>
+      ${contact ? `<p class="muted">Về khách: ${esc(cname(contact))}</p>` : ""}`,
+      async (m) => {
+        const assignee = canAssign ? $("[name=who]", m).value : state.uid;
+        const d = $("[name=due]", m).value;
+        const row = { title: $("[name=title]", m).value.trim(), note: $("[name=note]", m).value.trim() || null, assignee, due_at: d ? new Date(d).toISOString() : null };
+        let id = t.id;
+        if (task) await must(sb.from("td_tasks").update(row).eq("id", t.id));
+        else id = (await must(sb.from("td_tasks").insert({ ...row, workspace_id: W(), contact_id: contact?.id || deal?.contact_id || null, deal_id: deal?.id || null }).select("id").single())).id;
+        if (assignee !== state.uid && assignee !== t.assignee) {
+          try { const r = await fn("bao-viec", { task_id: id }); toast(r.sent ? "Đã giao và gửi email báo người làm" : "Đã giao việc"); } catch (_) { toast("Đã giao việc"); }
+        } else toast("Đã lưu");
+        route();
+      }, task ? "Lưu" : "Giao việc");
+  }
+
+  async function tasks() {
+    const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    const all = isBoss() && q.get("ai") === "tat-ca";
+    const showDone = q.get("xong") === "1";
+    const main = shell("viec", "Đang tải…");
+    const ppl = await people();
+    let qr = sb.from("td_tasks").select("id, title, note, status, due_at, assignee, created_by, contact_id, deal_id, td_contacts(id, name, email, phone)").eq("workspace_id", W()).is("deleted_at", null);
+    if (!all) qr = qr.eq("assignee", state.uid);
+    qr = showDone ? qr.eq("status", "xong").order("done_at", { ascending: false }).limit(100) : qr.neq("status", "xong").order("due_at", { ascending: true, nullsFirst: false }).limit(300);
+    const rows = await must(qr);
+    const pname = (u) => esc(ppl.find((p) => p.user_id === u)?.name || "");
+    const now = new Date();
+    main.innerHTML = `<div class="row"><h1>Việc</h1><span class="grow"></span><button class="btn primary" id="add">+ Giao việc</button></div>
+      <div class="chips">${isBoss() ? `<a class="chip ${all ? "" : "on"}" href="#/viec${showDone ? "?xong=1" : ""}">Việc của tôi</a><a class="chip ${all ? "on" : ""}" href="#/viec?ai=tat-ca${showDone ? "&xong=1" : ""}">Cả shop</a> · ` : ""}
+        <a class="chip ${showDone ? "" : "on"}" href="#/viec${all ? "?ai=tat-ca" : ""}">Đang mở</a><a class="chip ${showDone ? "on" : ""}" href="#/viec?xong=1${all ? "&ai=tat-ca" : ""}">Đã xong</a></div>
+      ${rows.length ? `<table class="tbl"><tr><th>Việc</th><th>Người làm</th><th>Hạn</th><th>Trạng thái</th><th></th></tr>${rows.map((t) => {
+        const late = t.due_at && new Date(t.due_at) < now && t.status !== "xong";
+        return `<tr><td><b>${esc(t.title)}</b>${t.note ? `<div class="muted pre">${esc(t.note)}</div>` : ""}${t.td_contacts ? `<div class="muted">Khách: <a href="#/khach/${t.td_contacts.id}">${esc(cname(t.td_contacts))}</a></div>` : ""}</td>
+          <td>${pname(t.assignee)}</td><td class="${late ? "late" : ""}">${t.due_at ? fmtDate(t.due_at) : ""}${late ? " · trễ" : ""}</td>
+          <td><select data-st="${t.id}">${Object.entries(TASK_ST).map(([k, v]) => `<option value="${k}" ${t.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+          <td>${isBoss() || t.created_by === state.uid ? `<button class="btn sm" data-edit="${t.id}">Sửa</button> <button class="btn sm danger" data-del="${t.id}">Xoá</button>` : ""}</td></tr>`;
+      }).join("")}</table>` : `<p class="muted">${showDone ? "Chưa có việc nào xong." : "Không có việc nào đang mở."}</p>`}`;
+    $("#add").addEventListener("click", () => taskForm());
+    main.addEventListener("change", async (e) => { const id = e.target.dataset.st; if (id) { await must(sb.from("td_tasks").update({ status: e.target.value }).eq("id", id)); toast("Đã cập nhật"); } });
+    main.addEventListener("click", async (e) => {
+      const t = e.target.dataset;
+      if (t.edit) taskForm({ task: rows.find((r) => r.id === Number(t.edit)), contact: rows.find((r) => r.id === Number(t.edit))?.td_contacts });
+      if (t.del && confirm("Bỏ việc này vào thùng rác? Lấy lại được ở Thùng rác.")) { await must(sb.from("td_tasks").update({ deleted_at: new Date().toISOString() }).eq("id", t.del)); route(); }
+    });
+  }
+
+  // ===== Bảng chốt đơn (kéo thẻ sang cột khác) =====
+  async function deals() {
+    const main = shell("chot-don", "Đang tải…");
+    await sb.rpc("td_stages_init", { p_ws: W() });
+    const [stages, list, ppl] = await Promise.all([
+      must(sb.from("td_stages").select("id, name, position, kind").eq("workspace_id", W()).is("deleted_at", null).order("position")),
+      must(sb.from("td_deals").select("id, title, value, stage_id, position, owner, contact_id, closed_at, note, td_contacts(id, name, email, phone)").eq("workspace_id", W()).is("deleted_at", null).order("position").limit(1000)),
+      people(),
+    ]);
+    const old = Date.now() - 60 * 86400000;
+    const show = list.filter((d) => !d.closed_at || new Date(d.closed_at).getTime() > old); // thẻ đã chốt/thua quá 60 ngày thì ẩn bớt
+    const pname = (u) => esc(ppl.find((p) => p.user_id === u)?.name || "");
+    const card = (d) => `<div class="deal" draggable="true" data-id="${d.id}"><b>${esc(d.title)}</b>
+      <div>${d.value ? money(d.value) : ""}</div>${d.td_contacts ? `<div class="muted"><a href="#/khach/${d.td_contacts.id}">${esc(cname(d.td_contacts))}</a></div>` : ""}${d.owner ? `<div class="muted">👤 ${pname(d.owner)}</div>` : ""}
+      <div class="row"><select data-mv="${d.id}" class="sm">${stages.map((s) => `<option value="${s.id}" ${s.id === d.stage_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><span class="grow"></span><button class="btn sm" data-ed="${d.id}">✎</button></div></div>`;
+    main.innerHTML = `<div class="row"><h1>Chốt đơn</h1><span class="grow"></span>${isBoss() ? '<button class="btn" id="cols">Sửa cột</button>' : ""}<button class="btn primary" id="add">+ Cơ hội</button></div>
+      <p class="muted">Kéo thẻ sang cột khác (hoặc chọn cột trong ô dưới thẻ). Thẻ chốt hoặc thua quá 60 ngày tự ẩn.</p>
+      <div class="kanban">${stages.map((s) => { const ds = show.filter((d) => d.stage_id === s.id); return `<div class="col ${s.kind}" data-stage="${s.id}"><div class="col-h"><b>${esc(s.name)}</b> <span class="muted">${ds.length} · ${money(ds.reduce((a, d) => a + Number(d.value || 0), 0))}</span></div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
+    const move = async (id, stage, pos) => { await must(sb.from("td_deals").update({ stage_id: Number(stage), position: pos ?? Date.now() / 1e6 }).eq("id", id)); route(); };
+    $$(".deal", main).forEach((el) => el.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", el.dataset.id); el.classList.add("drag"); }));
+    $$(".col", main).forEach((col) => {
+      col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
+      col.addEventListener("dragleave", () => col.classList.remove("over"));
+      col.addEventListener("drop", (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); if (id) move(id, col.dataset.stage); });
+    });
+    main.addEventListener("change", (e) => { if (e.target.dataset.mv) move(e.target.dataset.mv, e.target.value); });
+    const form = (d) => {
+      let contact = d?.td_contacts || null;
+      const m = modal(d ? "Sửa cơ hội" : "Cơ hội mới", `<label class="f">Tên (vd. Chị Lan mua gói 3 tháng)<input name="title" required maxlength="200" value="${esc(d?.title || "")}"></label>
+        <label class="f">Giá trị dự kiến (đồng)<input name="value" type="number" min="0" step="1000" value="${d?.value || ""}"></label>
+        <label class="f">Cột<select name="stage">${stages.map((s) => `<option value="${s.id}" ${s.id === d?.stage_id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+        <label class="f">Người phụ trách<select name="owner"><option value="">(chưa giao)</option>${ppl.map((p) => `<option value="${p.user_id}" ${(d ? d.owner : state.uid) === p.user_id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+        <p>Khách: <b id="cn">${esc(cname(contact)) || "(chưa chọn)"}</b> <button type="button" class="btn sm" id="pc">Chọn khách</button></p>
+        <label class="f">Ghi chú<textarea name="note" rows="2" maxlength="4000">${esc(d?.note || "")}</textarea></label>
+        ${d ? `<div class="row"><button type="button" class="btn sm" id="tk">+ Giao việc</button><span class="grow"></span><button type="button" class="btn sm danger" id="dd">Xoá</button></div>` : ""}`,
+        async (mm) => {
+          const row = { title: $("[name=title]", mm).value.trim(), value: Math.max(0, Math.round(Number($("[name=value]", mm).value) || 0)), stage_id: Number($("[name=stage]", mm).value),
+            owner: $("[name=owner]", mm).value || null, note: $("[name=note]", mm).value.trim() || null, contact_id: contact?.id || null };
+          if (d) await must(sb.from("td_deals").update(row).eq("id", d.id));
+          else await must(sb.from("td_deals").insert({ ...row, workspace_id: W(), position: Date.now() / 1e6 }));
+          route();
+        });
+      $("#pc", m).addEventListener("click", async () => { const p = await pickContact("Cơ hội này của khách nào?"); if (p) { contact = p; $("#cn", m).textContent = cname(p); } });
+      $("#tk", m)?.addEventListener("click", () => { m.remove(); taskForm({ deal: d, contact }); });
+      $("#dd", m)?.addEventListener("click", async () => { if (!confirm("Bỏ cơ hội này vào thùng rác?")) return; await must(sb.from("td_deals").update({ deleted_at: new Date().toISOString() }).eq("id", d.id)); m.remove(); route(); });
+    };
+    $("#add").addEventListener("click", () => form(null));
+    main.addEventListener("click", (e) => { if (e.target.dataset.ed) form(list.find((d) => d.id === Number(e.target.dataset.ed))); });
+    $("#cols")?.addEventListener("click", () => {
+      modal("Sửa cột", `<p class="muted">Đổi tên, thứ tự, loại cột. Bỏ trống tên để ẩn cột (thẻ trong cột vẫn giữ, lấy lại ở Thùng rác).</p>${stages.map((s) => `<div class="row" data-sid="${s.id}"><input name="n" value="${esc(s.name)}" maxlength="60"><input name="p" type="number" value="${s.position}" style="width:60px"><select name="k">${[["mo", "đang theo"], ["thang", "chốt được"], ["thua", "không mua"]].map(([k, t]) => `<option value="${k}" ${s.kind === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>`).join("")}
+        <div class="row"><input name="nn" placeholder="Tên cột mới (tuỳ chọn)" maxlength="60"></div>`, async (m) => {
+        for (const r of $$("[data-sid]", m)) {
+          const n = $("[name=n]", r).value.trim();
+          await must(sb.from("td_stages").update(n ? { name: n, position: Number($("[name=p]", r).value) || 0, kind: $("[name=k]", r).value } : { deleted_at: new Date().toISOString() }).eq("id", r.dataset.sid));
+        }
+        const nn = $("[name=nn]", m).value.trim();
+        if (nn) await must(sb.from("td_stages").insert({ workspace_id: W(), name: nn, position: stages.length + 1 }));
+        route();
+      });
+    });
+  }
+
+  // ===== Nhân viên (trong Cài đặt) =====
+  async function staffPanel(box) {
+    const ppl = await people();
+    box.innerHTML = `<h3>Người trong shop</h3>${ppl.map((p) => `<p>${esc(p.name)} <span class="muted">${esc(p.email || "")} · ${p.role === "chu" ? "chủ shop" : "nhân viên"}</span></p>`).join("")}
+      ${state.ws?.role === "chu" || state.isOwner ? `<form id="sf" class="row"><input name="e" type="email" placeholder="email nhân viên" required><input name="n" placeholder="tên"><button class="btn">Thêm nhân viên</button></form>
+      <p class="muted">Nhân viên nhận email để tự đặt mật khẩu, vào luuvantuan.com/app/. Họ chỉ thấy việc giao cho mình.</p>` : ""}`;
+    $("#sf", box)?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const r = await fn("them-nhan-vien", { email: $("[name=e]", e.target).value.trim(), name: $("[name=n]", e.target).value.trim() });
+        toast(r.mailed ? "Đã thêm và gửi email cho nhân viên" : "Đã thêm. Chưa gửi được email, báo nhân viên vào /app bấm Quên mật khẩu.");
+        _people = null; staffPanel(box);
+      } catch (err) { toast(err.message, true); }
     });
   }
 
@@ -1055,7 +1285,9 @@
   async function settings() {
     const main = shell("cai-dat", `<h1>Cài đặt</h1><div class="panel" id="bank">Đang tải…</div>
       <form class="panel" id="rf"><h3>Email nhận thư trả lời</h3><p class="muted">Khách bấm "Trả lời" trên thư của shop thì thư về địa chỉ này. Để trống thì khách không trả lời được.</p>
-        <label class="f">Email<input name="r" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>`);
+        <label class="f">Email<input name="r" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>
+      <div class="panel" id="staff">Đang tải…</div>`);
+    staffPanel($("#staff", main));
     sb.from("td_workspaces").select("reply_to").eq("id", W()).maybeSingle().then(({ data }) => { if (data?.reply_to) $("#rf [name=r]").value = data.reply_to; });
     $("#rf", main).addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1126,6 +1358,11 @@
     ["td_orders", "Đơn hàng", "id, code, name, amount, deleted_at", (r) => `${esc(r.code)} <span class="muted">${esc(r.name || "")} · ${money(r.amount)}</span>`],
     ["td_coupons", "Mã giảm giá", "id, code, deleted_at", (r) => esc(r.code)],
     ["td_comment_rules", "Luật trả lời bình luận", "id, keywords, dm_text, deleted_at", (r) => `${esc((r.keywords || []).join(", ") || "(mọi bình luận)")} <span class="muted">${esc(String(r.dm_text || "").slice(0, 60))}</span>`],
+    ["td_deals", "Cơ hội chốt đơn", "id, title, value, deleted_at", (r) => `${esc(r.title)} <span class="muted">${money(r.value)}</span>`],
+    ["td_stages", "Cột chốt đơn", "id, name, deleted_at", (r) => esc(r.name)],
+    ["td_tasks", "Việc", "id, title, deleted_at", (r) => esc(r.title)],
+    ["td_notes", "Ghi chú khách", "id, body, author_name, deleted_at", (r) => `${esc(String(r.body).slice(0, 80))} <span class="muted">${esc(r.author_name || "")}</span>`],
+    ["td_contact_links", "Quan hệ giữa khách", "id, label, deleted_at", (r) => esc(r.label)],
   ];
   async function trash() {
     const main = shell("thung-rac", `<h1>Thùng rác</h1><p class="muted">Thứ gì xoá cũng nằm ở đây, bấm "Khôi phục" là quay lại như cũ.</p><div id="list">Đang tải…</div>`);
