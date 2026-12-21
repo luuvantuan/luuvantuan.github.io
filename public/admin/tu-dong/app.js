@@ -55,6 +55,14 @@
 
   // ===== Đăng nhập =====
   async function boot() {
+    // Link "Đặt mật khẩu" trong thư (sau khi mua gói hoặc quên mật khẩu): đăng nhập bằng mã một lần rồi bắt đặt mật khẩu
+    if (MODE === "app" && location.hash.startsWith("#/kich-hoat")) {
+      const t = new URLSearchParams(location.hash.split("?")[1] || "").get("t") || "";
+      history.replaceState(null, "", location.pathname);
+      const { error } = await sb.auth.verifyOtp({ token_hash: t, type: "recovery" });
+      if (error) return loginForm("Link đã hết hạn hoặc đã dùng. Bấm Quên mật khẩu để nhận link mới.");
+      return changePassword(true);
+    }
     const { data: s } = await sb.auth.getSession();
     if (!s.session) return MODE === "app" ? loginForm() : needLogin("Anh chưa đăng nhập.");
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -94,12 +102,26 @@
       <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
       <label class="f">Mật khẩu<input name="pw" type="password" autocomplete="current-password" required></label>
       <p class="err">${esc(msg)}</p><button class="btn primary">Đăng nhập</button>
+      <p><a href="#" id="forgot">Quên mật khẩu?</a></p>
       <p class="muted">Chưa có tài khoản? Liên hệ Lưu Văn Tuấn để được cấp.</p></form>`;
+    $("#forgot").addEventListener("click", (e) => { e.preventDefault(); forgotForm(); });
     $("#lf").addEventListener("submit", async (e) => {
       e.preventDefault();
       const { error } = await sb.auth.signInWithPassword({ email: e.target.email.value.trim(), password: e.target.pw.value });
       if (error) return loginForm("Email hoặc mật khẩu chưa đúng.");
       boot();
+    });
+  }
+  function forgotForm() {
+    app.innerHTML = `<form class="login" id="ff"><h1>Quên mật khẩu</h1><p class="muted">Nhập email đăng nhập, chúng tôi gửi link đặt mật khẩu mới vào email đó.</p>
+      <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
+      <p class="err" id="fe"></p><button class="btn primary">Gửi link</button> <a href="#" id="back">Quay lại</a></form>`;
+    $("#back").addEventListener("click", (e) => { e.preventDefault(); loginForm(); });
+    $("#ff").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = $("[name=email]", e.target).value.trim();
+      try { await fetch(FunnelRender.FN + "/quen-mat-khau", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); } catch (_) { /* vẫn báo như nhau */ }
+      app.innerHTML = `<div class="login"><h1>Đã gửi</h1><p>Nếu email này có tài khoản, bạn sẽ nhận link đặt mật khẩu trong vài phút. Nhớ xem cả thư mục Spam.</p><p><a class="btn" href="/app/">Về trang đăng nhập</a></p></div>`;
     });
   }
   async function mfaForm(msg = "") {
@@ -144,6 +166,7 @@
     ["mau", "📚", "Thư viện mẫu"],
     ["huong-dan", "📘", "Hướng dẫn"],
     ["cai-dat", "⚙️", "Cài đặt"],
+    ["tai-khoan", "👤", "Tài khoản"],
     ["thung-rac", "🗑️", "Thùng rác"],
   ];
   const wsPicker = () => state.wsList.length > 1
@@ -167,7 +190,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -304,6 +327,7 @@
         `<div class="row">${inp("price", "Giá bán (đồng)", 'type="number" min="0" step="1000" data-num')}${inp("old_price", "Giá cũ, gạch đi (tuỳ chọn)", 'type="number" min="0" step="1000" data-num')}</div>` +
         `<div class="f"><label class="chk"><input type="checkbox" data-bool="allow_qty" ${b.allow_qty ? "checked" : ""}> Cho chọn số lượng</label><label class="chk"><input type="checkbox" data-bool="need_address" ${b.need_address ? "checked" : ""}> Hỏi địa chỉ nhận hàng</label></div>` +
         inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", 'placeholder="Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào)."') + inp("message", "Lời nhắn thêm sau khi đặt (tuỳ chọn)") +
+        (state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
         `<p class="muted">Khách đặt xong sẽ thấy mã QR chuyển khoản đúng số tiền, nội dung là mã đơn. Tài khoản nhận tiền đặt ở mục Cài đặt. Đơn hiện ở mục Đơn hàng.</p>`; break;
       case "countdown": body = inp("label", "Dòng chữ") + `<label class="f">Kết thúc lúc<input type="datetime-local" data-k="until" data-dt value="${b.until ? new Date(b.until).toISOString().slice(0, 16) : ""}"></label>` + al(); break;
       case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;
@@ -787,9 +811,9 @@
       const o = rows.find((r) => r.id === id);
       if (e.target.matches("[data-paid]")) {
         if (!confirm(`Xác nhận đã nhận ${money(o.amount)} cho đơn ${o.code}? Nhớ kiểm tra tài khoản ngân hàng trước.`)) return;
-        const { error } = await sb.rpc("td_xac_nhan_thanh_toan", { p_order: id });
-        if (error) return toast(error.message, true);
-        toast("Đã ghi nhận thanh toán"); route();
+        try { const r = await fn("da-nhan-tien", { order_id: id }); toast(r.account ? `Đã ghi nhận, đã gửi tài khoản tới ${r.account}` : "Đã ghi nhận thanh toán"); }
+        catch (err) { toast(err.message, true); }
+        route();
       }
       if (e.target.matches("[data-cancel]")) {
         if (!confirm(`Huỷ đơn ${o.code}? Mở lại được bất cứ lúc nào.`)) return;
@@ -828,6 +852,27 @@
       const { error } = await sb.rpc("td_set_bank", { p_ws: W(), p_bank: bank, p_account: f.elements.acc.value.trim(), p_holder: holder });
       if (error) return toast(error.message, true);
       toast("Đã lưu tài khoản nhận tiền"); route();
+    });
+  }
+
+  // ===== Tài khoản: tự đổi tên, email, mật khẩu =====
+  async function account() {
+    const { data: u } = await sb.auth.getUser();
+    const me = u.user || {};
+    const main = shell("tai-khoan", `<h1>Tài khoản</h1>
+      <form class="panel" id="nf"><h3>Tên</h3><label class="f">Họ tên<input name="n" value="${esc(me.user_metadata?.full_name || "")}"></label><button class="btn primary">Lưu tên</button></form>
+      <form class="panel" id="ef"><h3>Email đăng nhập</h3><p class="muted">Hiện tại: <b>${esc(me.email || "")}</b>. Đổi email thì hệ thống gửi thư xác nhận tới email mới; bấm link trong thư là xong.</p>
+        <label class="f">Email mới<input name="e" type="email" required></label><button class="btn">Đổi email</button></form>
+      <div class="panel"><h3>Mật khẩu</h3><a class="btn" href="#/mat-khau">Đổi mật khẩu</a></div>`);
+    $("#nf", main).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await sb.auth.updateUser({ data: { full_name: $("[name=n]", e.target).value.trim() } });
+      error ? toast(error.message, true) : toast("Đã lưu tên");
+    });
+    $("#ef", main).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await sb.auth.updateUser({ email: $("[name=e]", e.target).value.trim() });
+      error ? toast(error.message, true) : toast("Đã gửi thư xác nhận tới email mới");
     });
   }
 

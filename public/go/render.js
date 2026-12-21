@@ -85,13 +85,13 @@
       }
       case "order": {
         const price = Math.round(Number(b.price) || 0);
-        return `<form class="fb-form fb-order" novalidate data-block="${idx}" data-price="${price}" data-msg="${esc(b.message || "")}">
+        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-msg="${esc(b.message || "")}">
           ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
           <div class="fb-order-item"><span>${esc(b.product || "Sản phẩm")}</span><span>${b.old_price ? `<s>${esc(vnd(b.old_price))}</s> ` : ""}<b>${vnd(price)}</b></span></div>
           ${b.allow_qty ? `<label class="fb-field fb-qty"><span>Số lượng</span><input name="qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>` : ""}
           <label class="fb-field"><span>Họ tên</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
           <label class="fb-field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel"></label>
-          <label class="fb-field"><span>Email (không bắt buộc)</span><input name="email" type="email" autocomplete="email"></label>
+          <label class="fb-field"><span>${b.provision ? "Email (để nhận tài khoản)" : "Email (không bắt buộc)"}</span><input name="email" type="email" autocomplete="email"></label>
           ${b.need_address ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
           <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
           <label class="fb-consent"><input type="checkbox" name="consent"> <span>${esc(b.consent || "Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào).")}</span></label>
@@ -194,6 +194,7 @@
         msg.className = "fb-form-msg";
         if (opts.preview) { msg.textContent = "Đây là bản xem trước, đơn không gửi đi."; return; }
         if (!payload.name || payload.phone.replace(/\D/g, "").length < 9) { msg.textContent = "Bạn điền họ tên và số điện thoại nhé."; msg.classList.add("err"); return; }
+        if (form.dataset.needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(payload.email)) { msg.textContent = "Bạn điền email để nhận tài khoản nhé."; msg.classList.add("err"); return; }
         if (form.elements.address && !payload.address) { msg.textContent = "Bạn điền địa chỉ nhận hàng nhé."; msg.classList.add("err"); return; }
         btn.disabled = true;
         try {
