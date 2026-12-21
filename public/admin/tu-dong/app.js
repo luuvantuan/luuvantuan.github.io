@@ -236,6 +236,7 @@
     return $("#main");
   }
   function route() {
+    document.body.classList.remove("vb-full");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
     const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
@@ -428,7 +429,7 @@
     let page = pages.find((p) => String(p.id) === String(pageId)) || pages[0];
     let dirty = false;
 
-    main.innerHTML = `<div class="head"><div><a href="#/pheu" class="muted">← Phễu</a><h1>${esc(f.name)}</h1>
+    main.innerHTML = `${page ? '<div class="vbx-top">' : ""}<div class="head"><div><a href="#/pheu" class="muted">← Phễu</a><h1>${esc(f.name)}</h1>
         <div class="muted">luuvantuan.com/go/?p=${esc(f.slug)} · ${f.status === "chay" ? "đang chạy" : "nháp, khách chưa xem được"}</div></div>
       <div class="row"><button class="btn" id="fset">Cài đặt phễu</button>
         <button class="btn ${f.status === "chay" ? "" : "primary"}" id="pub">${f.status === "chay" ? "Tạm dừng" : "Cho chạy"}</button>
@@ -436,7 +437,8 @@
       <div class="steps">${pages.map((p, i) => `<a href="#/pheu/${id}/${p.id}" class="step ${p.id === page?.id ? "on" : ""}">Bước ${i + 1}: ${esc(p.title || "Không tên")} <small>${p.views} xem</small></a>`).join("")}
         <button class="btn sm" id="addp">+ Thêm bước</button></div>
       ${page ? `<div class="row vb-top"><label class="f grow">Tên bước<input id="ptitle" value="${esc(page.title)}"></label>
-          <button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span><button class="btn danger sm" id="delp">Xoá bước</button></div>
+          <button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span><button class="btn danger sm" id="delp">Xoá bước</button>
+          <span class="vb-dev"><button type="button" class="btn sm" id="dev-d" title="Xem trên máy tính">💻</button><button type="button" class="btn sm" id="dev-m" title="Xem trên điện thoại">📱</button></span></div></div>
         <div class="vb">
           <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
             <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa.</p></div>
@@ -444,6 +446,7 @@
           <div class="vb-side" id="side"></div>
         </div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
 
+    if (page) document.body.classList.add("vb-full");
     const blocks = page ? JSON.parse(JSON.stringify(page.blocks || [])) : [];
     const theme = page ? { ...(page.theme || {}) } : {};
     let sel = null;
@@ -562,6 +565,8 @@
         mark(); redraw();
       });
       $(".vb").addEventListener("dragend", () => { drag = null; hideLine(); });
+      $("#dev-d").addEventListener("click", () => cv.classList.remove("mobile"));
+      $("#dev-m").addEventListener("click", () => cv.classList.add("mobile"));
       $("#ptitle").addEventListener("input", (e) => { page.title = e.target.value; mark(); });
       $("#save").addEventListener("click", async () => {
         await must(sb.from("td_pages").update({ title: page.title, blocks, theme }).eq("id", page.id));
