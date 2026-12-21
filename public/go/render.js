@@ -85,7 +85,8 @@
       }
       case "order": {
         const price = Math.round(Number(b.price) || 0);
-        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-msg="${esc(b.message || "")}">
+        const bump = Math.round(Number(b.bump_price) || 0);
+        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-bump="${bump}" data-msg="${esc(b.message || "")}" data-upsell="${esc(b.upsell_text || "")}">
           ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
           <div class="fb-order-item"><span>${esc(b.product || "Sản phẩm")}</span><span>${b.old_price ? `<s>${esc(vnd(b.old_price))}</s> ` : ""}<b>${vnd(price)}</b></span></div>
           ${b.allow_qty ? `<label class="fb-field fb-qty"><span>Số lượng</span><input name="qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>` : ""}
@@ -94,6 +95,8 @@
           <label class="fb-field"><span>${b.provision ? "Email (để nhận tài khoản)" : "Email (không bắt buộc)"}</span><input name="email" type="email" autocomplete="email"></label>
           ${b.need_address ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
           <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
+          ${bump > 0 ? `<label class="fb-bump"><input type="checkbox" name="bump"> <span><b>Thêm ${esc(b.bump_product || "món kèm")} (${vnd(bump)})</b>${b.bump_text ? ` ${esc(b.bump_text)}` : ""}</span></label>` : ""}
+          ${b.allow_coupon ? `<label class="fb-field"><span>Mã giảm giá (nếu có)</span><input name="coupon" type="text" maxlength="40" autocomplete="off"></label>` : ""}
           <label class="fb-consent"><input type="checkbox" name="consent"> <span>${esc(b.consent || "Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào).")}</span></label>
           <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="fb-order-total">Tổng: <b>${vnd(price)}</b></div>
@@ -178,8 +181,9 @@
     root.querySelectorAll(".fb-order").forEach((form) => {
       const price = Number(form.dataset.price) || 0;
       const totalEl = form.querySelector(".fb-order-total b");
-      const qtyEl = form.elements.qty;
-      if (qtyEl) qtyEl.addEventListener("input", () => { totalEl.textContent = vnd(price * Math.max(1, Math.min(99, parseInt(qtyEl.value, 10) || 1))); });
+      const qtyEl = form.elements.qty, bumpEl = form.elements.bump, bump = Number(form.dataset.bump) || 0;
+      const upd = () => { totalEl.textContent = vnd(price * (qtyEl ? Math.max(1, Math.min(99, parseInt(qtyEl.value, 10) || 1)) : 1) + (bumpEl?.checked ? bump : 0)); };
+      qtyEl?.addEventListener("input", upd); bumpEl?.addEventListener("change", upd);
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = form.querySelector(".fb-form-msg");
@@ -189,7 +193,7 @@
           funnel: data.funnel, step: data.step, block: Number(form.dataset.block),
           qty: qtyEl ? parseInt(qtyEl.value, 10) || 1 : 1,
           name: val("name"), phone: val("phone"), email: val("email"), address: val("address"), note: val("note"),
-          website: val("website"), consent: !!form.elements.consent?.checked,
+          website: val("website"), consent: !!form.elements.consent?.checked, bump: !!bumpEl?.checked, coupon: val("coupon"),
         };
         msg.className = "fb-form-msg";
         if (opts.preview) { msg.textContent = "Đây là bản xem trước, đơn không gửi đi."; return; }
@@ -201,7 +205,8 @@
           const r = await fetch(FN + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
-          form.outerHTML = payBox(j, form.dataset.msg);
+          const next = form.dataset.upsell ? `?p=${encodeURIComponent(data.funnel)}&b=${Number(data.step) + 1}` : "";
+          form.outerHTML = payBox(j, form.dataset.msg, next ? `<a class="fb-btn fb-upsell" href="${next}">${esc(form.dataset.upsell)}</a>` : "");
         } catch (err) {
           msg.textContent = err.message; msg.classList.add("err");
           btn.disabled = false;
@@ -215,7 +220,7 @@
     });
   }
 
-  function payBox(j, extra) {
+  function payBox(j, extra, upsell = "") {
     const p = j.pay;
     const qr = p ? qrUrl(p, j.amount, j.code) : "";
     const row = (k, v, copy) => `<div class="fb-pay-row"><span>${k}</span><b>${esc(v)}</b>${copy ? `<button type="button" class="fb-copy" data-copy="${esc(copy)}">Chép</button>` : ""}</div>`;
@@ -231,7 +236,9 @@
       <p class="fb-pay-note">Nhớ giữ đúng nội dung <b>${esc(j.code)}</b> để shop nhận ra đơn của bạn. Shop xác nhận khi nhận được tiền.</p>`
       : `<p>Tổng tiền: <b>${esc(vnd(j.amount))}</b>. Shop sẽ liên hệ với bạn qua số điện thoại để xác nhận đơn.</p>`}
       ${extra ? `<p>${esc(extra)}</p>` : ""}
+      ${j.discount ? `<p class="fb-pay-note">Đã giảm ${esc(vnd(j.discount))} nhờ mã giảm giá.</p>` : ""}
       ${j.confirm ? `<p class="fb-pay-note">Kiểm tra hộp thư để xác nhận nhận email nhé.</p>` : ""}
+      ${upsell}
     </div>`;
   }
 
