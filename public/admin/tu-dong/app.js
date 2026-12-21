@@ -60,7 +60,7 @@
       const t = new URLSearchParams(location.hash.split("?")[1] || "").get("t") || "";
       history.replaceState(null, "", location.pathname);
       const { error } = await sb.auth.verifyOtp({ token_hash: t, type: "recovery" });
-      if (error) return loginForm("Link đã hết hạn hoặc đã dùng. Bấm Quên mật khẩu để nhận link mới.");
+      if (error) { forgotForm("Link này đã hết hạn hoặc đã dùng (mỗi link chỉ dùng được một lần, trong 1 giờ). Nhập email để nhận link mới."); return; }
       return changePassword(true);
     }
     const { data: s } = await sb.auth.getSession();
@@ -150,13 +150,16 @@
       boot();
     });
   }
-  function forgotForm() {
-    app.innerHTML = `<form class="login" id="ff"><h1>Quên mật khẩu</h1><p class="muted">Nhập email đăng nhập, chúng tôi gửi link đặt mật khẩu mới vào email đó.</p>
+  function forgotForm(note = "") {
+    app.innerHTML = `<form class="login" id="ff"><h1>Quên mật khẩu</h1>${note ? `<p class="err">${esc(note)}</p>` : ""}<p class="muted">Nhập email đăng nhập, chúng tôi gửi link đặt mật khẩu mới vào email đó. Chỉ bấm một lần và dùng link trong thư <b>mới nhất</b>.</p>
       <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
       <p class="err" id="fe"></p><button class="btn primary">Gửi link</button> <a href="#" id="back">Quay lại</a></form>`;
     $("#back").addEventListener("click", (e) => { e.preventDefault(); loginForm(); });
+    let sending = false;
     $("#ff").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (sending) return;
+      sending = true; const sb0 = $("#ff button.primary"); if (sb0) { sb0.disabled = true; sb0.textContent = "Đang gửi…"; }
       const email = $("[name=email]", e.target).value.trim();
       try { await fetch(FunnelRender.FN + "/quen-mat-khau", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); } catch (_) { /* vẫn báo như nhau */ }
       app.innerHTML = `<div class="login"><h1>Đã gửi</h1><p>Nếu email này có tài khoản, bạn sẽ nhận link đặt mật khẩu trong vài phút. Nhớ xem cả thư mục Spam.</p><p><a class="btn" href="/app/">Về trang đăng nhập</a></p></div>`;
