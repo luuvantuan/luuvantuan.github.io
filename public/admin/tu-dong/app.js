@@ -415,7 +415,7 @@
     }
     const BGO = [["", "Mặc định"], ["nhat", "Nhạt"], ["mau", "Màu chủ đạo"], ["toi", "Tối"], ["anh", "Ảnh nền"]];
     body += `<div class="row"><label class="f">Nền của khối<select data-k="bg">${BGO.map(([k, v]) => `<option value="${k}" ${(b.bg || "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${b.bg === "anh" ? inp("bgimg", "Link ảnh nền (ảnh của anh hoặc ảnh miễn phí bản quyền)") : ""}</div>`;
-    return `<div class="blk" data-i="${i}"><div class="blk-head"><b>${BLOCKS[b.type]?.label || b.type}</b>
+    return `<div class="blk" data-i="${i}"><div class="blk-head"><span class="grip" draggable="true" title="Kéo để đổi chỗ khối">⠿</span><b>${BLOCKS[b.type]?.label || b.type}</b>
       <span><button type="button" class="icon" data-act="up" title="Lên">↑</button><button type="button" class="icon" data-act="down" title="Xuống">↓</button><button type="button" class="icon" data-act="del" title="Xoá">✕</button></span></div>${body}</div>`;
   }
 
@@ -482,6 +482,37 @@
         if (btn.dataset.act === "down" && i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]];
         mark(); draw();
       });
+      // Kéo thả đổi chỗ khối: nắm tay cầm ⠿ rồi thả lên khối khác (nửa trên = chèn trước, nửa dưới = chèn sau)
+      let dragFrom = null;
+      const clearDrop = () => $$(".blk.drop-before,.blk.drop-after,.blk.dragging", $("#blocks")).forEach((x) => x.classList.remove("drop-before", "drop-after", "dragging"));
+      $("#blocks").addEventListener("dragstart", (e) => {
+        const g = e.target.closest(".grip"); if (!g) return;
+        const box = g.closest(".blk"); dragFrom = Number(box.dataset.i);
+        e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragFrom));
+        try { e.dataTransfer.setDragImage(box, 20, 20); } catch (_) { /* trình duyệt cũ */ }
+        box.classList.add("dragging");
+      });
+      $("#blocks").addEventListener("dragover", (e) => {
+        if (dragFrom === null) return;
+        const box = e.target.closest(".blk"); if (!box) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = "move";
+        const r = box.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+        $$(".blk.drop-before,.blk.drop-after", $("#blocks")).forEach((x) => x.classList.remove("drop-before", "drop-after"));
+        box.classList.add(after ? "drop-after" : "drop-before");
+      });
+      $("#blocks").addEventListener("drop", (e) => {
+        if (dragFrom === null) return;
+        const box = e.target.closest(".blk"); if (!box) { clearDrop(); dragFrom = null; return; }
+        e.preventDefault();
+        const r = box.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+        let to = Number(box.dataset.i) + (after ? 1 : 0);
+        const from = dragFrom; dragFrom = null; clearDrop();
+        if (to > from) to--;
+        if (to === from) return;
+        const [moved] = blocks.splice(from, 1); blocks.splice(to, 0, moved);
+        mark(); draw();
+      });
+      $("#blocks").addEventListener("dragend", () => { dragFrom = null; clearDrop(); });
       $("#addb").addEventListener("change", (e) => { if (!e.target.value) return; blocks.push(BLOCKS[e.target.value].make()); e.target.value = ""; mark(); draw(); });
       $$("[data-t]").forEach((el) => el.addEventListener("input", () => { theme[el.dataset.t] = el.value; mark(); preview(); }));
       $("#ptitle").addEventListener("input", (e) => { page.title = e.target.value; mark(); });

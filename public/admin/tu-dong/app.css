@@ -143,3 +143,13 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 .bub .muted{font-size:11px}
 .ib-form textarea{width:100%}
 @media (max-width:800px){.inbox{grid-template-columns:1fr}.ib-list{max-height:35vh}}
+
+/* Kéo thả khối trong trình soạn trang */
+.blk-head .grip{cursor:grab;user-select:none;font-size:20px;line-height:1;padding:0 8px 0 2px;opacity:.55}
+.blk-head .grip:hover{opacity:1}
+.blk.dragging{opacity:.45}
+.blk.drop-before{box-shadow:0 -3px 0 0 #1f7a3a}
+.blk.drop-after{box-shadow:0 3px 0 0 #1f7a3a}
+
+.blk-head{justify-content:flex-start}
+.blk-head b{margin-right:auto}
