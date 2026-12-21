@@ -178,6 +178,7 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 .fb-blk{position:relative;outline:2px solid transparent;outline-offset:3px;border-radius:6px;cursor:pointer;min-height:10px}
 .fb-blk:hover{outline-color:rgba(31,122,58,.45)}
 .fb-blk.sel{outline-color:#1f7a3a}
+.vb-editing{outline:2px dashed #4fbf72!important;outline-offset:4px;white-space:pre-wrap;cursor:text;min-width:40px;border-radius:4px}
 .vb-tb{position:absolute;top:-18px;right:6px;display:flex;gap:2px;background:#1f7a3a;border-radius:8px;padding:2px 4px;z-index:30;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .vb-tb button,.vb-grip{background:none;border:0;color:#fff;font-size:15px;cursor:pointer;padding:2px 7px;line-height:1.2;font-family:inherit}
 .vb-grip{cursor:grab}

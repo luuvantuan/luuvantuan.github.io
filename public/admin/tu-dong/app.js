@@ -449,7 +449,7 @@
           <span class="vb-dev"><button type="button" class="btn sm" id="dev-d" title="Xem trên máy tính">💻</button><button type="button" class="btn sm" id="dev-m" title="Xem trên điện thoại">📱</button></span></div></div>
         <div class="vb">
           <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
-            <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa.</p></div>
+            <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa. <b>Bấm đúp vào chữ</b> (tiêu đề, đoạn chữ, nút) để gõ ngay trên trang.</p></div>
           <div class="vb-page"><div id="pv"></div><div class="vb-dropend">＋ Kéo khối từ cột bên trái thả vào đây để thêm xuống cuối trang</div><div id="dropline"></div></div>
           <div class="vb-side" id="side"></div>
         </div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
@@ -526,6 +526,42 @@
         const tb = e.target.closest(".vb-tb button"), blk = e.target.closest(".fb-blk");
         if (tb && blk) { act(tb.dataset.a, Number(blk.dataset.bi)); return; }
         if (blk) select(Number(blk.dataset.bi)); else { sel = null; renderSide(); decorate(); }
+      });
+      // Bấm đúp vào chữ trên trang để gõ trực tiếp (tiêu đề, đoạn chữ, chữ trên nút, lời mời trên form). Enter hoặc bấm ra ngoài: lưu; Esc: bỏ
+      const INLINE = { heading: [[".fb-h", "text", false]], text: [[".fb-text", "text", true]], button: [[".fb-btn", "label", false]], form: [[".fb-form-title", "title", false]] };
+      pvEl().addEventListener("dblclick", (e) => {
+        const blk = e.target.closest(".fb-blk"); if (!blk) return;
+        const i = Number(blk.dataset.bi), b = blocks[i];
+        for (const [css, field, multi] of INLINE[b?.type] || []) {
+          const el = e.target.closest(css);
+          if (!el || !blk.contains(el) || el.isContentEditable) continue;
+          e.preventDefault();
+          sel = i; renderSide(); decorate();
+          el.contentEditable = "plaintext-only";
+          if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+          el.classList.add("vb-editing");
+          el.textContent = String(b[field] ?? "");
+          el.focus();
+          const rg = document.createRange(); rg.selectNodeContents(el);
+          const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+          let closed = false;
+          const onBlur = () => finish(true);
+          const onKey = (ev) => {
+            if (ev.isComposing) return;
+            if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+            else if (ev.key === "Enter" && (!multi || ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); finish(true); }
+          };
+          const finish = (save) => {
+            if (closed) return; closed = true;
+            const raw = el.innerText.replace(/\u00a0/g, " ");
+            const v = multi ? raw.replace(/\s+$/, "") : raw.replace(/\s*\n\s*/g, " ").trim();
+            el.removeEventListener("blur", onBlur); el.removeEventListener("keydown", onKey);
+            if (save && v !== String(b[field] ?? "")) { b[field] = v; mark(); }
+            redraw();
+          };
+          el.addEventListener("blur", onBlur); el.addEventListener("keydown", onKey);
+          return;
+        }
       });
       // Bấm khối ở cột trái: thêm sau khối đang chọn (hoặc cuối trang)
       $(".vb-pal").addEventListener("click", (e) => {
