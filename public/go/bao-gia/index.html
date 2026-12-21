@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo giá</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/go/f.css?v=4">
+<link rel="stylesheet" href="/go/phieu.css?v=1">
+</head>
+<body>
+<div class="ph" id="ph"><p>Đang tải…</p></div>
+<script src="/go/phieu.js?v=1"></script>
+<script>
+(async () => {
+  const { t, call, esc, money, itemsTable, qrBox, box } = window.PHIEU;
+  const draw = (j) => {
+    if (j.error) return box(`<h2>Báo giá</h2><p>${esc(j.error)}</p>`);
+    box(`<div class="ph-head"><div><div class="ph-shop">${esc(j.shop)}</div><h1>Báo giá ${esc(j.code)}</h1>${j.title ? `<p>${esc(j.title)}</p>` : ""}</div>
+      <div class="ph-meta">${j.to ? `Gửi: <b>${esc(j.to)}</b><br>` : ""}${j.valid_until ? `Hiệu lực đến: ${new Date(j.valid_until).toLocaleDateString("vi-VN")}` : ""}</div></div>
+      ${itemsTable(j.items, j.discount, j.total)}
+      ${j.note ? `<p class="ph-note">${esc(j.note)}</p>` : ""}
+      <div id="act" class="noprint"></div>`);
+    const act = document.getElementById("act");
+    if (j.status === "dong-y") {
+      act.innerHTML = `<p class="ph-ok">✓ ${esc(j.accepted_name || "Khách")} đã đồng ý lúc ${new Date(j.accepted_at).toLocaleString("vi-VN")}.</p>
+        ${j.order ? (j.order.paid ? `<p class="ph-ok">Đã thanh toán. <a href="/go/hoa-don/?t=${esc(j.order.token)}">Xem hoá đơn</a></p>` : qrBox(j.pay, j.order.amount, j.order.code) + `<p><a href="/go/hoa-don/?t=${esc(j.order.token)}">Xem hoá đơn ${esc(j.order.code)}</a></p>`) : ""}`;
+    } else if (j.status === "tu-choi" || j.expired) {
+      act.innerHTML = `<p>Báo giá này đã hết hiệu lực. Bạn liên hệ ${esc(j.shop)} để nhận báo giá mới nhé.</p>`;
+    } else {
+      act.innerHTML = `<label class="ph-f">Tên người đồng ý<input id="nm" value="${esc(j.to || "")}" maxlength="80"></label>
+        <button class="fb-btn" id="ok">Tôi đồng ý báo giá này</button><p class="muted">Bấm đồng ý là shop nhận được đơn và hiện mã QR để bạn chuyển khoản.</p>`;
+      document.getElementById("ok").addEventListener("click", async (e) => {
+        e.target.disabled = true;
+        const r = await call("bao-gia", "&dong-y=1", { name: document.getElementById("nm").value.trim() });
+        if (r.error) { alert(r.error); e.target.disabled = false; return; }
+        draw(r);
+      });
+    }
+  };
+  draw(await call("bao-gia"));
+})();
+</script>
+</body>
+</html>

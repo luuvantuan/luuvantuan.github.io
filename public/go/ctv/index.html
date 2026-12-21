@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cộng tác viên</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/go/f.css?v=4">
+<link rel="stylesheet" href="/go/phieu.css?v=1">
+</head>
+<body>
+<div class="ph" id="ph"><p>Đang tải…</p></div>
+<script src="/go/phieu.js?v=1"></script>
+<script>
+(async () => {
+  const { call, esc, money, box } = window.PHIEU;
+  const j = await call("ctv");
+  if (j.error) return box(`<h2>Cộng tác viên</h2><p>${esc(j.error)}</p>`);
+  box(`<div class="ph-shop">${esc(j.shop)}</div><h1>Chào ${esc(j.name)}</h1>
+    <p>Mã giới thiệu: <b>${esc(j.code)}</b> · hoa hồng ${Number(j.rate_pct)}% trên đơn đã trả tiền${j.active ? "" : " · <b>đang tạm ngưng</b>"}</p>
+    <table class="ph-t"><tr><td>Khách bạn giới thiệu</td><td class="r"><b>${j.khach}</b></td></tr><tr><td>Hoa hồng chờ nhận</td><td class="r"><b>${money(j.cho_tra)}</b></td></tr><tr><td>Đã nhận</td><td class="r">${money(j.da_tra)}</td></tr></table>
+    ${j.links.length ? `<h3>Link giới thiệu của bạn</h3>${j.links.map((l) => `<p><b>${esc(l.name)}</b><br><input readonly value="${esc(l.url)}" style="width:100%;padding:6px" onclick="this.select()"></p>`).join("")}<p class="muted">Khách bấm link rồi đăng ký hoặc đặt hàng trong 30 ngày là tính cho bạn.</p>` : ""}
+    <h3>Hoa hồng từng đơn</h3>${j.list.length ? `<table class="ph-t"><tr><th>Ngày</th><th class="r">Tiền đơn</th><th class="r">Hoa hồng</th><th class="r"></th></tr>${j.list.map((m) => `<tr><td>${new Date(m.created_at).toLocaleDateString("vi-VN")}</td><td class="r">${money(m.order_amount)}</td><td class="r">${money(m.amount)}</td><td class="r">${m.status === "da-tra" ? "đã nhận" : m.status === "huy" ? "không tính" : "chờ nhận"}</td></tr>`).join("")}</table>` : '<p class="muted">Chưa có đơn nào.</p>'}`);
+})();
+</script>
+</body>
+</html>

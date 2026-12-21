@@ -4,6 +4,16 @@
  */
 (function (g) {
   "use strict";
+  // Mã cộng tác viên (?ref=MÃ): nhớ 30 ngày cho từng phễu, gửi kèm khi khách đăng ký hoặc đặt hàng
+  function refCode(slug) {
+    try {
+      const k = "td-ref-" + slug, now = Date.now();
+      const q = (new URLSearchParams(location.search).get("ref") || "").toUpperCase();
+      if (/^[A-Z0-9_-]{2,30}$/.test(q)) { localStorage.setItem(k, JSON.stringify({ c: q, t: now })); return q; }
+      const v = JSON.parse(localStorage.getItem(k) || "null");
+      return v && now - v.t < 30 * 86400000 ? v.c : "";
+    } catch (_) { return ""; }
+  }
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
   const FN = SB_URL + "/functions/v1/tu-dong";
 
@@ -112,6 +122,7 @@
   }
 
   function render(data, root, opts = {}) {
+    if (!opts.preview && data && data.funnel) refCode(data.funnel);
     const t = data.theme || {};
     const accent = color(t.accent, "#1f7a3a");
     const ctx = {
@@ -152,7 +163,7 @@
         const btn = form.querySelector("button");
         const val = (n) => form.elements[n]?.value?.trim() || "";
         const payload = {
-          funnel: data.funnel, step: data.step,
+          funnel: data.funnel, step: data.step, ref: refCode(data.funnel),
           name: val("name"), email: val("email"), phone: val("phone"), website: val("website"),
           consent: !!form.elements.consent?.checked,
         };
@@ -190,7 +201,7 @@
         const btn = form.querySelector("button");
         const val = (n) => form.elements[n]?.value?.trim() || "";
         const payload = {
-          funnel: data.funnel, step: data.step, block: Number(form.dataset.block),
+          funnel: data.funnel, step: data.step, block: Number(form.dataset.block), ref: refCode(data.funnel),
           qty: qtyEl ? parseInt(qtyEl.value, 10) || 1 : 1,
           name: val("name"), phone: val("phone"), email: val("email"), address: val("address"), note: val("note"),
           website: val("website"), consent: !!form.elements.consent?.checked, bump: !!bumpEl?.checked, coupon: val("coupon"),

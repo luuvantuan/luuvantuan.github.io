@@ -126,3 +126,4 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 .pick-list{max-height:260px;overflow:auto}
 .pick{display:block;width:100%;text-align:left;border:1px solid #e3e6ea;background:#fff;border-radius:6px;padding:6px 8px;margin:4px 0;cursor:pointer}
 .pick.on{border-color:#1f7a3a;background:#eaf6ee}
+.ok-note{background:#e2f3e7;color:#17602d;padding:8px 12px;border-radius:8px}
