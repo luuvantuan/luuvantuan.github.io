@@ -18,6 +18,7 @@
   const app = document.getElementById("app");
   const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
   const fail = (t) => { app.innerHTML = `<div class="fb-state">${t}</div>`; };
+  if (!slug) return fail(`Đây là địa chỉ chung của các trang bán hàng. Mỗi trang có đường dẫn riêng, dạng luuvantuan.com/go/?p=ten-trang.<br><br><a href="/">Về trang chủ luuvantuan.com</a>`);
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return fail("Không thấy trang này.");
   try {
     const r = await fetch(FunnelRender.SB_URL + "/rest/v1/rpc/td_trang", {
@@ -26,7 +27,7 @@
       body: JSON.stringify({ p_slug: slug, p_buoc: step }),
     });
     const data = await r.json();
-    if (!r.ok || !data) return fail("Trang này chưa mở hoặc không còn nữa.");
+    if (!r.ok || !data) return fail(`Trang này chưa mở hoặc không còn nữa.<br><br><a href="/">Về trang chủ luuvantuan.com</a>`);
     FunnelRender.render(data, app);
   } catch (e) {
     fail("Mạng đang chậm, bạn tải lại trang nhé.");
