@@ -1326,8 +1326,64 @@
     document.head.append(css, sc);
   }));
 
+  // ===== Mẫu chiến dịch trọn gói: tạo luôn trang landing + sơ đồ nối sẵn (chữ [ ] để anh tự điền, không bịa lời quảng cáo) =====
+  const dfGraph = (nodes, links) => {
+    const data = {};
+    nodes.forEach(([id, name, d, x, y]) => {
+      const v = NODES[name], ins = v.in || 0, outs = v.out ?? 1, inputs = {}, outputs = {};
+      for (let i = 1; i <= ins; i++) inputs["input_" + i] = { connections: [] };
+      for (let i = 1; i <= outs; i++) outputs["output_" + i] = { connections: [] };
+      data[id] = { id, name, data: d, class: "n-" + v.g, html: nodeHtml(name), typenode: false, inputs, outputs, pos_x: x, pos_y: y };
+    });
+    links.forEach(([a, b, o = 1]) => {
+      data[a].outputs["output_" + o].connections.push({ node: String(b), output: "input_1" });
+      data[b].inputs.input_1.connections.push({ node: String(a), input: "output_" + o });
+    });
+    return { drawflow: { Home: { data } } };
+  };
+  const CAMP_TPL = {
+    "thu-khach": { label: "Thu khách rồi nuôi bằng email", build: (slug) => dfGraph([
+      [1, "nguon-pheu", { match: slug }, 40, 100], [2, "gan-nhan", { tag: "khach-moi" }, 310, 100],
+      [3, "gui-email", { subject: "[Tiêu đề thư chào mừng]", body: "Chào {ten},\n\n[Vài câu chào mừng và giới thiệu]\n\n[Tên của bạn]" }, 580, 100],
+      [4, "cho", { days: "2", hours: "0" }, 850, 100],
+      [5, "gui-email", { subject: "[Tiêu đề thư thứ hai]", body: "Chào {ten},\n\n[Nội dung giúp ích cho khách]\n\n[Tên của bạn]" }, 1120, 100],
+      [6, "ket-thuc", {}, 1390, 100]], [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]) },
+    "ban-hang": { label: "Thu khách, gửi link thanh toán, nhắc nếu chưa trả", build: (slug, p) => dfGraph([
+      [1, "nguon-pheu", { match: slug }, 40, 140], [2, "gan-nhan", { tag: "khach-moi" }, 310, 140],
+      [3, "gui-email", { subject: "[Tiêu đề thư giới thiệu sản phẩm]", body: "Chào {ten},\n\n[Giới thiệu ngắn về " + (p.product || "sản phẩm") + "]\n\n[Tên của bạn]" }, 580, 140],
+      [4, "thanh-toan", { product: p.product || "", amount: String(p.price || ""), days: "3" }, 850, 140],
+      [5, "gui-email", { subject: "[Tiêu đề thư cảm ơn]", body: "Chào {ten},\n\nCảm ơn bạn đã thanh toán.\n\n[Bước tiếp theo bạn muốn khách làm]\n\n[Tên của bạn]" }, 1120, 40],
+      [6, "ket-thuc", {}, 1390, 40],
+      [7, "cho", { days: "1", hours: "0" }, 1120, 260],
+      [8, "gui-email", { subject: "[Tiêu đề thư nhắc thanh toán]", body: "Chào {ten},\n\n[Lời nhắc nhẹ nhàng về đơn chưa thanh toán]\n\n[Tên của bạn]" }, 1390, 260],
+      [9, "ket-thuc", {}, 1660, 260]], [[1, 2], [2, 3], [3, 4], [4, 5, 1], [5, 6], [4, 7, 2], [7, 8], [8, 9]]) },
+  };
+  function newFromTemplate() {
+    modal("Chiến dịch từ mẫu trọn gói", `
+      <label class="f">Chọn mẫu<select name="tpl">${Object.entries(CAMP_TPL).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("")}</select></label>
+      <label class="f">Tên chiến dịch<input name="name" required maxlength="80" placeholder="vd. Chè xanh tết 2027"></label>
+      <label class="f">Sản phẩm / dịch vụ<input name="product" required maxlength="120"></label>
+      <label class="f">Giá (đồng, chỉ cho mẫu có thanh toán)<input name="price" type="number" min="0" step="1000"></label>
+      <label class="f">Tiêu đề lớn trên trang landing (để trống là dùng tên sản phẩm)<input name="headline" maxlength="160"></label>
+      <p class="muted">Em tạo luôn trang landing và sơ đồ chiến dịch nối sẵn (đang tắt). Chỗ [ ] trong email anh tự điền rồi mới bật.</p>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        const key = v("tpl"), name = v("name"), product = v("product");
+        if (key === "ban-hang" && !(Number(v("price")) > 0)) { toast("Mẫu bán hàng cần điền giá", true); return false; }
+        const slug = slugify(name) || ("chien-dich-" + Date.now().toString(36));
+        const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name, slug, product }).select("id").single());
+        const pages = quickPages({ goal: "thu", name, product, headline: v("headline"), desc: "", benefits: "", image: "", price: "", zalo: "", look: "xanh", faq: "", gift: "" });
+        await must(sb.from("td_pages").insert(pages.map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
+        const cp = await must(sb.from("td_campaigns").insert({ workspace_id: W(), name, graph: CAMP_TPL[key].build(slug, { product, price: v("price") }) }).select("id").single());
+        toast("Đã tạo trang landing và chiến dịch (đang tắt)");
+        location.hash = `#/tu-dong/${cp.id}`;
+      }, "Tạo chiến dịch");
+    const m = $(".modal");
+    $("[name=name]", m).addEventListener("input", () => {});
+  }
+
   async function campaigns() {
-    const main = shell("tu-dong", `<div class="head"><h1>Chiến dịch</h1><button class="btn primary" id="new">+ Chiến dịch mới</button></div>
+    const main = shell("tu-dong", `<div class="head"><h1>Chiến dịch</h1><div class="row"><button class="btn" id="tpl">+ Từ mẫu trọn gói</button><button class="btn primary" id="new">+ Chiến dịch mới</button></div></div>
       <p class="muted">Kéo khối ra bảng vẽ, nối dây: khách vào từ khối nguồn (đăng ký, nhãn, đặt hàng, thanh toán) rồi đi lần lượt qua các khối việc.</p><div id="list">Đang tải…</div>`);
     const rows = await must(sb.from("td_campaigns").select("id, name, active, updated_at").eq("workspace_id", W()).is("deleted_at", null).order("updated_at", { ascending: false }));
     const cnt = (await sb.rpc("td_camp_counts", { p_ws: W() })).data || [];
@@ -1336,6 +1392,7 @@
       ${rows.map((r) => `<tr><td><a href="#/tu-dong/${r.id}"><b>${esc(r.name)}</b></a><div class="muted">sửa ${fmtDate(r.updated_at)}</div></td><td>${c(r.id).dang_chay || 0}</td><td>${c(r.id).xong || 0}</td>
         <td><span class="pill ${r.active ? "ok" : ""}">${r.active ? "Đang bật" : "Đang tắt"}</span></td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">Chưa có chiến dịch nào. Bấm "+ Chiến dịch mới".</div>`;
+    $("#tpl").addEventListener("click", newFromTemplate);
     $("#new").addEventListener("click", async () => {
       const r = await must(sb.from("td_campaigns").insert({ workspace_id: W(), name: "Chiến dịch mới" }).select("id").single());
       location.hash = `#/tu-dong/${r.id}`;
@@ -1402,6 +1459,11 @@
     ed.on("nodeSelected", (nid) => showProps(nid));
     $$("[data-z]").forEach((b) => b.addEventListener("click", () => ({ in: () => ed.zoom_in(), out: () => ed.zoom_out(), reset: () => ed.zoom_reset() })[b.dataset.z]()));
     $("#cname").addEventListener("input", mark);
+    el.addEventListener("dblclick", (e) => {
+      const nd = e.target.closest(".drawflow-node"); if (!nd) return;
+      const nid = nd.id.replace("node-", ""), n = ed.getNodeFromId(nid);
+      if (n && n.name === "nguon-pheu") { showProps(nid); $("#pg-edit")?.click(); }
+    });
 
     function showProps(nid) {
       const n = ed.getNodeFromId(nid); if (!n) return;
