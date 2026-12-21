@@ -236,7 +236,7 @@
     return $("#main");
   }
   function route() {
-    document.body.classList.remove("vb-full");
+    document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
     const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
@@ -1345,6 +1345,7 @@
       must(sb.from("td_funnels").select("slug, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
       loadDrawflow(),
     ]);
+    document.body.classList.add("vb-full", "vb-camp");
     const ctx = { seqs };
     const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="Kéo ra bảng vẽ, hoặc bấm để thêm">${v.icon} ${esc(v.label)}</div>`).join("");
     main.innerHTML = `<a href="#/tu-dong" class="muted">← Tự động hoá</a>
