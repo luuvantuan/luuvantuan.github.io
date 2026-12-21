@@ -61,3 +61,5 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Xoá project Vercel khi thấy /admin chạy (anh tự xoá).
 - **Hồ sơ 9x, trường xưa, album ảnh:** điền vào `src/data/hoso9x.json` (mục trống thì cửa sổ tự ẩn; ảnh đặt ở `public/images/anh-xua/`).
 - Thử: gửi một lưu bút, xem có email không, duyệt ở /admin; bấm băng cát-xét trên điện thoại.
+
+- **Xoá phải lấy lại được (anh dặn 21/12/2026):** không DROP bảng, không DELETE cứng dữ liệu; dùng xoá mềm (`deleted_at`, có nút khôi phục). Bắt buộc bỏ bảng/cột thì đổi tên `*_bak_<ngày>` hoặc chép sang bảng lưu trữ trước. Riêng file token cũ trong bucket `blog-admin` vẫn giữ nguyên, không xoá.
