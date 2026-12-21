@@ -22,6 +22,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Không ăn vào hạn mức Claude Code của anh (anh dặn 17/12/2026):** Claude Duet (trên đám mây) không được dùng hạn mức Claude Code thường của anh. Sắp chạm giới hạn thì đẩy hết việc lên GitHub, ghi việc đang làm, nhánh, bước kế tiếp vào mục "Tình hình hiện tại" bên dưới, rồi dừng để Claude Code trên máy anh làm tiếp.
 - **Mọi điều anh dặn đều ghi vào đây (anh dặn 19/12/2026):** quy tắc mới anh đưa thì thêm ngay vào mục này trong cùng đợt việc, để Claude trên máy anh cũng biết.
 - **Lệnh terminal đưa anh (anh dặn 19/12/2026):** phải đủ, dán vào Windows PowerShell là chạy, mở đầu bằng `cd` vào đường dẫn đầy đủ, vd. `cd C:\luuvantuandotcom\luuvantuan-blog`, có `git pull` / `npm install` khi cần.
+- **App Tự động hoá (anh dặn 21/12/2026):** trang phễu khách xem ở `luuvantuan.com/go/` (`public/go/`), quản trị ở `luuvantuan.com/admin/tu-dong/` (`public/admin/tu-dong/`, mục "Tự động hoá" trên menu /admin). Mã gốc nằm ở repo riêng tư `luuvantuan/tu-dong` (thư mục `web/`), sửa ở đó rồi chép sang bằng `scripts/dua-len-web.sh`, đừng sửa thẳng ở đây.
 - **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức, từ tài khoản chính chủ. Anh dặn (13/12/2026): không dùng NCS nữa, lấy nhạc Âu Mỹ trên SoundCloud, chạy ẩn, bấm một cái là đổi bài.
 - **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).

@@ -1,0 +1,45 @@
+/* Trang phễu (luuvantuan.com/go/) — gọn, đọc tốt trên điện thoại. */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fb-bg,#fff)}
+.fb-root{min-height:100vh;background:var(--fb-bg,#fff);color:var(--fb-fg,#1c1c1c);line-height:1.6;font-size:17px}
+.fb-sans{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.fb-serif{font-family:Georgia,"Times New Roman",serif}
+.fb-page{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+.fb-wide .fb-page{max-width:960px}
+.fb-h{margin:.4em 0 .3em;line-height:1.25}
+h1.fb-h{font-size:clamp(26px,6vw,40px)}
+h2.fb-h{font-size:clamp(22px,4.6vw,30px)}
+h3.fb-h{font-size:20px}
+.fb-text p{margin:0 0 .9em}
+.fb-text a{color:var(--fb-accent)}
+.fb-imgwrap{margin:14px 0;text-align:center}
+.fb-img{max-width:100%;height:auto;border-radius:10px}
+.fb-video{position:relative;padding-top:56.25%;margin:16px 0;border-radius:10px;overflow:hidden;background:#000}
+.fb-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fb-list{list-style:none;padding:0;margin:12px 0}
+.fb-list li{padding:6px 0 6px 30px;position:relative}
+.fb-list li:before{content:"✓";position:absolute;left:4px;color:var(--fb-accent);font-weight:700}
+.fb-price{margin:16px 0}
+.fb-price s{opacity:.55;margin-right:10px}
+.fb-price b{font-size:28px;color:var(--fb-accent)}
+.fb-price small{display:block;opacity:.75}
+.fb-btnwrap{margin:18px 0}
+.fb-btn{display:inline-block;border:0;color:#fff;font:inherit;font-weight:700;padding:14px 26px;border-radius:10px;text-decoration:none;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.fb-btn:disabled{opacity:.6}
+.fb-count{margin:16px 0}
+.fb-count-time{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fb-accent)}
+.fb-form{margin:20px 0;padding:20px;border-radius:12px;background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.08)}
+.fb-form-title{font-weight:700;font-size:19px;margin-bottom:10px}
+.fb-field{display:block;margin:0 0 12px}
+.fb-field span{display:block;font-size:14px;margin-bottom:4px;opacity:.85}
+.fb-field input{width:100%;font:inherit;padding:12px;border:1px solid rgba(0,0,0,.25);border-radius:8px;background:#fff;color:#111}
+.fb-consent{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0 14px}
+.fb-consent input{margin-top:4px}
+.fb-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.fb-form .fb-btn{width:100%}
+.fb-form-msg{margin-top:10px;font-size:14px}
+.fb-form-msg.err{color:#b3261e}
+.fb-done{font-weight:600;padding:8px 0}
+.fb-empty{border:2px dashed rgba(0,0,0,.2);padding:14px;text-align:center;opacity:.6;margin:10px 0;border-radius:8px}
+.fb-state{max-width:560px;margin:80px auto;padding:0 20px;text-align:center;font-family:system-ui,Arial,sans-serif}

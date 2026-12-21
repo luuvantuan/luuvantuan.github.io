@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huỷ nhận thư · Lưu Văn Tuấn</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/go/f.css?v=1">
+</head>
+<body>
+<div class="fb-root fb-sans"><div class="fb-state" id="s"><h2>Huỷ nhận thư</h2><p id="m">Đang xử lý…</p><p id="act"></p></div></div>
+<script>
+(async () => {
+  const t = new URLSearchParams(location.search).get("t") || "";
+  const m = document.getElementById("m");
+  const act = document.getElementById("act");
+  const go = async () => {
+    try {
+      const r = await fetch("https://gncrtwkdjihtwyfnudxw.supabase.co/functions/v1/tu-dong/huy?t=" + encodeURIComponent(t), { method: "POST" });
+      m.textContent = r.ok ? "Bạn đã huỷ nhận thư. Từ giờ bạn sẽ không nhận thư nào nữa." : "Link này không đúng hoặc đã hết hạn.";
+    } catch (e) { m.textContent = "Mạng đang chậm, bạn tải lại trang nhé."; }
+    act.innerHTML = "";
+  };
+  if (!/^[0-9a-f-]{36}$/i.test(t)) { m.textContent = "Link này không đúng."; return; }
+  // Bấm nút mới làm, để máy quét link trong hộp thư không tự xác nhận hay huỷ thay người nhận.
+  m.textContent = "Bấm nút dưới đây để không nhận thư nữa.";
+  act.innerHTML = '<button class="fb-btn" style="background:#1f7a3a" id="b">Huỷ nhận thư</button>';
+  document.getElementById("b").addEventListener("click", go);
+})();
+</script>
+</body>
+</html>

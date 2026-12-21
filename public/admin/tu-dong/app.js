@@ -1,0 +1,543 @@
+/*
+ * App Tự động — luuvantuan.com/admin/tu-dong/
+ * Phễu bán hàng + khách hàng + chuỗi email tự động + chatbot Messenger.
+ * Đăng nhập dùng chung phiên với trang Quản trị (/admin/, khoá lưu "lvt-admin-auth"): email + mật khẩu + mã 2 lớp.
+ * Đọc/ghi bảng td_* trực tiếp bằng supabase-js; Supabase chỉ cho qua khi là admin đủ 2 lớp (RLS public.td_admin()).
+ * Việc cần máy chủ (gửi thư thử, trạng thái SMTP/chatbot) gọi hàm Supabase "tu-dong".
+ */
+(() => {
+  "use strict";
+  const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
+  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
+  const FN = SB_URL + "/functions/v1/tu-dong";
+  const SITE = location.origin;
+  const sb = supabase.createClient(SB_URL, SB_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: "lvt-admin-auth" },
+  });
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const app = $("#app");
+  const fmtDate = (s) => (s ? new Date(s).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
+  const slugify = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const tagList = (s) => String(s || "").split(",").map((t) => t.trim()).filter(Boolean);
+
+  function toast(msg, bad = false) {
+    const t = document.createElement("div");
+    t.className = "toast" + (bad ? " bad" : "");
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+  async function must(p) {
+    const { data, error } = await p;
+    if (error) { toast(error.message, true); throw error; }
+    return data;
+  }
+  async function fn(kind, body = {}) {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch(FN + "/quan-tri", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s.session?.access_token || "") },
+      body: JSON.stringify({ kind, ...body }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Lỗi " + r.status);
+    return j;
+  }
+
+  // ===== Đăng nhập =====
+  async function boot() {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) return needLogin("Anh chưa đăng nhập.");
+    const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== "aal2") return needLogin("Cần nhập mã Google Authenticator ở trang Quản trị.");
+    const { data: ok } = await sb.rpc("is_admin");
+    if (!ok) return needLogin("Tài khoản này không có quyền quản trị.");
+    window.addEventListener("hashchange", route);
+    route();
+  }
+  function needLogin(why) {
+    app.innerHTML = `<div class="login"><h1>⚡ Tự động</h1><p>${esc(why)}</p>
+      <p>Đăng nhập ở trang Quản trị (email, mật khẩu, mã 2 lớp), xong quay lại trang này là vào được.</p>
+      <p><a class="btn primary" href="/admin/">Mở trang Quản trị</a> <a class="btn" href="/admin/tu-dong/">Tải lại</a></p></div>`;
+  }
+
+  // ===== Khung trang =====
+  const NAV = [
+    ["", "📊", "Tổng quan"],
+    ["pheu", "🧲", "Phễu"],
+    ["khach", "👥", "Khách hàng"],
+    ["email", "✉️", "Chuỗi email"],
+    ["bot", "🤖", "Chatbot"],
+    ["huong-dan", "📘", "Hướng dẫn"],
+  ];
+  function shell(active, inner) {
+    app.innerHTML = `<div class="layout">
+      <nav class="side"><div class="brand">⚡ Tự động</div>
+        ${NAV.map(([h, i, t]) => `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
+        <div class="side-foot"><a href="/admin/">← Quản trị chính</a></div>
+      </nav>
+      <section class="main" id="main">${inner}</section></div>`;
+    return $("#main");
+  }
+  function route() {
+    const [, a = "", b = "", c = ""] = location.hash.split("/");
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "huong-dan": guide }[a] || overview;
+    go().catch((e) => { console.error(e); });
+  }
+
+  // ===== Tổng quan =====
+  async function overview() {
+    const main = shell("", `<h1>Tổng quan</h1><div class="cards" id="cards">Đang tải…</div><div id="st"></div>`);
+    const d = (await sb.rpc("td_tong_quan")).data || {};
+    const card = (n, t, href) => `<a class="card" href="${href}"><b>${n ?? 0}</b><span>${t}</span></a>`;
+    $("#cards", main).innerHTML = [
+      card(d.khach, "khách hàng", "#/khach"),
+      card(d.dang_nhan, "đang nhận email", "#/khach"),
+      card(d.cho_xac_nhan, "chờ xác nhận email", "#/khach"),
+      card(d.moi_7_ngay, "khách mới 7 ngày", "#/khach"),
+      card(d.luot_xem, "lượt xem trang phễu", "#/pheu"),
+      card(d.thu_hom_nay, "thư đã gửi 24 giờ qua", "#/email"),
+      card(d.cho_gui, "thư đến hạn chờ gửi", "#/email"),
+      card(d.tin_bot_7_ngay, "tin Messenger 7 ngày", "#/bot"),
+    ].join("");
+    try {
+      const st = await fn("status");
+      $("#st", main).innerHTML = `<div class="panel"><h3>Tình trạng</h3>
+        <p>${st.mail ? "✅ Gửi email qua Gmail: đã sẵn sàng" : "⚠️ Gửi email: chưa cài SMTP trong Supabase Secrets"} · hôm nay đã gửi ${st.today}/${st.cap} thư</p>
+        <p>${st.bot?.messenger ? "✅ Chatbot Messenger: đã nối" : "○ Chatbot Messenger: chưa nối (xem mục Chatbot)"}</p></div>`;
+    } catch (e) {
+      $("#st", main).innerHTML = `<div class="panel warn">Chưa đọc được tình trạng máy chủ: ${esc(e.message)}</div>`;
+    }
+  }
+
+  // ===== Phễu =====
+  async function funnels() {
+    const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Phễu mới</button></div><div id="list">Đang tải…</div>`);
+    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views)").order("created_at", { ascending: false }));
+    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Lượt xem</th><th></th></tr></thead><tbody>
+      ${rows.map((f) => `<tr><td><a href="#/pheu/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
+        <td>${esc(f.product || "")}</td><td>${f.status === "chay" ? '<span class="pill ok">Đang chạy</span>' : '<span class="pill">Nháp</span>'}</td>
+        <td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
+        <td class="right"><a class="btn sm" href="#/pheu/${f.id}">Sửa</a> ${f.status === "chay" ? `<a class="btn sm" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Xem</a>` : ""}</td></tr>`).join("")}
+      </tbody></table>` : `<div class="empty">Chưa có phễu nào. Bấm "+ Phễu mới" để tạo.</div>`;
+    $("#new", main).addEventListener("click", newFunnel);
+  }
+
+  function modal(title, body, onOk, okLabel = "Lưu") {
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = `<form class="modal-box"><h3>${esc(title)}</h3>${body}<div class="row end"><button type="button" class="btn" data-x>Huỷ</button><button class="btn primary">${esc(okLabel)}</button></div></form>`;
+    document.body.appendChild(m);
+    const close = () => m.remove();
+    $("[data-x]", m).addEventListener("click", close);
+    $("form", m).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("button.primary", m);
+      btn.disabled = true;
+      try { if ((await onOk(m)) !== false) close(); } finally { btn.disabled = false; }
+    });
+    $("input,textarea,select", m)?.focus();
+    return m;
+  }
+
+  // Mẫu khởi đầu: chỉ là khung có chỗ trống để anh điền, không tự bịa lời quảng cáo.
+  const TEMPLATE_PAGES = (product) => [
+    {
+      position: 1, title: "Trang đăng ký",
+      blocks: [
+        { type: "heading", size: 1, text: product ? `[Lợi ích lớn nhất khách nhận được từ ${product}]` : "[Tiêu đề: lợi ích lớn nhất cho khách]", align: "center" },
+        { type: "text", text: "[Một hai câu: sản phẩm này giải quyết chuyện gì cho ai]", align: "center" },
+        { type: "image", url: "", alt: product || "Ảnh sản phẩm" },
+        { type: "list", items: ["[Điểm mạnh 1]", "[Điểm mạnh 2]", "[Điểm mạnh 3]"] },
+        { type: "form", title: "[Lời mời: để lại thông tin để nhận …]", fields: ["name", "email", "phone"], button: "Gửi cho tôi", after: "next" },
+      ],
+    },
+    {
+      position: 2, title: "Cảm ơn",
+      blocks: [
+        { type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" },
+        { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" },
+      ],
+    },
+  ];
+
+  function newFunnel() {
+    modal("Phễu mới", `
+      <label class="f">Tên phễu<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
+      <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label>
+      <label class="f">Sản phẩm<input name="product" maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
+      <label class="f">Nhãn gắn cho khách (cách nhau bằng dấu phẩy)<input name="tag" maxlength="120" placeholder="vd. che-xanh"></label>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        const slug = slugify(v("slug"));
+        if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
+        const f = await must(sb.from("td_funnels").insert({ name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
+        await must(sb.from("td_pages").insert(TEMPLATE_PAGES(v("product")).map((p) => ({ ...p, funnel_id: f.id }))));
+        location.hash = `#/pheu/${f.id}`;
+      }, "Tạo phễu");
+    const m = $(".modal");
+    $("[name=name]", m).addEventListener("input", (e) => { const s = $("[name=slug]", m); if (!s.dataset.touched) s.value = slugify(e.target.value); });
+    $("[name=slug]", m).addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
+  }
+
+  const BLOCKS = {
+    heading: { label: "Tiêu đề", make: () => ({ type: "heading", size: 2, text: "Tiêu đề", align: "center" }) },
+    text: { label: "Đoạn chữ", make: () => ({ type: "text", text: "Nội dung…", align: "left" }) },
+    image: { label: "Ảnh", make: () => ({ type: "image", url: "", alt: "" }) },
+    video: { label: "Video YouTube", make: () => ({ type: "video", url: "" }) },
+    list: { label: "Danh sách ✓", make: () => ({ type: "list", items: ["Ý 1", "Ý 2"] }) },
+    price: { label: "Giá", make: () => ({ type: "price", old: "", now: "", note: "", align: "center" }) },
+    button: { label: "Nút bấm", make: () => ({ type: "button", label: "Mua ngay", action: "link", link: "", align: "center" }) },
+    form: { label: "Form đăng ký", make: () => ({ type: "form", title: "", fields: ["name", "email"], button: "Gửi", after: "next" }) },
+    countdown: { label: "Đếm ngược", make: () => ({ type: "countdown", label: "Ưu đãi kết thúc sau", until: "", align: "center" }) },
+    spacer: { label: "Khoảng trống", make: () => ({ type: "spacer", h: 24 }) },
+  };
+
+  function blockEditor(b, i) {
+    const inp = (k, label, extra = "") => `<label class="f">${label}<input data-k="${k}" value="${esc(b[k] ?? "")}" ${extra}></label>`;
+    const ta = (k, label, rows = 3) => `<label class="f">${label}<textarea data-k="${k}" rows="${rows}">${esc(b[k] ?? "")}</textarea></label>`;
+    const al = () => `<label class="f">Căn<select data-k="align">${["left", "center", "right"].map((a) => `<option value="${a}" ${b.align === a ? "selected" : ""}>${{ left: "Trái", center: "Giữa", right: "Phải" }[a]}</option>`).join("")}</select></label>`;
+    let body = "";
+    switch (b.type) {
+      case "heading": body = ta("text", "Chữ", 2) + `<div class="row"><label class="f">Cỡ<select data-k="size" data-num>${[1, 2, 3].map((n) => `<option ${Number(b.size) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>${al()}</div>`; break;
+      case "text": body = ta("text", "Chữ (dòng trống = đoạn mới, **đậm**)", 5) + al(); break;
+      case "image": body = inp("url", "Link ảnh (https://… hoặc /images/…)") + inp("alt", "Mô tả ảnh") + inp("link", "Bấm ảnh mở link (tuỳ chọn)"); break;
+      case "video": body = inp("url", "Link YouTube"); break;
+      case "list": body = `<label class="f">Mỗi dòng một ý<textarea data-k="items" data-lines rows="4">${esc((b.items || []).join("\n"))}</textarea></label>`; break;
+      case "price": body = `<div class="row">${inp("old", "Giá cũ (gạch)")}${inp("now", "Giá bán")}</div>` + inp("note", "Ghi chú nhỏ") + al(); break;
+      case "button": body = inp("label", "Chữ trên nút") + `<label class="f">Bấm thì<select data-k="action"><option value="link" ${b.action !== "next" ? "selected" : ""}>Mở link</option><option value="next" ${b.action === "next" ? "selected" : ""}>Sang bước kế tiếp của phễu</option></select></label>` + inp("link", "Link (Shopee, TikTok Shop, Zalo…)") + `<div class="row">${inp("color", "Màu nút", 'placeholder="#1f7a3a"')}${al()}</div>`; break;
+      case "form": body = inp("title", "Lời mời trên form") +
+        `<div class="f">Ô cần điền ${["name", "email", "phone"].map((f) => `<label class="chk"><input type="checkbox" data-field="${f}" ${(b.fields || []).includes(f) ? "checked" : ""}> ${{ name: "Họ tên", email: "Email", phone: "Số điện thoại" }[f]}</label>`).join("")}</div>` +
+        inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", 'placeholder="Tôi đồng ý nhận email từ Lưu Văn Tuấn (có thể huỷ bất cứ lúc nào)."') +
+        `<label class="f">Gửi xong thì<select data-k="after"><option value="next" ${b.after === "next" ? "selected" : ""}>Sang bước kế tiếp (trang cảm ơn)</option><option value="message" ${b.after !== "next" ? "selected" : ""}>Hiện lời cảm ơn tại chỗ</option></select></label>` + inp("message", "Lời cảm ơn tại chỗ"); break;
+      case "countdown": body = inp("label", "Dòng chữ") + `<label class="f">Kết thúc lúc<input type="datetime-local" data-k="until" data-dt value="${b.until ? new Date(b.until).toISOString().slice(0, 16) : ""}"></label>` + al(); break;
+      case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;
+    }
+    return `<div class="blk" data-i="${i}"><div class="blk-head"><b>${BLOCKS[b.type]?.label || b.type}</b>
+      <span><button type="button" class="icon" data-act="up" title="Lên">↑</button><button type="button" class="icon" data-act="down" title="Xuống">↓</button><button type="button" class="icon" data-act="del" title="Xoá">✕</button></span></div>${body}</div>`;
+  }
+
+  async function funnelEdit(id, pageId) {
+    const main = shell("pheu", `Đang tải…`);
+    const f = await must(sb.from("td_funnels").select("*").eq("id", id).single());
+    const pages = await must(sb.from("td_pages").select("*").eq("funnel_id", id).order("position").order("id"));
+    let page = pages.find((p) => String(p.id) === String(pageId)) || pages[0];
+    let dirty = false;
+
+    main.innerHTML = `<div class="head"><div><a href="#/pheu" class="muted">← Phễu</a><h1>${esc(f.name)}</h1>
+        <div class="muted">luuvantuan.com/go/?p=${esc(f.slug)} · ${f.status === "chay" ? "đang chạy" : "nháp, khách chưa xem được"}</div></div>
+      <div class="row"><button class="btn" id="fset">Cài đặt phễu</button>
+        <button class="btn ${f.status === "chay" ? "" : "primary"}" id="pub">${f.status === "chay" ? "Tạm dừng" : "Cho chạy"}</button>
+        ${f.status === "chay" ? `<a class="btn" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Mở trang</a>` : ""}</div></div>
+      <div class="steps">${pages.map((p, i) => `<a href="#/pheu/${id}/${p.id}" class="step ${p.id === page?.id ? "on" : ""}">Bước ${i + 1}: ${esc(p.title || "Không tên")} <small>${p.views} xem</small></a>`).join("")}
+        <button class="btn sm" id="addp">+ Thêm bước</button></div>
+      ${page ? `<div class="editor"><div class="ed-left">
+          <div class="row"><label class="f grow">Tên bước<input id="ptitle" value="${esc(page.title)}"></label></div>
+          <details class="theme"><summary>Màu và chữ của trang</summary><div class="row">
+            <label class="f">Nền<input type="color" data-t="bg" value="${esc(page.theme?.bg || "#ffffff")}"></label>
+            <label class="f">Chữ<input type="color" data-t="color" value="${esc(page.theme?.color || "#1c1c1c")}"></label>
+            <label class="f">Màu nhấn<input type="color" data-t="accent" value="${esc(page.theme?.accent || "#1f7a3a")}"></label>
+            <label class="f">Kiểu chữ<select data-t="font"><option value="sans">Hiện đại</option><option value="serif" ${page.theme?.font === "serif" ? "selected" : ""}>Có chân</option></select></label>
+            <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${page.theme?.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div></details>
+          <div id="blocks"></div>
+          <div class="add"><select id="addb"><option value="">+ Thêm khối…</option>${Object.entries(BLOCKS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select></div>
+          <div class="row sticky"><button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span>
+            <span class="grow"></span><button class="btn danger sm" id="delp">Xoá bước</button></div>
+        </div>
+        <div class="ed-right"><div class="phone"><div id="pv"></div></div></div></div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
+
+    const blocks = page ? JSON.parse(JSON.stringify(page.blocks || [])) : [];
+    const theme = page ? { ...(page.theme || {}) } : {};
+    const mark = () => { dirty = true; $("#dirty").textContent = "Chưa lưu"; };
+    const preview = () => FunnelRender.render({ funnel: f.slug, name: f.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, $("#pv"), { preview: true });
+    const draw = () => {
+      $("#blocks").innerHTML = blocks.map(blockEditor).join("") || `<div class="empty">Trang trống. Thêm khối ở dưới.</div>`;
+      preview();
+    };
+    if (page) {
+      draw();
+      $("#blocks").addEventListener("input", (e) => {
+        const box = e.target.closest(".blk"); if (!box) return;
+        const b = blocks[Number(box.dataset.i)];
+        const el = e.target;
+        if (el.dataset.field) b.fields = $$("[data-field]", box).filter((x) => x.checked).map((x) => x.dataset.field);
+        else if (el.dataset.k) {
+          let v = el.value;
+          if (el.dataset.lines !== undefined) v = v.split("\n").map((s) => s.trim()).filter(Boolean);
+          else if (el.dataset.num !== undefined) v = Number(v);
+          else if (el.dataset.dt !== undefined) v = v ? new Date(v).toISOString() : "";
+          b[el.dataset.k] = v;
+        }
+        mark(); preview();
+      });
+      $("#blocks").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-act]"); if (!btn) return;
+        const i = Number(btn.closest(".blk").dataset.i);
+        if (btn.dataset.act === "del") { if (!confirm("Xoá khối này?")) return; blocks.splice(i, 1); }
+        if (btn.dataset.act === "up" && i > 0) [blocks[i - 1], blocks[i]] = [blocks[i], blocks[i - 1]];
+        if (btn.dataset.act === "down" && i < blocks.length - 1) [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]];
+        mark(); draw();
+      });
+      $("#addb").addEventListener("change", (e) => { if (!e.target.value) return; blocks.push(BLOCKS[e.target.value].make()); e.target.value = ""; mark(); draw(); });
+      $$("[data-t]").forEach((el) => el.addEventListener("input", () => { theme[el.dataset.t] = el.value; mark(); preview(); }));
+      $("#ptitle").addEventListener("input", (e) => { page.title = e.target.value; mark(); });
+      $("#save").addEventListener("click", async () => {
+        await must(sb.from("td_pages").update({ title: page.title, blocks, theme }).eq("id", page.id));
+        dirty = false; $("#dirty").textContent = "Đã lưu"; toast("Đã lưu");
+      });
+      $("#delp").addEventListener("click", async () => {
+        if (!confirm(`Xoá bước "${page.title}"? Không lấy lại được.`)) return;
+        await must(sb.from("td_pages").delete().eq("id", page.id));
+        location.hash = `#/pheu/${id}`;
+      });
+      window.onbeforeunload = () => (dirty ? "Chưa lưu" : undefined);
+    }
+    $("#addp").addEventListener("click", async () => {
+      const p = await must(sb.from("td_pages").insert({ funnel_id: f.id, position: pages.length + 1, title: `Bước ${pages.length + 1}`, blocks: [] }).select("id").single());
+      location.hash = `#/pheu/${id}/${p.id}`;
+    });
+    $("#pub").addEventListener("click", async () => {
+      const to = f.status === "chay" ? "nhap" : "chay";
+      if (to === "chay" && pages.some((p) => /\[[^\]]{3,}\]/.test(JSON.stringify(p.blocks)))) {
+        if (!confirm("Trang còn chữ mẫu trong ngoặc vuông [ ]. Vẫn cho chạy?")) return;
+      }
+      await must(sb.from("td_funnels").update({ status: to }).eq("id", f.id));
+      toast(to === "chay" ? "Phễu đã chạy" : "Đã tạm dừng");
+      route();
+    });
+    $("#fset").addEventListener("click", () => {
+      const m = modal("Cài đặt phễu", `
+      <label class="f">Tên phễu<input name="name" required value="${esc(f.name)}"></label>
+      <label class="f">Đường dẫn<input name="slug" required value="${esc(f.slug)}"><small>Đổi đường dẫn thì link cũ hết chạy.</small></label>
+      <label class="f">Sản phẩm<input name="product" value="${esc(f.product || "")}"></label>
+      <label class="f">Nhãn gắn cho khách<input name="tag" value="${esc(f.tag || "")}"><small>Khách đăng ký qua phễu này tự có nhãn pheu:${esc(f.slug)} và các nhãn ở đây. Chuỗi email chạy theo nhãn.</small></label>
+      <hr><button type="button" class="btn danger sm" id="delf">Xoá cả phễu</button>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        await must(sb.from("td_funnels").update({ name: v("name"), slug: slugify(v("slug")), product: v("product") || null, tag: v("tag") || null }).eq("id", f.id));
+        route();
+      });
+      $("#delf", m).addEventListener("click", async () => {
+      if (!confirm(`Xoá phễu "${f.name}" cùng mọi bước? Khách đã đăng ký vẫn giữ.`)) return;
+      await must(sb.from("td_funnels").delete().eq("id", f.id));
+      m.remove();
+      location.hash = "#/pheu";
+      });
+    });
+  }
+
+  // ===== Khách hàng =====
+  const STATUS = { "dang-nhan": ["Đang nhận email", "ok"], "cho-xac-nhan": ["Chờ xác nhận", "warn"], "da-huy": ["Đã huỷ nhận", "bad"], "chi-luu": ["Chỉ lưu liên lạc", ""] };
+  const pill = (s) => `<span class="pill ${STATUS[s]?.[1] || ""}">${STATUS[s]?.[0] || s}</span>`;
+
+  async function contacts() {
+    const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    const main = shell("khach", `<div class="head"><h1>Khách hàng</h1><div class="row"><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
+      <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
+        <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
+        <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}"></div><div id="list">Đang tải…</div>`);
+    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
+    const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
+    if (s) query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
+    if (q.get("st")) query = query.eq("status", q.get("st"));
+    if (q.get("tg")) query = query.contains("tags", [q.get("tg")]);
+    const { data: rows, count, error } = await query;
+    if (error) return toast(error.message, true);
+    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><table class="tbl"><thead><tr><th>Khách</th><th>Liên lạc</th><th>Trạng thái</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>
+      ${rows.map((c) => `<tr><td><a href="#/khach/${c.id}"><b>${esc(c.name || "(chưa có tên)")}</b></a><div class="muted">${esc(c.source || "")}</div></td>
+        <td>${esc(c.email || "")}<div>${esc(c.phone || "")}</div></td><td>${pill(c.status)}</td>
+        <td>${(c.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td class="muted">${fmtDate(c.created_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có khách nào${s || q.get("st") || q.get("tg") ? " khớp bộ lọc" : ""}.</div>`;
+    const apply = () => { const p = new URLSearchParams(); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); location.hash = "#/khach?" + p; };
+    $("#s").addEventListener("change", apply); $("#st").addEventListener("change", apply); $("#tg").addEventListener("change", apply);
+    $("#add").addEventListener("click", () => modal("Thêm khách", `
+      <label class="f">Họ tên<input name="name" maxlength="80"></label>
+      <label class="f">Email<input name="email" type="email"></label>
+      <label class="f">Số điện thoại<input name="phone"></label>
+      <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags"></label>
+      <label class="f">Ghi chú<textarea name="notes" rows="2"></textarea></label>
+      <p class="muted">Khách thêm tay chỉ được lưu liên lạc. Muốn gửi email marketing, khách phải tự đăng ký và bấm xác nhận qua một phễu (luật chống thư rác).</p>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        if (!v("email") && !v("phone")) { toast("Cần email hoặc số điện thoại", true); return false; }
+        await must(sb.from("td_contacts").insert({ name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }));
+        route();
+      }));
+    $("#csv").addEventListener("click", async () => {
+      const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").order("created_at").limit(10000));
+      const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\ufeffTên,Email,SĐT,Trạng thái,Nhãn,Nguồn,Ngày đăng ký,Ngày xác nhận\n" + all.map((c) => [c.name, c.email, c.phone, STATUS[c.status]?.[0] || c.status, (c.tags || []).join(" "), c.source, c.created_at, c.confirmed_at].map(cell).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = `khach-hang-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+  }
+
+  async function contactView(id) {
+    const main = shell("khach", "Đang tải…");
+    const c = await must(sb.from("td_contacts").select("*").eq("id", id).single());
+    const [ev, en, msgs] = await Promise.all([
+      must(sb.from("td_events").select("kind, data, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(50)),
+      must(sb.from("td_enrollments").select("status, next_position, next_at, td_sequences(name)").eq("contact_id", id)),
+      must(sb.from("td_bot_messages").select("direction, text, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(30)),
+    ]);
+    const statusOpts = ["chi-luu", "da-huy"].concat(c.status === "dang-nhan" || c.status === "cho-xac-nhan" ? [c.status] : []);
+    main.innerHTML = `<a href="#/khach" class="muted">← Khách hàng</a><h1>${esc(c.name || "(chưa có tên)")}</h1>
+      <div class="grid2"><form class="panel" id="cf">
+        <label class="f">Họ tên<input name="name" value="${esc(c.name || "")}"></label>
+        <label class="f">Email<input name="email" value="${esc(c.email || "")}" ${c.status === "dang-nhan" ? "readonly" : ""}></label>
+        <label class="f">Số điện thoại<input name="phone" value="${esc(c.phone || "")}"></label>
+        <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags" value="${esc((c.tags || []).join(", "))}"></label>
+        <label class="f">Trạng thái<select name="status">${statusOpts.map((s) => `<option value="${s}" ${c.status === s ? "selected" : ""}>${STATUS[s][0]}</option>`).join("")}</select>
+          <small>"Đang nhận email" chỉ có khi khách tự bấm xác nhận.</small></label>
+        <label class="f">Ghi chú<textarea name="notes" rows="3">${esc(c.notes || "")}</textarea></label>
+        <div class="row"><button class="btn primary">Lưu</button>
+          ${c.status === "cho-xac-nhan" ? `<button type="button" class="btn" id="resend">Gửi lại thư xác nhận</button>` : ""}
+          ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">💬 Zalo</a>` : ""}
+          <span class="grow"></span><button type="button" class="btn danger sm" id="del">Xoá khách</button></div>
+      </form>
+      <div><div class="panel"><h3>Thông tin</h3><p>${pill(c.status)}</p><p class="muted">Nguồn: ${esc(c.source || "")} · Tạo ${fmtDate(c.created_at)}${c.confirmed_at ? " · Xác nhận " + fmtDate(c.confirmed_at) : ""}${c.unsub_at ? " · Huỷ " + fmtDate(c.unsub_at) : ""}</p></div>
+        <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
+        <div class="panel"><h3>Hoạt động</h3>${ev.length ? ev.map((e) => `<p><span class="muted">${fmtDate(e.created_at)}</span> ${esc(e.kind)} ${e.data?.funnel ? "· " + esc(e.data.funnel) : ""}</p>`).join("") : '<p class="muted">Chưa có.</p>'}</div>
+        ${msgs.length ? `<div class="panel"><h3>Tin Messenger</h3>${msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : "👤"} ${esc(m.text)}</p>`).join("")}</div>` : ""}
+      </div></div>`;
+    $("#cf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (n) => $(`[name=${n}]`, e.target).value.trim();
+      await must(sb.from("td_contacts").update({ name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, status: v("status") }).eq("id", c.id));
+      toast("Đã lưu"); route();
+    });
+    $("#resend")?.addEventListener("click", async () => { try { await fn("resend-confirm", { contact_id: c.id }); toast("Đã gửi lại"); } catch (err) { toast(err.message, true); } });
+    $("#del").addEventListener("click", async () => {
+      if (!confirm("Xoá hẳn khách này cùng lịch sử? Không lấy lại được.")) return;
+      await must(sb.from("td_contacts").delete().eq("id", c.id));
+      location.hash = "#/khach";
+    });
+  }
+
+  // ===== Chuỗi email =====
+  async function sequences() {
+    const main = shell("email", `<div class="head"><h1>Chuỗi email</h1><button class="btn primary" id="new">+ Chuỗi mới</button></div>
+      <p class="muted">Khách đã xác nhận email và có đúng nhãn sẽ tự nhận lần lượt các thư trong chuỗi. Mọi thư tự có link huỷ nhận.</p><div id="list">Đang tải…</div>`);
+    const rows = await must(sb.from("td_sequences").select("id, name, trigger_tag, active, td_steps(id), td_enrollments(status)").order("created_at", { ascending: false }));
+    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Chuỗi</th><th>Nhãn kích hoạt</th><th>Số thư</th><th>Khách đang chạy</th><th>Trạng thái</th></tr></thead><tbody>
+      ${rows.map((s) => `<tr><td><a href="#/email/${s.id}"><b>${esc(s.name)}</b></a></td><td><span class="tag">${esc(s.trigger_tag)}</span></td><td>${s.td_steps.length}</td>
+        <td>${s.td_enrollments.filter((e) => e.status === "dang-chay").length}</td><td>${s.active ? '<span class="pill ok">Đang bật</span>' : '<span class="pill">Tắt</span>'}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có chuỗi nào.</div>`;
+    $("#new", main).addEventListener("click", () => modal("Chuỗi email mới", `
+      <label class="f">Tên chuỗi<input name="name" required placeholder="vd. Chào mừng khách chè xanh"></label>
+      <label class="f">Nhãn kích hoạt<input name="tag" required placeholder="vd. pheu:che-xanh-tet"><small>Khách đăng ký qua phễu có nhãn pheu:&lt;đường-dẫn-phễu&gt;.</small></label>`,
+      async (m) => {
+        const s = await must(sb.from("td_sequences").insert({ name: $("[name=name]", m).value.trim(), trigger_tag: $("[name=tag]", m).value.trim() }).select("id").single());
+        location.hash = `#/email/${s.id}`;
+      }));
+  }
+
+  async function seqEdit(id) {
+    const main = shell("email", "Đang tải…");
+    const s = await must(sb.from("td_sequences").select("*").eq("id", id).single());
+    const steps = await must(sb.from("td_steps").select("*").eq("sequence_id", id).order("position").order("id"));
+    main.innerHTML = `<a href="#/email" class="muted">← Chuỗi email</a>
+      <div class="head"><h1>${esc(s.name)}</h1><div class="row"><button class="btn ${s.active ? "" : "primary"}" id="tog">${s.active ? "Tắt chuỗi" : "Bật chuỗi"}</button></div></div>
+      <form class="panel row" id="sf"><label class="f grow">Tên<input name="name" value="${esc(s.name)}"></label>
+        <label class="f grow">Nhãn kích hoạt<input name="tag" value="${esc(s.trigger_tag)}"></label><button class="btn">Lưu</button></form>
+      <p class="muted">Gõ <b>{ten}</b> để chèn tên khách. Dòng trống để xuống đoạn. Link https:// tự bấm được.</p>
+      <div id="steps">${steps.map((st, i) => `<form class="panel step-mail" data-id="${st.id}">
+        <div class="row"><b>Thư ${i + 1}</b><label class="f">Gửi sau<input name="delay" type="number" min="0" max="8760" value="${st.delay_hours}" style="width:90px"> giờ ${i === 0 ? "kể từ lúc xác nhận" : "sau thư trước"}</label><span class="grow"></span>
+          <button type="button" class="btn sm" data-test>Gửi thử cho tôi</button><button type="button" class="btn danger sm" data-del>Xoá</button></div>
+        <label class="f">Tiêu đề<input name="subject" value="${esc(st.subject)}" required></label>
+        <label class="f">Nội dung<textarea name="body" rows="7">${esc(st.body)}</textarea></label>
+        <button class="btn primary sm">Lưu thư</button></form>`).join("")}</div>
+      <button class="btn" id="add">+ Thêm thư</button>`;
+    $("#sf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await must(sb.from("td_sequences").update({ name: $("[name=name]", e.target).value.trim(), trigger_tag: $("[name=tag]", e.target).value.trim() }).eq("id", id));
+      toast("Đã lưu");
+    });
+    $("#tog").addEventListener("click", async () => {
+      if (!s.active && !steps.length) return toast("Thêm ít nhất một thư trước đã", true);
+      if (!s.active && !confirm("Bật chuỗi này? Khách đã xác nhận email và có nhãn này sẽ bắt đầu nhận thư.")) return;
+      await must(sb.from("td_sequences").update({ active: !s.active }).eq("id", id));
+      if (!s.active) { const n = (await sb.rpc("td_enroll_sequence", { p_seq: Number(id) })).data || 0; toast(`Đã bật, ${n} khách vào chuỗi`); }
+      route();
+    });
+    $("#add").addEventListener("click", async () => {
+      await must(sb.from("td_steps").insert({ sequence_id: Number(id), position: steps.length + 1, delay_hours: steps.length ? 24 : 0, subject: "Tiêu đề thư", body: "Chào {ten},\n\n" }));
+      route();
+    });
+    $("#steps").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      await must(sb.from("td_steps").update({ delay_hours: Number($("[name=delay]", f).value) || 0, subject: $("[name=subject]", f).value, body: $("[name=body]", f).value }).eq("id", f.dataset.id));
+      toast("Đã lưu thư");
+    });
+    $("#steps").addEventListener("click", async (e) => {
+      const f = e.target.closest(".step-mail"); if (!f) return;
+      if (e.target.matches("[data-del]")) {
+        if (!confirm("Xoá thư này?")) return;
+        await must(sb.from("td_steps").delete().eq("id", f.dataset.id)); route();
+      }
+      if (e.target.matches("[data-test]")) {
+        try { const r = await fn("test-step", { step_id: Number(f.dataset.id) }); toast("Đã gửi thử tới " + r.to); } catch (err) { toast(err.message, true); }
+      }
+    });
+  }
+
+  // ===== Chatbot =====
+  async function bot() {
+    const main = shell("bot", `<h1>Chatbot Messenger</h1><div id="stt" class="panel">Đang kiểm tra…</div>
+      <div class="head"><h2>Câu trả lời tự động</h2><button class="btn primary" id="add">+ Thêm câu trả lời</button></div>
+      <p class="muted">Tin nhắn có chứa một trong các từ khoá (không cần dấu) thì bot trả lời. Để trống từ khoá = câu trả lời khi không khớp gì. Bot chỉ trả lời khi khách nhắn trước.</p>
+      <div id="rules">Đang tải…</div><h2>Tin nhắn gần đây</h2><div id="msgs">Đang tải…</div>`);
+    fn("status").then((st) => {
+      $("#stt").innerHTML = st.bot?.messenger
+        ? `✅ Đã nối Messenger. Webhook: <code>${esc(st.webhook)}</code>`
+        : `○ Chưa nối Messenger. Làm theo mục <a href="#/huong-dan">Hướng dẫn</a>, phần Chatbot. Webhook để dán vào Facebook: <code>${esc(st.webhook)}</code>`;
+    }).catch((e) => { $("#stt").textContent = e.message; });
+    const rules = await must(sb.from("td_bot_rules").select("*").order("position").order("id"));
+    $("#rules").innerHTML = rules.length ? rules.map((r) => `<form class="panel rule" data-id="${r.id}">
+      <div class="row"><label class="f grow">Từ khoá (cách nhau bằng dấu phẩy)<input name="kw" value="${esc((r.keywords || []).join(", "))}" placeholder="để trống = trả lời mặc định"></label>
+        <label class="f">Kênh<select name="ch">${[["messenger", "Messenger"], ["zalo", "Zalo"], ["tat-ca", "Tất cả"]].map(([v, t]) => `<option value="${v}" ${r.channel === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label class="chk"><input type="checkbox" name="on" ${r.active ? "checked" : ""}> Bật</label></div>
+      <label class="f">Bot trả lời<textarea name="reply" rows="3">${esc(r.reply)}</textarea></label>
+      <div class="row"><label class="f grow">Gắn nhãn cho khách (tuỳ chọn)<input name="tag" value="${esc(r.add_tag || "")}"></label><button class="btn primary sm">Lưu</button><button type="button" class="btn danger sm" data-del>Xoá</button></div></form>`).join("") : `<div class="empty">Chưa có câu trả lời nào.</div>`;
+    $("#add").addEventListener("click", async () => { await must(sb.from("td_bot_rules").insert({ keywords: [], reply: "", position: rules.length + 1, active: false })); route(); });
+    $("#rules").addEventListener("submit", async (e) => {
+      e.preventDefault(); const f = e.target;
+      await must(sb.from("td_bot_rules").update({ keywords: tagList($("[name=kw]", f).value), channel: $("[name=ch]", f).value, active: $("[name=on]", f).checked, reply: $("[name=reply]", f).value, add_tag: $("[name=tag]", f).value.trim() || null }).eq("id", f.dataset.id));
+      toast("Đã lưu");
+    });
+    $("#rules").addEventListener("click", async (e) => {
+      if (!e.target.matches("[data-del]")) return;
+      if (!confirm("Xoá câu trả lời này?")) return;
+      await must(sb.from("td_bot_rules").delete().eq("id", e.target.closest(".rule").dataset.id)); route();
+    });
+    const msgs = await must(sb.from("td_bot_messages").select("channel, sender_id, contact_id, direction, text, created_at").order("created_at", { ascending: false }).limit(50));
+    $("#msgs").innerHTML = msgs.length ? msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : `<a href="#/khach/${m.contact_id}">👤</a>`} ${esc(m.text)}</p>`).join("") : `<p class="muted">Chưa có tin nhắn.</p>`;
+  }
+
+  // ===== Hướng dẫn =====
+  async function guide() {
+    shell("huong-dan", `<h1>Hướng dẫn</h1>
+      <div class="panel"><h3>1. Làm phễu</h3><ol>
+        <li>Phễu → "+ Phễu mới", đặt tên, đường dẫn và nhãn. App tạo sẵn 2 bước: trang đăng ký và trang cảm ơn, có chữ mẫu trong ngoặc vuông [ ] để anh thay.</li>
+        <li>Sửa từng khối bên trái, khung điện thoại bên phải hiện ngay. Bấm "Lưu bước này".</li>
+        <li>Xong thì bấm "Cho chạy". Link gửi khách: luuvantuan.com/go/?p=<i>đường-dẫn</i>. Gắn vào bio TikTok, Facebook, mô tả video.</li></ol></div>
+      <div class="panel"><h3>2. Khách và email</h3><ol>
+        <li>Khách điền form: tick đồng ý thì nhận thư xác nhận, bấm xác nhận mới thành "Đang nhận email". Không tick thì chỉ lưu liên lạc.</li>
+        <li>Chuỗi email → "+ Chuỗi mới", chọn nhãn kích hoạt (vd. pheu:che-xanh-tet), thêm thư, gửi thử, rồi bật.</li>
+        <li>App gửi qua Gmail của anh, tối đa 300 thư mỗi 24 giờ. Thư đến hạn được kiểm 15 phút một lần.</li></ol></div>
+      <div class="panel"><h3>3. Chatbot Messenger (phần anh tự làm trên Facebook)</h3><ol>
+        <li>Vào developers.facebook.com, đăng nhập Facebook, tạo app loại "Business" và thêm sản phẩm Messenger.</li>
+        <li>Trong Messenger → Settings, nối Trang Facebook bán hàng, bấm "Generate token" để lấy Page access token.</li>
+        <li>Mở Supabase → Edge Functions → Secrets, thêm 3 Secret: FB_PAGE_TOKEN (token vừa lấy), FB_APP_SECRET (App settings → Basic → App secret), FB_VERIFY_TOKEN (anh tự đặt một chuỗi bất kỳ, vd. tuan-bot-2027).</li>
+        <li>Trong Messenger → Webhooks, dán Callback URL hiện ở mục Chatbot, Verify token đúng chuỗi anh đặt, chọn sự kiện messages và messaging_postbacks.</li>
+        <li>Lúc app còn ở chế độ thử, bot chỉ trả lời tài khoản admin/tester của app. Muốn trả lời mọi người: xác minh doanh nghiệp và gửi duyệt quyền pages_messaging. Việc này Facebook bắt chính chủ làm.</li></ol></div>
+      <div class="panel"><h3>Zalo OA</h3><p>Làm sau Messenger. Cần Zalo Official Account đã xác thực và app trên developers.zalo.me. Mã truy cập Zalo hết hạn mỗi ngày nên cần cách lưu riêng, em sẽ hỏi anh trước khi làm.</p></div>`);
+  }
+
+  boot();
+})();
