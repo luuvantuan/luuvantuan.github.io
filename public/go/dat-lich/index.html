@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đặt lịch hẹn</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/go/f.css?v=4">
+<link rel="stylesheet" href="/go/phieu.css?v=1">
+<style>
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}.day{flex:0 0 auto;border:1px solid #d5d9df;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:center;min-width:64px}
+.day.on{background:#1f7a3a;color:#fff;border-color:#1f7a3a}.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:8px 0}
+.slot{border:1px solid #1f7a3a;color:#1f7a3a;background:#fff;border-radius:8px;padding:10px 0;cursor:pointer;font-weight:600}.slot.on{background:#1f7a3a;color:#fff}
+</style>
+</head>
+<body>
+<div class="ph" id="ph"><p>Đang tải…</p></div>
+<script src="/go/phieu.js?v=1"></script>
+<script>
+(async () => {
+  const { esc, box } = window.PHIEU;
+  const FN = "https://gncrtwkdjihtwyfnudxw.supabase.co/functions/v1/tu-dong/lich";
+  const qs = new URLSearchParams(location.search);
+  const t = qs.get("t") || "", b = qs.get("b") || "";
+  const ok = (s) => /^[0-9a-f-]{36}$/i.test(s);
+  const post = async (q, body = {}) => { try { const r = await fetch(FN + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return await r.json(); } catch (_) { return { error: "Mạng đang chậm, bạn tải lại trang nhé." }; } };
+  const tz = { timeZone: "Asia/Ho_Chi_Minh" };
+  const dkey = (iso) => new Date(iso).toLocaleDateString("vi-VN", { ...tz, year: "numeric", month: "2-digit", day: "2-digit" });
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString("vi-VN", { ...tz, hour: "2-digit", minute: "2-digit" });
+  const full = (iso) => new Date(iso).toLocaleString("vi-VN", { ...tz, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  if (b) { // xem hoặc huỷ lịch đã đặt
+    if (!ok(b)) return box("<p>Link không đúng.</p>");
+    const show = (j) => {
+      if (j.error) return box(`<p>${esc(j.error)}</p>`);
+      const k = j.booking;
+      box(`<div class="ph-shop">${esc(j.shop)}</div><h1>${esc(k.type)}</h1><p><b>${esc(full(k.start))}</b> (giờ Việt Nam)${k.location ? `<br>${esc(k.location)}` : ""}</p>
+        ${k.status === "dat" ? `<p class="ph-ok">Lịch hẹn của ${esc(k.name)} đang giữ.</p><button class="fb-btn" id="huy" style="background:#b42318">Huỷ lịch hẹn</button><p class="muted">Muốn đổi giờ thì huỷ rồi đặt lại.</p>` : `<p>Lịch hẹn này đã ${k.status === "huy" ? "huỷ" : "xong"}.</p>`}`);
+      document.getElementById("huy")?.addEventListener("click", async () => { if (confirm("Huỷ lịch hẹn này?")) show(await post("?b=" + encodeURIComponent(b) + "&huy=1")); });
+    };
+    return show(await post("?b=" + encodeURIComponent(b)));
+  }
+  if (!ok(t)) return box("<p>Link không đúng.</p>");
+  const j = await post("?t=" + encodeURIComponent(t));
+  if (j.error) return box(`<h2>Đặt lịch</h2><p>${esc(j.error)}</p>`);
+  const byDay = {};
+  for (const s of j.slots) (byDay[dkey(s)] = byDay[dkey(s)] || []).push(s);
+  const days = Object.keys(byDay);
+  let day = days[0], pick = null;
+  const draw = () => {
+    box(`<div class="ph-shop">${esc(j.shop)}</div><h1>${esc(j.name)}</h1><p>${j.duration} phút${j.location ? " · " + esc(j.location) : ""}</p>${j.description ? `<p class="ph-note">${esc(j.description)}</p>` : ""}
+      ${days.length ? `<h3>Chọn ngày</h3><div class="days">${days.map((d) => { const x = new Date(byDay[d][0]); return `<button class="day ${d === day ? "on" : ""}" data-d="${d}">${x.toLocaleDateString("vi-VN", { ...tz, weekday: "short" })}<br><b>${x.toLocaleDateString("vi-VN", { ...tz, day: "2-digit", month: "2-digit" })}</b></button>`; }).join("")}</div>
+        <h3>Chọn giờ (giờ Việt Nam)</h3><div class="slots">${byDay[day].map((s) => `<button class="slot ${s === pick ? "on" : ""}" data-s="${s}">${hhmm(s)}</button>`).join("")}</div>
+        ${pick ? `<form id="f"><p>Bạn chọn <b>${esc(full(pick))}</b></p>
+          <label class="ph-f">Họ tên<input name="name" required maxlength="80"></label><label class="ph-f">Số điện thoại<input name="phone" required inputmode="tel" maxlength="20"></label>
+          <label class="ph-f">Email (để nhận lời nhắc)<input name="email" type="email" maxlength="200"></label><label class="ph-f">Bạn muốn trao đổi gì<input name="note" maxlength="1000"></label>
+          <input name="website" style="display:none" tabindex="-1" autocomplete="off"><button class="fb-btn">Xác nhận đặt lịch</button></form>` : ""}`
+        : "<p>Hiện chưa còn giờ trống. Bạn quay lại sau nhé.</p>"}`);
+    document.querySelectorAll("[data-d]").forEach((x) => x.addEventListener("click", () => { day = x.dataset.d; pick = null; draw(); }));
+    document.querySelectorAll("[data-s]").forEach((x) => x.addEventListener("click", () => { pick = x.dataset.s; draw(); document.getElementById("f")?.scrollIntoView({ behavior: "smooth" }); }));
+    document.getElementById("f")?.addEventListener("submit", async (e) => {
+      e.preventDefault(); const f = e.target; f.querySelector("button").disabled = true;
+      const v = (n) => f.elements[n].value.trim();
+      const r = await post("?t=" + encodeURIComponent(t) + "&dat=1", { start: pick, name: v("name"), phone: v("phone"), email: v("email"), note: v("note"), website: v("website") });
+      if (r.error) { alert(r.error); f.querySelector("button").disabled = false; return; }
+      box(`<div class="ph-shop">${esc(j.shop)}</div><h1>Đã đặt lịch</h1><p class="ph-ok">${esc(j.name)}: ${esc(full(r.start))} (giờ Việt Nam).</p>${r.location ? `<p>${esc(r.location)}</p>` : ""}
+        <p>${v("email") ? "Thư xác nhận đã gửi tới email của bạn." : ""} Cần huỷ thì dùng link này: <a href="${esc(r.cancel)}">quản lý lịch hẹn</a>.</p>`);
+    });
+  };
+  draw();
+})();
+</script>
+</body>
+</html>

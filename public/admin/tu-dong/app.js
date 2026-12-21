@@ -199,6 +199,7 @@
     ["khach", "👥", "Khách hàng"],
     ["chot-don", "📋", "Chốt đơn"],
     ["viec", "✅", "Việc"],
+    ["lich", "📅", "Đặt lịch"],
     ["email", "✉️", "Chuỗi email"],
     ["hang-loat", "📣", "Gửi hàng loạt"],
     ["tu-dong", "🔀", "Tự động hoá"],
@@ -235,7 +236,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -1007,6 +1008,57 @@
     });
   }
 
+  // ===== Đặt lịch hẹn (Google Calendar) =====
+  const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  async function bookings() {
+    const main = shell("lich", "Đang tải…");
+    const raw = (await sb.rpc("td_channels_list", { p_ws: W() })).data; const ch = (Array.isArray(raw) ? raw : []).find((c) => c.kind === "google" && c.status === "hoat-dong");
+    const [types, list] = await Promise.all([
+      must(sb.from("td_booking_types").select("*").eq("workspace_id", W()).is("deleted_at", null).order("id")),
+      must(sb.from("td_bookings").select("id, type_id, start_at, end_at, name, phone, email, note, status, contact_id, google_event_id").eq("workspace_id", W()).gte("start_at", new Date(Date.now() - 86400000).toISOString()).order("start_at").limit(200)),
+    ]);
+    const link = (t) => `${SITE}/go/dat-lich/?t=${t.token}`;
+    main.innerHTML = `<div class="row"><h1>Đặt lịch hẹn</h1><span class="grow"></span><button class="btn primary" id="add">+ Loại lịch</button></div>
+      <div class="panel"><h3>📅 Google Calendar</h3>${ch ? `<p><span class="pill ok">Đã nối</span> <b>${esc(ch.name)}</b>. Giờ bận trên lịch Google tự ẩn khỏi trang đặt lịch, lịch hẹn mới tự thêm vào lịch Google và gửi lời mời cho khách.</p>` : '<p class="muted">Chưa nối. Vẫn đặt lịch được theo giờ làm việc; nối Google Calendar để tránh trùng giờ bận và tự thêm sự kiện.</p>'}
+        <button class="btn" id="gc">${ch ? "Nối lại" : "Nối Google Calendar"}</button>${ch ? ` <button class="btn sm danger" id="goff">Ngắt</button>` : ""}</div>
+      ${types.length ? `<table class="tbl"><tr><th>Loại lịch</th><th>Thời lượng</th><th>Giờ nhận</th><th></th></tr>${types.map((t) => `<tr><td><b>${esc(t.name)}</b>${t.active ? "" : ' <span class="pill">tạm tắt</span>'}${t.location ? `<div class="muted">${esc(t.location)}</div>` : ""}</td>
+        <td>${t.duration_min} phút</td><td>${t.days.slice().sort().map((d) => DOW[d]).join(", ")} · ${t.start_time.slice(0, 5)}–${t.end_time.slice(0, 5)}</td>
+        <td class="right"><button class="btn sm" data-copy="${t.id}">Chép link</button> <a class="btn sm" target="_blank" rel="noopener" href="${esc(link(t))}">Xem</a> <button class="btn sm" data-ed="${t.id}">Sửa</button></td></tr>`).join("")}</table>
+        <p class="muted">Gắn link vào nút trên trang phễu, bio Facebook, tin nhắn Zalo. Trên bảng vẽ Tự động hoá có khối nguồn "Đặt lịch hẹn".</p>` : '<div class="empty">Chưa có loại lịch. Bấm "+ Loại lịch" (vd. Tư vấn 30 phút).</div>'}
+      <h2>Lịch hẹn sắp tới</h2>${list.length ? `<table class="tbl"><tr><th>Giờ</th><th>Khách</th><th>Loại</th><th></th></tr>${list.map((b) => `<tr><td><b>${fmtDate(b.start_at)}</b></td>
+        <td>${b.contact_id ? `<a href="#/khach/${b.contact_id}">${esc(b.name)}</a>` : esc(b.name)}<div class="muted">${esc(b.phone || "")} ${esc(b.email || "")}</div>${b.note ? `<div class="muted">${esc(b.note)}</div>` : ""}</td>
+        <td>${esc(types.find((t) => t.id === b.type_id)?.name || "")}${b.google_event_id ? " · 📅" : ""}</td>
+        <td class="right">${b.status === "dat" ? `<button class="btn sm" data-done="${b.id}">Đã gặp</button> <button class="btn sm danger" data-cancel="${b.id}">Huỷ</button>` : `<span class="pill">${b.status === "huy" ? "đã huỷ" : "đã gặp"}</span>`}</td></tr>`).join("")}</table>` : '<p class="muted">Chưa có lịch hẹn.</p>'}`;
+    const form = (t) => modal(t ? "Sửa loại lịch" : "Loại lịch mới", `<label class="f">Tên (vd. Tư vấn 30 phút)<input name="name" required maxlength="120" value="${esc(t?.name || "")}"></label>
+      <label class="f">Mô tả cho khách<textarea name="desc" rows="2" maxlength="2000">${esc(t?.description || "")}</textarea></label>
+      <div class="row"><label class="f">Thời lượng (phút)<input name="dur" type="number" min="10" max="480" value="${t?.duration_min || 30}"></label><label class="f">Nghỉ giữa 2 lịch (phút)<input name="buf" type="number" min="0" max="240" value="${t?.buffer_min ?? 0}"></label></div>
+      <p>Ngày nhận: ${DOW.map((d, i) => `<label class="chk"><input type="checkbox" name="d" value="${i}" ${(t?.days || [1, 2, 3, 4, 5]).includes(i) ? "checked" : ""}> ${d}</label>`).join(" ")}</p>
+      <div class="row"><label class="f">Từ giờ<input name="st" type="time" value="${(t?.start_time || "08:00").slice(0, 5)}"></label><label class="f">Đến giờ<input name="en" type="time" value="${(t?.end_time || "17:00").slice(0, 5)}"></label></div>
+      <div class="row"><label class="f">Đặt trước ít nhất (giờ)<input name="mn" type="number" min="0" max="720" value="${t?.min_notice_hours ?? 2}"></label><label class="f">Cho đặt trước tối đa (ngày)<input name="mx" type="number" min="1" max="120" value="${t?.max_days_ahead || 21}"></label></div>
+      <label class="f">Địa điểm hoặc link gọi video<input name="loc" maxlength="300" value="${esc(t?.location || "")}"></label>
+      <label class="f">Gắn nhãn cho khách đặt<input name="tag" maxlength="60" value="${esc(t?.tag || "")}"></label>
+      ${t ? `<label class="chk"><input type="checkbox" name="act" ${t.active ? "checked" : ""}> Đang nhận lịch</label> <button type="button" class="btn sm danger" id="dl">Xoá</button>` : ""}`, async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        const row = { name: v("name"), description: v("desc") || null, duration_min: Number(v("dur")) || 30, buffer_min: Number(v("buf")) || 0, days: $$("[name=d]:checked", m).map((x) => Number(x.value)),
+          start_time: v("st"), end_time: v("en"), min_notice_hours: Number(v("mn")) || 0, max_days_ahead: Number(v("mx")) || 21, location: v("loc") || null, tag: v("tag") || null };
+        if (!row.days.length) { toast("Chọn ít nhất một ngày", true); return false; }
+        if (t) row.active = $("[name=act]", m).checked;
+        const { error } = t ? await sb.from("td_booking_types").update(row).eq("id", t.id) : await sb.from("td_booking_types").insert({ ...row, workspace_id: W() });
+        if (error) { toast(/check/.test(error.message) ? "Giờ kết thúc phải sau giờ bắt đầu" : error.message, true); return false; }
+        route();
+      });
+    $("#add").addEventListener("click", () => form(null));
+    $("#gc").addEventListener("click", async (e) => { e.target.disabled = true; try { location.href = (await fn("ket-noi", { kenh: "google", mode: MODE === "admin" ? "a" : "k" })).url; } catch (err) { e.target.disabled = false; toast(err.message, true); } });
+    $("#goff")?.addEventListener("click", async () => { if (!confirm("Ngắt Google Calendar? Lịch hẹn vẫn giữ, chỉ thôi đồng bộ.")) return; const { error } = await sb.rpc("td_channel_off", { p_id: ch.id }); if (error) return toast(error.message, true); route(); });
+    main.addEventListener("click", async (e) => {
+      const d = e.target.dataset;
+      if (d.ed) { const m = form(types.find((t) => t.id === Number(d.ed))); $("#dl", m)?.addEventListener("click", async () => { if (!confirm("Bỏ loại lịch vào thùng rác? Link đặt lịch thôi hoạt động.")) return; await must(sb.from("td_booking_types").update({ deleted_at: new Date().toISOString(), active: false }).eq("id", d.ed)); m.remove(); route(); }); }
+      if (d.copy) { const u = link(types.find((t) => t.id === Number(d.copy))); try { await navigator.clipboard.writeText(u); toast("Đã chép link đặt lịch"); } catch (_) { prompt("Chép link này:", u); } }
+      if (d.done) { await must(sb.from("td_bookings").update({ status: "xong" }).eq("id", d.done)); route(); }
+      if (d.cancel && confirm("Huỷ lịch hẹn này? Nhớ báo khách. Sự kiện trên Google Calendar cần xoá tay nếu có.")) { await must(sb.from("td_bookings").update({ status: "huy" }).eq("id", d.cancel)); route(); }
+    });
+  }
+
   // ===== Nhân viên (trong Cài đặt) =====
   async function staffPanel(box) {
     const ppl = await people();
@@ -1103,6 +1155,7 @@
     "nguon-thanh-toan": { g: "src", icon: "💰", label: "Đã thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-diem": { g: "src", icon: "⭐", label: "Đạt điểm", out: 1, fields: [["match", "Khi điểm đạt từ", "num"]] },
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
+    "nguon-dat-lich": { g: "src", icon: "📅", label: "Đặt lịch hẹn", out: 1, fields: [["match", "Tên loại lịch (trống = mọi)", "text"]] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
     cho: { g: "act", icon: "⏳", label: "Chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
@@ -1120,6 +1173,7 @@
       case "nguon-diem": return d.match ? `Từ ${d.match} điểm` : "Chưa đặt mức điểm";
       case "nguon-nhan": return d.match ? "Nhãn " + d.match : "Chưa chọn nhãn";
       case "nguon-dat-hang": case "nguon-thanh-toan": return d.match || "Mọi sản phẩm";
+      case "nguon-dat-lich": return d.match || "Mọi loại lịch";
       case "gui-email": return d.subject || "Chưa có tiêu đề";
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
       case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
@@ -1451,11 +1505,12 @@
   }
 
   // ===== Kết nối Facebook và Zalo =====
-  const ERR_KN = { "het-han": "Phiên kết nối đã hết hạn, bấm nối lại nhé.", huy: "Bạn chưa cho phép nên chưa nối được.", "khong-co-trang": "Tài khoản Facebook này chưa quản lý Trang nào.", facebook: "Facebook báo lỗi, thử lại sau ít phút.", zalo: "Zalo báo lỗi, thử lại sau ít phút.", "oa-da-noi": "OA này đang nối với một shop khác." };
+  const ERR_KN = { "het-han": "Phiên kết nối đã hết hạn, bấm nối lại nhé.", huy: "Bạn chưa cho phép nên chưa nối được.", "khong-co-trang": "Tài khoản Facebook này chưa quản lý Trang nào.", facebook: "Facebook báo lỗi, thử lại sau ít phút.", zalo: "Zalo báo lỗi, thử lại sau ít phút.", "oa-da-noi": "OA này đang nối với một shop khác.", google: "Google báo lỗi, thử lại sau ít phút.", "google-thieu-quyen": "Google chưa cấp đủ quyền. Bấm nối lại và tick cho phép xem, sửa lịch." };
   async function connections() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
     const main = shell("ket-noi", `<h1>Kết nối</h1><p class="muted">Nối Trang Facebook và Zalo OA của shop để chatbot tự trả lời tin nhắn. Bấm nút, đăng nhập, cho phép là xong.</p><div id="kn">Đang tải…</div><div id="setup"></div>`);
     if (q.get("loi")) toast(ERR_KN[q.get("loi")] || "Chưa nối được, thử lại nhé.", true);
+    if (q.get("ok") === "google") { location.hash = "#/lich"; return toast("Đã nối Google Calendar"); }
     if (q.get("ok")) toast(q.get("ok") === "zalo" ? "Đã nối Zalo OA" : "Đã nối Trang Facebook");
     const raw = (await sb.rpc("td_channels_list", { p_ws: W() })).data; const list = Array.isArray(raw) ? raw : [];
     const on = (k) => list.filter((c) => c.kind === k && c.status === "hoat-dong");
@@ -1489,6 +1544,8 @@
       ${row("Zalo: Callback URL (đăng nhập OA)", s.zalo_redirect)}
       ${row("Zalo: Webhook URL", s.zalo_webhook)}
       ${row("Zalo: OA Secret Key để kiểm webhook", s.zalo_webhook_ready ? "đã cài" : "chưa cài ZALO_OA_SECRET")}
+      ${row("Google app (Calendar)", s.google_ready ? "đã cài" : "chưa cài GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET")}
+      ${row("Google: Authorized redirect URI", s.google_redirect)}
       </tbody></table></div>`;
   }
 
@@ -1576,6 +1633,7 @@
     ["td_notes", "Ghi chú khách", "id, body, author_name, deleted_at", (r) => `${esc(String(r.body).slice(0, 80))} <span class="muted">${esc(r.author_name || "")}</span>`],
     ["td_quotes", "Báo giá", "id, code, title, deleted_at", (r) => `${esc(r.code)} <span class="muted">${esc(r.title)}</span>`],
     ["td_affiliates", "Cộng tác viên", "id, name, code, deleted_at", (r) => `${esc(r.name)} <span class="muted">${esc(r.code)}</span>`],
+    ["td_booking_types", "Loại lịch hẹn", "id, name, deleted_at", (r) => esc(r.name)],
     ["td_contact_links", "Quan hệ giữa khách", "id, label, deleted_at", (r) => esc(r.label)],
   ];
   async function trash() {
