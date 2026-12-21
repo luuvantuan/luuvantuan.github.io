@@ -29,7 +29,14 @@
     phone: { label: "Số điện thoại", type: "tel", auto: "tel" },
   };
 
-  function block(b, ctx) {
+  const vnd = (n) => (Math.round(Number(n) || 0)).toLocaleString("vi-VN") + "đ";
+  const BANK_OK = /^[A-Za-z0-9]{2,20}$/, ACC_OK = /^[0-9A-Za-z]{4,30}$/;
+  // Ảnh mã QR chuyển khoản theo chuẩn VietQR (img.vietqr.io, miễn phí). Số tiền và nội dung điền sẵn.
+  const qrUrl = (p, amount, code) => BANK_OK.test(p.bank_id) && ACC_OK.test(p.account)
+    ? `https://img.vietqr.io/image/${encodeURIComponent(p.bank_id)}-${encodeURIComponent(p.account)}-compact2.png?amount=${Math.round(amount)}&addInfo=${encodeURIComponent(code)}&accountName=${encodeURIComponent(p.holder || "")}`
+    : "";
+
+  function block(b, ctx, idx) {
     const a = align(b.align);
     switch (b.type) {
       case "heading": {
@@ -76,6 +83,24 @@
           <div class="fb-form-msg" role="status"></div>
         </form>`;
       }
+      case "order": {
+        const price = Math.round(Number(b.price) || 0);
+        return `<form class="fb-form fb-order" novalidate data-block="${idx}" data-price="${price}" data-msg="${esc(b.message || "")}">
+          ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
+          <div class="fb-order-item"><span>${esc(b.product || "Sản phẩm")}</span><span>${b.old_price ? `<s>${esc(vnd(b.old_price))}</s> ` : ""}<b>${vnd(price)}</b></span></div>
+          ${b.allow_qty ? `<label class="fb-field fb-qty"><span>Số lượng</span><input name="qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>` : ""}
+          <label class="fb-field"><span>Họ tên</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
+          <label class="fb-field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <label class="fb-field"><span>Email (không bắt buộc)</span><input name="email" type="email" autocomplete="email"></label>
+          ${b.need_address ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
+          <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
+          <label class="fb-consent"><input type="checkbox" name="consent"> <span>${esc(b.consent || "Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào).")}</span></label>
+          <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="fb-order-total">Tổng: <b>${vnd(price)}</b></div>
+          <button type="submit" class="fb-btn" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Đặt hàng")}</button>
+          <div class="fb-form-msg" role="status"></div>
+        </form>`;
+      }
       case "spacer":
         return `<div style="height:${Math.min(200, Math.max(4, Number(b.h) || 24))}px"></div>`;
       default:
@@ -95,10 +120,11 @@
     root.style.setProperty("--fb-fg", color(t.color, "#1c1c1c"));
     root.style.setProperty("--fb-accent", accent);
     root.className = "fb-root " + (t.font === "serif" ? "fb-serif" : "fb-sans") + (t.width === "rong" ? " fb-wide" : "");
-    root.innerHTML = `<main class="fb-page">${(data.blocks || []).map((b) => block(b, ctx)).join("")}</main>`;
+    root.innerHTML = `<main class="fb-page">${(data.blocks || []).map((b, i) => block(b, ctx, i)).join("")}</main>`;
     if (!opts.preview) document.title = data.title || data.name || "Lưu Văn Tuấn";
     bindCountdowns(root);
     bindForms(root, data, opts);
+    bindOrders(root, data, opts);
   }
 
   function bindCountdowns(root) {
@@ -116,7 +142,7 @@
   }
 
   function bindForms(root, data, opts) {
-    root.querySelectorAll(".fb-form").forEach((form) => {
+    root.querySelectorAll(".fb-form:not(.fb-order)").forEach((form) => {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = form.querySelector(".fb-form-msg");
@@ -146,6 +172,66 @@
         }
       });
     });
+  }
+
+  function bindOrders(root, data, opts) {
+    root.querySelectorAll(".fb-order").forEach((form) => {
+      const price = Number(form.dataset.price) || 0;
+      const totalEl = form.querySelector(".fb-order-total b");
+      const qtyEl = form.elements.qty;
+      if (qtyEl) qtyEl.addEventListener("input", () => { totalEl.textContent = vnd(price * Math.max(1, Math.min(99, parseInt(qtyEl.value, 10) || 1))); });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = form.querySelector(".fb-form-msg");
+        const btn = form.querySelector("button");
+        const val = (n) => form.elements[n]?.value?.trim() || "";
+        const payload = {
+          funnel: data.funnel, step: data.step, block: Number(form.dataset.block),
+          qty: qtyEl ? parseInt(qtyEl.value, 10) || 1 : 1,
+          name: val("name"), phone: val("phone"), email: val("email"), address: val("address"), note: val("note"),
+          website: val("website"), consent: !!form.elements.consent?.checked,
+        };
+        msg.className = "fb-form-msg";
+        if (opts.preview) { msg.textContent = "Đây là bản xem trước, đơn không gửi đi."; return; }
+        if (!payload.name || payload.phone.replace(/\D/g, "").length < 9) { msg.textContent = "Bạn điền họ tên và số điện thoại nhé."; msg.classList.add("err"); return; }
+        if (form.elements.address && !payload.address) { msg.textContent = "Bạn điền địa chỉ nhận hàng nhé."; msg.classList.add("err"); return; }
+        btn.disabled = true;
+        try {
+          const r = await fetch(FN + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
+          form.outerHTML = payBox(j, form.dataset.msg);
+        } catch (err) {
+          msg.textContent = err.message; msg.classList.add("err");
+          btn.disabled = false;
+        }
+      });
+    });
+    root.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-copy]");
+      if (!c) return;
+      navigator.clipboard?.writeText(c.dataset.copy).then(() => { c.textContent = "Đã chép"; setTimeout(() => (c.textContent = "Chép"), 1500); });
+    });
+  }
+
+  function payBox(j, extra) {
+    const p = j.pay;
+    const qr = p ? qrUrl(p, j.amount, j.code) : "";
+    const row = (k, v, copy) => `<div class="fb-pay-row"><span>${k}</span><b>${esc(v)}</b>${copy ? `<button type="button" class="fb-copy" data-copy="${esc(copy)}">Chép</button>` : ""}</div>`;
+    return `<div class="fb-form fb-pay">
+      <div class="fb-form-title">Đặt hàng xong, mã đơn ${esc(j.code)}</div>
+      ${p ? `<p>Bạn mở app ngân hàng, quét mã dưới đây để chuyển khoản. Số tiền và nội dung đã điền sẵn.</p>
+      ${qr ? `<div class="fb-qr"><img src="${esc(qr)}" alt="Mã QR chuyển khoản ${esc(vnd(j.amount))}" width="280" height="280"></div>` : ""}
+      ${row("Số tiền", vnd(j.amount), String(Math.round(j.amount)))}
+      ${row("Nội dung", j.code, j.code)}
+      ${row("Số tài khoản", p.account, p.account)}
+      ${row("Ngân hàng", p.bank_id)}
+      ${p.holder ? row("Chủ tài khoản", p.holder) : ""}
+      <p class="fb-pay-note">Nhớ giữ đúng nội dung <b>${esc(j.code)}</b> để shop nhận ra đơn của bạn. Shop xác nhận khi nhận được tiền.</p>`
+      : `<p>Tổng tiền: <b>${esc(vnd(j.amount))}</b>. Shop sẽ liên hệ với bạn qua số điện thoại để xác nhận đơn.</p>`}
+      ${extra ? `<p>${esc(extra)}</p>` : ""}
+      ${j.confirm ? `<p class="fb-pay-note">Kiểm tra hộp thư để xác nhận nhận email nhé.</p>` : ""}
+    </div>`;
   }
 
   g.FunnelRender = { render, FN, SB_URL };

@@ -43,3 +43,16 @@ h3.fb-h{font-size:20px}
 .fb-done{font-weight:600;padding:8px 0}
 .fb-empty{border:2px dashed rgba(0,0,0,.2);padding:14px;text-align:center;opacity:.6;margin:10px 0;border-radius:8px}
 .fb-state{max-width:560px;margin:80px auto;padding:0 20px;text-align:center;font-family:system-ui,Arial,sans-serif}
+.fb-order-item{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-weight:600;padding:10px 0 14px;border-bottom:1px solid rgba(0,0,0,.1);margin-bottom:14px}
+.fb-order-item s{opacity:.55;font-weight:400}
+.fb-order-item b{color:var(--fb-accent);font-size:20px}
+.fb-qty input{max-width:120px}
+.fb-order-total{margin:4px 0 12px;font-size:18px}
+.fb-order-total b{color:var(--fb-accent)}
+.fb-qr{text-align:center;margin:10px 0 14px}
+.fb-qr img{max-width:100%;height:auto;background:#fff;border-radius:10px;padding:6px}
+.fb-pay-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.08)}
+.fb-pay-row span{min-width:110px;opacity:.75;font-size:15px}
+.fb-pay-row b{flex:1;word-break:break-all}
+.fb-copy{font:inherit;font-size:14px;padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.25);background:#fff;color:#111;cursor:pointer}
+.fb-pay-note{font-size:14px;opacity:.85}
