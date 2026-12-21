@@ -80,3 +80,26 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 .cards.tpl .card .row{margin-top:auto}
 .phone.small{height:520px;max-width:380px;margin-bottom:16px}
 .doc p,.pre{white-space:pre-wrap;line-height:1.6}
+/* Bảng vẽ tự động hoá */
+.cname{font:inherit;font-size:22px;font-weight:700;border:1px solid transparent;border-radius:8px;padding:4px 8px;min-width:240px}
+.cname:hover,.cname:focus{border-color:#ccc}
+.builder{display:grid;grid-template-columns:190px 1fr 270px;gap:12px;height:calc(100vh - 170px);min-height:520px}
+.pal,.props{background:#fff;border:1px solid #e3e3e3;border-radius:10px;padding:10px;overflow:auto}
+.pal b{display:block;margin:6px 0}
+.pal-item{padding:8px 10px;margin:0 0 6px;border:1px solid #ddd;border-radius:8px;background:#fafafa;cursor:grab;font-size:14px;user-select:none}
+.pal-item:hover{background:#eef6f0;border-color:#1f7a3a}
+.small{font-size:12px}
+.canvas-wrap{position:relative;border:1px solid #e3e3e3;border-radius:10px;overflow:hidden;background:#f7f8fa}
+.df{width:100%;height:100%;background-image:radial-gradient(#d5d8de 1px,transparent 1px);background-size:22px 22px}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.drawflow .drawflow-node{width:200px;padding:0;border:2px solid #cfd4da;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.drawflow .drawflow-node.selected{border-color:#1f7a3a;background:#fff}
+.drawflow .drawflow-node.n-src{border-color:#e0a100}
+.drawflow .drawflow-node .input,.drawflow .drawflow-node .output{width:16px;height:16px;border:2px solid #1f7a3a;background:#fff}
+.drawflow .connection .main-path{stroke:#1f7a3a;stroke-width:3px}
+.nd{padding:8px 10px}
+.nd-t{font-weight:700;font-size:14px}
+.nd-s{font-size:12px;color:#666;margin-top:2px;word-break:break-word}
+.props h3{margin:4px 0 10px}
+.props textarea,.props input,.props select{width:100%}
+@media (max-width:900px){.builder{grid-template-columns:1fr;height:auto}.canvas-wrap{height:60vh}}

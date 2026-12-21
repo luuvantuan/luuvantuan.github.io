@@ -138,6 +138,7 @@
     ["pheu", "🧲", "Phễu"],
     ["khach", "👥", "Khách hàng"],
     ["email", "✉️", "Chuỗi email"],
+    ["tu-dong", "🔀", "Tự động hoá"],
     ["don", "🧾", "Đơn hàng"],
     ["bot", "🤖", "Chatbot"],
     ["mau", "📚", "Thư viện mẫu"],
@@ -166,7 +167,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, don: orders, "cai-dat": settings, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -582,6 +583,180 @@
     });
   }
 
+  // ===== Tự động hoá: bảng vẽ kéo thả (thư viện Drawflow, MIT, cất ở /admin/tu-dong/vendor/) =====
+  const NODES = {
+    "nguon-pheu": { g: "src", icon: "🧲", label: "Đăng ký qua phễu", out: 1, fields: [["match", "Phễu (trống = mọi phễu)", "funnel"]] },
+    "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
+    "nguon-dat-hang": { g: "src", icon: "🛒", label: "Đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-thanh-toan": { g: "src", icon: "💰", label: "Đã thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
+    "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
+    cho: { g: "act", icon: "⏳", label: "Chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
+    "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
+    "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
+    "vao-chuoi": { g: "act", icon: "📨", label: "Vào chuỗi email", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
+    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh: có nhãn?", in: 1, out: 2, fields: [["tag", "Nhãn (ra trên = có, ra dưới = không)", "text"]] },
+    "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo (sắp có)", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
+    "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger (sắp có)", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
+    "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
+  };
+  const nodeSum = (t, d, ctx) => {
+    d = d || {};
+    switch (t) {
+      case "nguon-pheu": return d.match ? "Phễu " + d.match : "Mọi phễu";
+      case "nguon-nhan": return d.match ? "Nhãn " + d.match : "Chưa chọn nhãn";
+      case "nguon-dat-hang": case "nguon-thanh-toan": return d.match || "Mọi sản phẩm";
+      case "gui-email": return d.subject || "Chưa có tiêu đề";
+      case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
+      case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
+      case "vao-chuoi": return (ctx.seqs.find((q) => String(q.id) === String(d.sequence_id))?.name) || "Chưa chọn chuỗi";
+      case "nhan-zalo": case "nhan-messenger": return "Chờ nối kênh, tạm đi qua";
+      default: return "";
+    }
+  };
+  const nodeHtml = (t) => `<div class="nd"><div class="nd-t">${NODES[t].icon} ${esc(NODES[t].label)}</div><div class="nd-s"></div></div>`;
+  let dfLoading = null;
+  const loadDrawflow = () => window.Drawflow ? Promise.resolve() : (dfLoading ||= new Promise((ok, bad) => {
+    const sc = document.createElement("script"); sc.src = "/admin/tu-dong/vendor/drawflow.min.js"; sc.onload = ok; sc.onerror = () => bad(new Error("Không tải được bảng vẽ"));
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/admin/tu-dong/vendor/drawflow.min.css";
+    document.head.append(css, sc);
+  }));
+
+  async function campaigns() {
+    const main = shell("tu-dong", `<div class="head"><h1>Tự động hoá</h1><button class="btn primary" id="new">+ Chiến dịch mới</button></div>
+      <p class="muted">Kéo khối ra bảng vẽ, nối dây: khách vào từ khối nguồn (đăng ký, nhãn, đặt hàng, thanh toán) rồi đi lần lượt qua các khối việc.</p><div id="list">Đang tải…</div>`);
+    const rows = await must(sb.from("td_campaigns").select("id, name, active, updated_at").eq("workspace_id", W()).is("deleted_at", null).order("updated_at", { ascending: false }));
+    const cnt = (await sb.rpc("td_camp_counts", { p_ws: W() })).data || [];
+    const c = (id) => cnt.find((x) => x.campaign_id === id) || {};
+    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Chiến dịch</th><th>Đang chạy</th><th>Đã đi hết</th><th>Trạng thái</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td><a href="#/tu-dong/${r.id}"><b>${esc(r.name)}</b></a><div class="muted">sửa ${fmtDate(r.updated_at)}</div></td><td>${c(r.id).dang_chay || 0}</td><td>${c(r.id).xong || 0}</td>
+        <td><span class="pill ${r.active ? "ok" : ""}">${r.active ? "Đang bật" : "Đang tắt"}</span></td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">Chưa có chiến dịch nào. Bấm "+ Chiến dịch mới".</div>`;
+    $("#new").addEventListener("click", async () => {
+      const r = await must(sb.from("td_campaigns").insert({ workspace_id: W(), name: "Chiến dịch mới" }).select("id").single());
+      location.hash = `#/tu-dong/${r.id}`;
+    });
+  }
+
+  async function campaignEdit(id) {
+    const main = shell("tu-dong", "Đang tải…");
+    const [cp, seqs, funnelsL] = await Promise.all([
+      must(sb.from("td_campaigns").select("*").eq("id", id).single()),
+      must(sb.from("td_sequences").select("id, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
+      must(sb.from("td_funnels").select("slug, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
+      loadDrawflow(),
+    ]);
+    const ctx = { seqs };
+    const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="Kéo ra bảng vẽ, hoặc bấm để thêm">${v.icon} ${esc(v.label)}</div>`).join("");
+    main.innerHTML = `<a href="#/tu-dong" class="muted">← Tự động hoá</a>
+      <div class="head"><input id="cname" class="cname" value="${esc(cp.name)}">
+        <div class="row"><span class="muted" id="dirty"></span><button class="btn" id="vers">Bản đã lưu</button><button class="btn primary" id="save">Lưu</button>
+          <button class="btn ${cp.active ? "" : "primary"}" id="tog">${cp.active ? "Tắt" : "Bật chạy"}</button><button class="btn danger sm" id="delc">Bỏ vào thùng rác</button></div></div>
+      <div class="builder">
+        <aside class="pal"><b>Khách vào từ</b>${pal("src")}<b>Rồi làm</b>${pal("act")}
+          <p class="muted small">Kéo khối ra bảng vẽ. Nối dây: kéo từ chấm bên phải khối này sang chấm bên trái khối kia. Xoá khối hay dây: bấm chọn rồi nhấn phím Delete.</p></aside>
+        <div class="canvas-wrap"><div id="df" class="df"></div>
+          <div class="zoom"><button class="btn sm" data-z="in">+</button><button class="btn sm" data-z="out">−</button><button class="btn sm" data-z="reset">100%</button></div></div>
+        <aside class="props" id="props"><p class="muted">Bấm vào một khối để sửa.</p></aside>
+      </div>`;
+    const el = $("#df");
+    const ed = new Drawflow(el);
+    ed.reroute = false;
+    ed.start();
+    try { ed.import(cp.graph && cp.graph.drawflow ? cp.graph : { drawflow: { Home: { data: {} } } }); } catch (e) { toast("Sơ đồ cũ lỗi, mở bảng trống", true); }
+    let dirty = false;
+    const mark = () => { dirty = true; $("#dirty").textContent = "Chưa lưu"; };
+    const refresh = (nid) => {
+      const n = ed.getNodeFromId(nid); const box = el.querySelector(`#node-${nid} .nd-s`);
+      if (n && box) box.textContent = nodeSum(n.name, n.data, ctx);
+    };
+    Object.keys(ed.export().drawflow.Home.data).forEach(refresh);
+    const add = (type, x, y) => {
+      const v = NODES[type];
+      const nid = ed.addNode(type, v.in || 0, v.out ?? 1, x, y, "n-" + v.g, {}, nodeHtml(type));
+      refresh(nid); mark(); showProps(nid);
+    };
+    // kéo từ bảng khối (chuột, touchpad) hoặc bấm để thêm giữa màn hình
+    $$(".pal-item").forEach((p) => {
+      p.addEventListener("dragstart", (e) => e.dataTransfer.setData("node", p.dataset.node));
+      p.addEventListener("click", () => {
+        const r = el.getBoundingClientRect();
+        const k = ed.precanvas.clientWidth / (ed.precanvas.clientWidth * ed.zoom);
+        add(p.dataset.node, (r.width / 2 - 90 - ed.canvas_x) * k + Math.random() * 40, (r.height / 2 - 40 - ed.canvas_y) * k + Math.random() * 40);
+      });
+    });
+    el.addEventListener("dragover", (e) => e.preventDefault());
+    el.addEventListener("drop", (e) => {
+      e.preventDefault(); const t = e.dataTransfer.getData("node"); if (!NODES[t]) return;
+      const k = ed.precanvas.clientWidth / (ed.precanvas.clientWidth * ed.zoom);
+      const pr = ed.precanvas.getBoundingClientRect();
+      add(t, e.clientX * k - pr.x * k, e.clientY * k - pr.y * k);
+    });
+    ["connectionCreated", "connectionRemoved", "nodeMoved"].forEach((ev) => ed.on(ev, mark));
+    ed.on("nodeRemoved", () => { mark(); $("#props").innerHTML = `<p class="muted">Đã bỏ khối. Lỡ tay thì bấm "Bản đã lưu" để lấy lại bản trước.</p>`; });
+    ed.on("nodeSelected", (nid) => showProps(nid));
+    $$("[data-z]").forEach((b) => b.addEventListener("click", () => ({ in: () => ed.zoom_in(), out: () => ed.zoom_out(), reset: () => ed.zoom_reset() })[b.dataset.z]()));
+    $("#cname").addEventListener("input", mark);
+
+    function showProps(nid) {
+      const n = ed.getNodeFromId(nid); if (!n) return;
+      const v = NODES[n.name]; const d = n.data || {};
+      const field = ([k, label, kind]) => {
+        const val = esc(d[k] ?? "");
+        if (kind === "area") return `<label class="f">${label}<textarea data-k="${k}" rows="8">${val}</textarea></label>`;
+        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : 23}" value="${val}"></label>`;
+        if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
+        if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi phễu</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
+        return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
+      };
+      $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
+        ${n.name === "gui-email" ? `<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
+        ${n.name.startsWith("nhan-") ? `<p class="muted small">Kênh này sắp có. Tới lúc nối Zalo/Messenger, khối sẽ tự gửi; bây giờ khách đi qua khối này mà không nhận tin.</p>` : ""}`;
+      $("#props").oninput = (e) => {
+        const k = e.target.dataset.k; if (!k) return;
+        const cur = ed.getNodeFromId(nid); if (!cur) return;
+        ed.updateNodeDataFromId(nid, { ...(cur.data || {}), [k]: e.target.value });
+        refresh(nid); mark();
+      };
+      $("#props").onchange = $("#props").oninput;
+    }
+
+    const save = async () => {
+      const graph = ed.export();
+      await must(sb.from("td_campaigns").update({ name: $("#cname").value.trim() || "Chiến dịch", graph, updated_at: new Date().toISOString() }).eq("id", cp.id));
+      await must(sb.from("td_campaign_versions").insert({ workspace_id: cp.workspace_id, campaign_id: cp.id, graph }));
+      cp.graph = graph; dirty = false; $("#dirty").textContent = "Đã lưu"; toast("Đã lưu");
+    };
+    $("#save").addEventListener("click", save);
+    $("#tog").addEventListener("click", async () => {
+      if (!cp.active) {
+        const data = ed.export().drawflow.Home.data;
+        const ok = Object.values(data).some((n) => NODES[n.name]?.g === "src" && (n.outputs?.output_1?.connections || []).length);
+        if (!ok) return toast("Cần ít nhất một khối nguồn nối dây sang khối việc", true);
+        if (!confirm("Bật chiến dịch? Từ giờ khách mới vào khối nguồn sẽ chạy theo sơ đồ. Email chỉ gửi cho người đã xác nhận nhận thư.")) return;
+      }
+      if (dirty) await save();
+      await must(sb.from("td_campaigns").update({ active: !cp.active }).eq("id", cp.id));
+      toast(cp.active ? "Đã tắt" : "Đã bật"); window.onbeforeunload = null; route();
+    });
+    $("#delc").addEventListener("click", async () => {
+      if (!confirm(`Bỏ chiến dịch "${cp.name}" vào thùng rác? Chiến dịch tắt, lấy lại được ở mục Thùng rác.`)) return;
+      await must(sb.from("td_campaigns").update({ active: false, deleted_at: new Date().toISOString() }).eq("id", cp.id));
+      window.onbeforeunload = null; location.hash = "#/tu-dong";
+    });
+    $("#vers").addEventListener("click", async () => {
+      const vs = await must(sb.from("td_campaign_versions").select("id, saved_at, graph").eq("campaign_id", cp.id).order("saved_at", { ascending: false }).limit(30));
+      const m = modal("Bản đã lưu", vs.length ? vs.map((v) => `<div class="row"><span class="grow">${fmtDate(v.saved_at)} · ${Object.keys(v.graph?.drawflow?.Home?.data || {}).length} khối</span><button type="button" class="btn sm" data-v="${v.id}">Mở bản này</button></div>`).join("") : `<p class="muted">Chưa lưu bản nào.</p>`, async () => {}, "Đóng");
+      m.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-v]"); if (!b) return;
+        const v = vs.find((x) => String(x.id) === b.dataset.v);
+        ed.clear(); ed.import(v.graph); Object.keys(v.graph.drawflow.Home.data).forEach(refresh);
+        mark(); m.remove(); toast("Đã mở bản cũ. Bấm Lưu để giữ.");
+      });
+    });
+    window.onbeforeunload = () => (dirty ? "Chưa lưu" : undefined);
+  }
+
   // ===== Đơn hàng =====
   const OSTATUS = { "cho-thanh-toan": ["Chờ thanh toán", "warn"], "da-thanh-toan": ["Đã thanh toán", "ok"], huy: ["Đã huỷ", "bad"] };
   async function orders() {
@@ -664,6 +839,7 @@
     ["td_sequences", "Chuỗi email", "id, name, deleted_at", (r) => esc(r.name)],
     ["td_steps", "Thư trong chuỗi", "id, subject, deleted_at, td_sequences(name)", (r) => `${esc(r.subject || "(chưa có tiêu đề)")} <span class="muted">của chuỗi ${esc(r.td_sequences?.name || "")}</span>`],
     ["td_bot_rules", "Câu trả lời chatbot", "id, keywords, reply, deleted_at", (r) => `${esc((r.keywords || []).join(", ") || "(mặc định)")} <span class="muted">${esc(String(r.reply || "").slice(0, 60))}</span>`],
+    ["td_campaigns", "Tự động hoá", "id, name, deleted_at", (r) => esc(r.name)],
     ["td_orders", "Đơn hàng", "id, code, name, amount, deleted_at", (r) => `${esc(r.code)} <span class="muted">${esc(r.name || "")} · ${money(r.amount)}</span>`],
   ];
   async function trash() {
