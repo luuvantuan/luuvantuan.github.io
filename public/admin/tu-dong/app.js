@@ -138,6 +138,7 @@
     ["khach", "👥", "Khách hàng"],
     ["email", "✉️", "Chuỗi email"],
     ["bot", "🤖", "Chatbot"],
+    ["mau", "📚", "Thư viện mẫu"],
     ["huong-dan", "📘", "Hướng dẫn"],
   ];
   const wsPicker = () => state.wsList.length > 1
@@ -161,7 +162,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -595,6 +596,59 @@
     });
     const msgs = await must(sb.from("td_bot_messages").select("channel, sender_id, contact_id, direction, text, created_at").eq("workspace_id", W()).order("created_at", { ascending: false }).limit(50));
     $("#msgs").innerHTML = msgs.length ? msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : `<a href="#/khach/${m.contact_id}">👤</a>`} ${esc(m.text)}</p>`).join("") : `<p class="muted">Chưa có tin nhắn.</p>`;
+  }
+
+  // ===== Thư viện mẫu =====
+  const KINDS = { pheu: "🧲 Mẫu phễu", "chuoi-email": "✉️ Chuỗi email", chatbot: "🤖 Kịch bản chatbot", webinar: "🎤 Kịch bản webinar", "huong-dan": "📘 Hướng dẫn viết" };
+  async function templates() {
+    const main = shell("mau", `<h1>Thư viện mẫu</h1><p class="muted">Bấm "Dùng mẫu" để chép vào không gian của bạn, rồi sửa chữ trong ngoặc vuông [ ].</p><div id="list">Đang tải…</div>`);
+    const rows = await must(sb.from("td_templates").select("id, kind, name, description").eq("active", true).order("position"));
+    $("#list", main).innerHTML = Object.entries(KINDS).map(([k, label]) => {
+      const items = rows.filter((r) => r.kind === k);
+      return items.length ? `<h2>${label}</h2><div class="cards tpl">${items.map((t) => `<div class="card"><b class="t">${esc(t.name)}</b><span>${esc(t.description || "")}</span>
+        <div class="row">${["webinar", "huong-dan"].includes(k) ? `<a class="btn sm" href="#/mau/${t.id}">Đọc</a>` : `<a class="btn sm" href="#/mau/${t.id}">Xem</a><button class="btn primary sm" data-use="${t.id}">Dùng mẫu</button>`}</div></div>`).join("")}</div>` : "";
+    }).join("");
+    main.addEventListener("click", (e) => { const b = e.target.closest("[data-use]"); if (b) useTemplate(Number(b.dataset.use)); });
+  }
+  async function templateView(id) {
+    const main = shell("mau", "Đang tải…");
+    const t = await must(sb.from("td_templates").select("*").eq("id", id).single());
+    const c = t.content || {};
+    let body = "";
+    if (c.body) body = `<div class="panel doc">${esc(c.body).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("")}</div>`;
+    if (c.pages) body = c.pages.map((p, i) => `<h3>Bước ${i + 1}: ${esc(p.title)}</h3><div class="phone small"><div class="pv" data-i="${i}"></div></div>`).join("");
+    if (c.steps) body = c.steps.map((st, i) => `<div class="panel"><b>Thư ${i + 1}</b> <span class="muted">sau ${st.delay_hours} giờ</span><p><b>${esc(st.subject)}</b></p><p class="pre">${esc(st.body)}</p></div>`).join("") + `<p class="muted">Nhãn kích hoạt gợi ý: ${esc(c.trigger_tag)}</p>`;
+    if (c.rules) body = c.rules.map((r) => `<div class="panel"><b>${r.keywords.length ? esc(r.keywords.join(", ")) : "(mặc định)"}</b><p>${esc(r.reply)}</p></div>`).join("");
+    main.innerHTML = `<a href="#/mau" class="muted">← Thư viện mẫu</a><div class="head"><h1>${esc(t.name)}</h1>${c.body ? `<button class="btn" id="copy">Chép nội dung</button>` : `<button class="btn primary" id="use">Dùng mẫu</button>`}</div><p class="muted">${esc(t.description || "")}</p>${body}`;
+    (c.pages || []).forEach((p, i) => FunnelRender.render({ funnel: "mau", name: t.name, step: i + 1, total: c.pages.length, title: p.title, blocks: p.blocks, theme: p.theme || {} }, $(`.pv[data-i="${i}"]`, main), { preview: true }));
+    $("#use", main)?.addEventListener("click", () => useTemplate(t.id));
+    $("#copy", main)?.addEventListener("click", async () => { await navigator.clipboard.writeText(c.body); toast("Đã chép"); });
+  }
+  async function useTemplate(id) {
+    const t = await must(sb.from("td_templates").select("*").eq("id", id).single());
+    const c = t.content || {};
+    if (t.kind === "pheu") {
+      const m = modal("Dùng mẫu phễu", `
+        <label class="f">Tên phễu<input name="name" required value="${esc(t.name)}"></label>
+        <label class="f">Đường dẫn<input name="slug" required placeholder="vd. qua-tang-tet"><small>${SITE}/go/?p=<i>đường-dẫn</i>, không trùng với ai</small></label>`,
+        async (box) => {
+          const slug = slugify($("[name=slug]", box).value);
+          if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
+          const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: $("[name=name]", box).value.trim(), slug }).select("id").single());
+          await must(sb.from("td_pages").insert(c.pages.map((p, i) => ({ workspace_id: W(), funnel_id: f.id, position: i + 1, title: p.title, blocks: p.blocks, theme: p.theme || {} }))));
+          toast("Đã tạo phễu từ mẫu"); location.hash = `#/pheu/${f.id}`;
+        }, "Tạo phễu");
+      $("[name=name]", m).addEventListener("input", (e) => { const s = $("[name=slug]", m); if (!s.dataset.t) s.value = slugify(e.target.value); });
+      $("[name=slug]", m).addEventListener("input", (e) => { e.target.dataset.t = "1"; });
+    } else if (t.kind === "chuoi-email") {
+      const s = await must(sb.from("td_sequences").insert({ workspace_id: W(), name: t.name, trigger_tag: c.trigger_tag || "", active: false }).select("id").single());
+      await must(sb.from("td_steps").insert(c.steps.map((st, i) => ({ workspace_id: W(), sequence_id: s.id, position: i + 1, delay_hours: st.delay_hours, subject: st.subject, body: st.body }))));
+      toast("Đã tạo chuỗi (đang tắt), sửa xong thì bật"); location.hash = `#/email/${s.id}`;
+    } else if (t.kind === "chatbot") {
+      const { count } = await sb.from("td_bot_rules").select("id", { count: "exact", head: true }).eq("workspace_id", W());
+      await must(sb.from("td_bot_rules").insert(c.rules.map((r, i) => ({ workspace_id: W(), keywords: r.keywords, reply: r.reply, add_tag: r.add_tag, position: (count || 0) + i + 1, active: false }))));
+      toast("Đã thêm câu trả lời (đang tắt), sửa xong thì bật"); location.hash = "#/bot";
+    }
   }
 
   // ===== Khách thuê (chỉ anh) =====

@@ -75,3 +75,8 @@ ol{padding-left:20px}ol li{margin:6px 0}
 .ws-name{padding:0 10px 12px;font-size:13px;opacity:.8}
 .err{color:var(--bad);min-height:1em;font-size:14px}
 pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;user-select:all}
+.cards.tpl .card{display:flex;flex-direction:column;gap:8px}
+.cards.tpl .card b.t{font-size:16px}
+.cards.tpl .card .row{margin-top:auto}
+.phone.small{height:520px;max-width:380px;margin-bottom:16px}
+.doc p,.pre{white-space:pre-wrap;line-height:1.6}
