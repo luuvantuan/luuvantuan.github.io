@@ -24,7 +24,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const app = $("#app");
   // Tên sản phẩm: tên chính + dòng "bởi luuvantuan.com" viết nhỏ, nghiêng, màu khác (css .bn/.by)
-  const BRAND = `<span class="bn">Hệ Thống Marketing và chăm sóc khách hàng tự động</span><em class="by">bởi luuvantuan.com</em>`;
+  const BRAND = `<span class="bn">Hệ Thống Marketing Và Chăm Sóc Khách Hàng Tự Động</span><em class="by">bởi luuvantuan.com</em>`;
   const fmtDate = (s) => (s ? new Date(s).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
   const slugify = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
