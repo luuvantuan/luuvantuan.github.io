@@ -457,7 +457,7 @@
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
         <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
-        <input id="dm" type="number" min="0" placeholder="Điểm từ" style="width:100px" value="${esc(q.get("dm") || "")}" title="Điểm: đăng ký +5, xác nhận email +10, đặt hàng +20, thanh toán +50">
+        <input id="dm" type="number" min="0" placeholder="Điểm từ" style="width:100px" value="${esc(q.get("dm") || "")}" title="Điểm: đăng ký +5, xác nhận email +10, đặt hàng +20, thanh toán +50, mở thư +1, bấm link trong thư +3">
         <label class="chk"><input type="checkbox" id="sx" ${q.get("sx") === "diem" ? "checked" : ""}> Xếp theo điểm</label></div><div id="list">Đang tải…</div>`);
     let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at, score", { count: "exact" }).eq("workspace_id", W()).is("deleted_at", null).order(q.get("sx") === "diem" ? "score" : "created_at", { ascending: false }).limit(200);
     const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
@@ -836,7 +836,7 @@
   };
   async function report() {
     const main = shell("bao-cao", `<h1>Báo cáo doanh thu</h1><div id="rp">Đang tải…</div>`);
-    const d = (await sb.rpc("td_doanh_thu", { p_ws: W() })).data;
+    const [d, t] = await Promise.all([sb.rpc("td_doanh_thu", { p_ws: W() }), sb.rpc("td_thu_30", { p_ws: W() })]).then((r) => r.map((x) => x.data));
     if (!d) return ($("#rp", main).innerHTML = `<div class="empty">Chưa đọc được số liệu.</div>`);
     const du = Math.round(Number(d.thang_nay) + Number(d.tb_30_ngay) * Number(d.ngay_con_lai));
     $("#rp", main).innerHTML = `<div class="cards">
@@ -844,6 +844,11 @@
         <div class="card"><b>${money(du)}</b><span>dự báo cả tháng (theo trung bình 30 ngày qua)</span></div>
         <div class="card"><b>${money(Math.round(d.tb_30_ngay))}</b><span>trung bình mỗi ngày</span></div>
         <div class="card"><b>${money(d.don_cho)}</b><span>đơn chờ thanh toán</span></div></div>
+      ${t ? `<div class="panel"><h3>Email 30 ngày qua</h3><div class="cards">
+        <div class="card"><b>${t.gui}</b><span>thư đã gửi</span></div>
+        <div class="card"><b>${t.gui ? Math.round(100 * t.mo / t.gui) : 0}%</b><span>đã mở (${t.mo} thư)</span></div>
+        <div class="card"><b>${t.gui ? Math.round(100 * t.bam / t.gui) : 0}%</b><span>đã bấm link (${t.bam} thư)</span></div></div>
+        <p class="muted small">Số mở thư chỉ là ước tính: có app thư chặn ảnh nên không đếm được, có app tự tải ảnh nên đếm dư. Bấm link thì chắc hơn.</p></div>` : ""}
       <div class="panel"><h3>30 ngày qua</h3>${bars(d.ngay || [], (r) => String(r.d).slice(8, 10) + "/" + String(r.d).slice(5, 7))}</div>
       <div class="panel"><h3>12 tháng</h3>${bars(d.thang || [], (r) => String(r.m).slice(5) + "/" + String(r.m).slice(2, 4))}</div>
       <div class="panel"><h3>Theo phễu</h3>${(d.pheu || []).length ? `<table class="tbl"><thead><tr><th>Phễu</th><th>Số đơn</th><th>Doanh thu</th></tr></thead><tbody>${d.pheu.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.n}</td><td><b>${money(p.v)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có đơn đã thanh toán.</p>`}</div>
