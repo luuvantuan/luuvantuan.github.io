@@ -300,7 +300,7 @@
   }
 
   // ===== Trình tạo nhanh: trả lời vài câu hỏi là ra trang landing hoàn chỉnh (không bịa chữ: ô nào để trống thì khối đó không có) =====
-  const GOALS = { thu: "Thu khách: để lại tên, email, số điện thoại", ban: "Bán hàng: khách đặt và chuyển khoản bằng mã QR" };
+  const GOALS = { thu: "Thu khách: để lại tên, email, số điện thoại", qua: "Tặng quà để lấy email (tài liệu, mã giảm giá…)", ban: "Bán hàng: khách đặt và chuyển khoản bằng mã QR", "dung-thu": "Dùng thử miễn phí 14 ngày (chỉ trang của chủ nền tảng)" };
   function quickPages(v) {
     const lines = (v.benefits || "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 8);
     const zalo = String(v.zalo || "").replace(/\D/g, "");
@@ -308,30 +308,37 @@
     if (v.desc) hero.push({ type: "text", text: v.desc, align: "center" });
     if (/^https?:\/\//i.test(v.image || "")) hero.push({ type: "image", url: v.image, alt: v.product || v.name });
     const body = [];
-    if (lines.length) { body.push({ type: "heading", size: 2, text: v.benefitsTitle || "Bạn nhận được", align: "left" }, { type: "list", items: lines }); }
-    const cta = v.goal === "ban"
+    if (lines.length) { body.push({ type: "heading", size: 2, text: "Bạn nhận được", align: "center" }, { type: "features", items: lines }); }
+    const qa = (v.faq || "").split("\n").map((x) => x.trim()).filter((x) => x.includes("|")).slice(0, 10);
+    const faq = qa.length ? [{ type: "faq", title: "Câu hỏi thường gặp", items: qa }] : [];
+    const cta = v.goal === "dung-thu"
+      ? { type: "trial", title: "Dùng thử miễn phí 14 ngày", button: "Bắt đầu dùng thử" }
+      : v.goal === "ban"
       ? { type: "order", title: "Đặt hàng", product: v.product || v.name, price: Number(v.price) || 0, old_price: 0, allow_qty: true, need_address: true, button: "Đặt hàng" }
       : { type: "form", title: "Để lại thông tin của bạn", fields: ["name", "email", "phone"], button: "Gửi", after: "next" };
-    const tail = zalo ? [{ type: "button", label: "Nhắn Zalo cho shop", action: "link", link: "https://zalo.me/" + zalo, align: "center" }] : [];
+    const tail = [...faq, ...(zalo ? [{ type: "sticky", zalo, label: "Nhắn Zalo", phone: "", call_label: "Gọi ngay" }] : [])];
+    const gift = /^https?:\/\//i.test(v.gift || "") ? [{ type: "button", label: "Tải quà tặng của bạn", action: "link", link: v.gift, align: "center" }] : [];
     const thanks = v.goal === "ban"
       ? [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Shop đã nhận đơn của bạn và sẽ liên hệ sớm.", align: "center" }]
-      : [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" }];
+      : [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" }, ...gift];
     const theme = { look: v.look || "xanh" };
     return [
-      { position: 1, title: v.goal === "ban" ? "Trang bán hàng" : "Trang đăng ký", blocks: [...hero, ...body, cta, ...tail], theme },
+      { position: 1, title: v.goal === "ban" ? "Trang bán hàng" : v.goal === "dung-thu" ? "Dùng thử" : "Trang đăng ký", blocks: [...hero, ...body, cta, ...tail], theme },
       { position: 2, title: "Cảm ơn", blocks: thanks, theme },
     ];
   }
 
   function newFunnel() {
     modal("Tạo trang nhanh", `
-      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
+      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || state.isOwner).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
       <div class="row"><label class="f">Tên phễu (chỉ anh thấy)<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
       <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label></div>
       <label class="f">Sản phẩm / dịch vụ<input name="product" required maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
       <label class="f">Tiêu đề lớn trên trang (để trống là dùng tên sản phẩm)<input name="headline" maxlength="160"></label>
       <label class="f">Mô tả ngắn, một hai câu (tuỳ chọn)<textarea name="desc" rows="2" maxlength="400"></textarea></label>
       <label class="f">Các lợi ích, mỗi dòng một ý (tuỳ chọn)<textarea name="benefits" rows="3" maxlength="800"></textarea></label>
+      <label class="f">Câu hỏi thường gặp, mỗi dòng: Câu hỏi | Trả lời (tuỳ chọn)<textarea name="faq" rows="3" maxlength="1500" placeholder="Giao hàng mất bao lâu? | 2 đến 4 ngày"></textarea></label>
+      <label class="f">Link quà tặng, hiện ở trang cảm ơn (chỉ khi tặng quà, tuỳ chọn)<input name="gift" maxlength="400" placeholder="https://…"></label>
       <div class="row"><label class="f">Link ảnh (tuỳ chọn)<input name="image" maxlength="400" placeholder="https://…"></label>
       <label class="f">Giá bán, đồng (chỉ khi bán hàng)<input name="price" type="number" min="0" step="1000"></label></div>
       <div class="row"><label class="f">Số Zalo của shop (tuỳ chọn)<input name="zalo" maxlength="20" placeholder="09…"></label>
@@ -344,7 +351,7 @@
         if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
         if (v("goal") === "ban" && !(Number(v("price")) > 0)) { toast("Bán hàng thì cần điền giá bán", true); return false; }
         const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
-        const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look") });
+        const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look"), faq: $("[name=faq]", m).value, gift: v("gift") });
         await must(sb.from("td_pages").insert(pages.map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
         location.hash = `#/pheu/${f.id}`;
       }, "Tạo trang");
@@ -363,6 +370,10 @@
     button: { label: "Nút bấm", make: () => ({ type: "button", label: "Mua ngay", action: "link", link: "", align: "center" }) },
     form: { label: "Form đăng ký", make: () => ({ type: "form", title: "", fields: ["name", "email"], button: "Gửi", after: "next" }) },
     order: { label: "Đặt hàng + mã QR chuyển khoản", make: () => ({ type: "order", title: "Đặt hàng", product: "[Tên sản phẩm]", price: 0, old_price: 0, allow_qty: false, need_address: false, button: "Đặt hàng" }) },
+    features: { label: "Lợi ích dạng thẻ (có icon)", make: () => ({ type: "features", items: [] }) },
+    faq: { label: "Câu hỏi thường gặp", make: () => ({ type: "faq", title: "Câu hỏi thường gặp", items: [] }) },
+    pricing: { label: "Bảng giá", make: () => ({ type: "pricing", items: [], button: "Chọn gói này", action: "link", link: "", highlight: 0 }) },
+    sticky: { label: "Thanh Zalo / gọi điện dính đáy màn hình", make: () => ({ type: "sticky", zalo: "", phone: "", label: "Nhắn Zalo", call_label: "Gọi ngay" }) },
     trial: { label: "Dùng thử miễn phí 14 ngày (tự tạo tài khoản app)", make: () => ({ type: "trial", title: "Dùng thử miễn phí 14 ngày", button: "Bắt đầu dùng thử" }) },
     countdown: { label: "Đếm ngược", make: () => ({ type: "countdown", label: "Ưu đãi kết thúc sau", until: "", align: "center" }) },
     spacer: { label: "Khoảng trống", make: () => ({ type: "spacer", h: 24 }) },
@@ -394,6 +405,10 @@
         inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") +
         (state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
         `<p class="muted">Khách đặt xong sẽ thấy mã QR chuyển khoản đúng số tiền, nội dung là mã đơn. Tài khoản nhận tiền đặt ở mục Cài đặt. Đơn hiện ở mục Đơn hàng.</p>`; break;
+      case "features": body = `<label class="f">Mỗi dòng một thẻ: Icon | Tiêu đề | Mô tả (icon là một emoji, có thể bỏ)<textarea data-k="items" data-lines rows="5">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: 🍃 | Chè sạch | Hái và sao thủ công. Chỉ ghi điều đúng sự thật.</p>`; break;
+      case "faq": body = inp("title", "Tiêu đề phần này") + `<label class="f">Mỗi dòng một câu: Câu hỏi | Trả lời<textarea data-k="items" data-lines rows="6">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: Giao hàng mất bao lâu? | 2 đến 4 ngày tuỳ nơi nhận.</p>`; break;
+      case "pricing": body = `<label class="f">Mỗi dòng một gói: Tên gói | Giá | Ý 1; Ý 2; Ý 3<textarea data-k="items" data-lines rows="5">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: Cơ bản | 199.000đ | Giao tận nơi; Đổi trả 7 ngày</p>` + inp("button", "Chữ trên nút") + `<label class="f">Bấm thì<select data-k="action"><option value="link" ${b.action !== "next" ? "selected" : ""}>Mở link</option><option value="next" ${b.action === "next" ? "selected" : ""}>Sang bước kế tiếp của phễu</option></select></label>` + inp("link", "Link khi bấm (nếu mở link)") + inp("highlight", "Gói nổi bật (nhập số thứ tự dòng, 0 là không)", 'type="number" min="0" max="6" data-num'); break;
+      case "sticky": body = `<div class="row">${inp("zalo", "Số Zalo")}${inp("label", "Chữ nút Zalo")}</div><div class="row">${inp("phone", "Số điện thoại gọi")}${inp("call_label", "Chữ nút gọi")}</div><p class="muted">Thanh này dính cuối màn hình suốt trang, chỉ cần một khối cho cả trang.</p>`; break;
       case "trial": body = inp("title", "Lời mời trên form") + inp("button", "Chữ trên nút") + inp("message", "Lời nhắn sau khi gửi (tuỳ chọn)") + `<p class="muted">Khách điền email là có tài khoản dùng thử 14 ngày (gói Dùng thử), nhận thư đặt mật khẩu rồi vào app. Chỉ dùng cho trang của chủ nền tảng.</p>`; break;
       case "countdown": body = inp("label", "Dòng chữ") + `<label class="f">Kết thúc lúc<input type="datetime-local" data-k="until" data-dt value="${b.until ? new Date(b.until).toISOString().slice(0, 16) : ""}"></label>` + al(); break;
       case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;

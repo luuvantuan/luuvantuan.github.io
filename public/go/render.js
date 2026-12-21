@@ -94,6 +94,29 @@
           <div class="fb-form-msg" role="status"></div>
         </form>`;
       }
+      case "features": {
+        const it = (b.items || []).map((l) => String(l).split("|").map((x) => x.trim())).filter((p) => p[0]);
+        if (!it.length) return ctx.preview ? `<div class="fb-empty">Lợi ích dạng thẻ: chưa có dòng nào</div>` : "";
+        return `<div class="fb-feat">${it.map((p) => {
+          const icon = p.length >= 2 && Array.from(p[0]).length <= 2;
+          const t = icon ? p[1] : p[0], d = (icon ? p.slice(2) : p.slice(1)).join(" | ");
+          return `<div class="fb-feat-i"><div class="fb-feat-ic">${esc(icon ? p[0] : "✦")}</div><b>${esc(t || "")}</b>${d ? `<p>${esc(d)}</p>` : ""}</div>`;
+        }).join("")}</div>`;
+      }
+      case "faq": {
+        const qa = (b.items || []).map((l) => String(l).split("|")).filter((p) => p[0] && p[0].trim() && p.slice(1).join("|").trim());
+        if (!qa.length) return ctx.preview ? `<div class="fb-empty">Câu hỏi thường gặp: mỗi dòng dạng Câu hỏi | Trả lời</div>` : "";
+        return `<div class="fb-faq">${b.title ? `<h2 class="fb-h" style="text-align:${a}">${esc(b.title)}</h2>` : ""}${qa.map((p) => `<details><summary>${esc(p[0].trim())}</summary><div>${para(p.slice(1).join("|").trim())}</div></details>`).join("")}</div>`;
+      }
+      case "pricing": {
+        const plans = (b.items || []).map((l) => String(l).split("|").map((x) => x.trim())).filter((p) => p[0] && p[1]);
+        if (!plans.length) return ctx.preview ? `<div class="fb-empty">Bảng giá: mỗi dòng dạng Tên gói | Giá | Ý 1; Ý 2; Ý 3</div>` : "";
+        const href = b.action === "next" ? ctx.nextUrl : safeUrl(b.link);
+        const hot = Math.round(Number(b.highlight) || 0);
+        return `<div class="fb-plans">${plans.map((p, i) => `<div class="fb-plan${hot === i + 1 ? " hot" : ""}"><div class="fb-plan-n">${esc(p[0])}</div><div class="fb-plan-p">${esc(p[1])}</div>${p[2] ? `<ul class="fb-list">${p[2].split(";").map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<a class="fb-btn" href="${esc(href || "#")}" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Chọn gói này")}</a></div>`).join("")}</div>`;
+      }
+      case "sticky":
+        return "";
       case "trial":
         // Tự đăng ký dùng thử app (chỉ trang của chủ nền tảng): điền email là có tài khoản, không cần hẹn gọi
         return `<form class="fb-form fb-trial" novalidate data-msg="${esc(b.message || "Xong rồi! Mình đã gửi thư tới email của bạn. Bấm nút trong thư để đặt mật khẩu và vào dùng ngay (xem cả mục Quảng cáo hoặc Spam nếu chưa thấy).")}">
@@ -143,6 +166,7 @@
   // Gom các khối liền nhau cùng kiểu nền thành một dải. Trang chưa chọn nền nào mà mở đầu bằng tiêu đề thì phần đầu (tới form/đặt hàng đầu tiên) tự thành dải nổi bật.
   function sections(blocks) {
     const list = blocks.map((b, i) => ({ b, i, bg: BGS.includes(b.bg) ? b.bg : "", img: b.bg === "anh" ? safeUrl(b.bgimg) : "" }));
+    list.splice(0, list.length, ...list.filter((x) => x.b.type !== "sticky"));
     if (list.length && list[0].b.type === "heading" && !list.some((x) => x.bg)) {
       for (const x of list) { if (x.b.type === "form" || x.b.type === "order") break; x.bg = "hero"; }
     }
@@ -152,6 +176,15 @@
       if (last && last.bg === x.bg && last.img === x.img) last.items.push(x); else out.push({ bg: x.bg, img: x.img, items: [x] });
     }
     return out;
+  }
+
+  // Thanh Zalo / gọi điện dính đáy màn hình: đặt ngoài các dải để dính được suốt trang
+  function stickyBar(blocks) {
+    const b = blocks.find((x) => x.type === "sticky");
+    if (!b) return "";
+    const z = String(b.zalo || "").replace(/\D/g, ""), ph = String(b.phone || "").replace(/[^\d+]/g, "");
+    const btns = [z ? `<a class="fb-btn" href="https://zalo.me/${z}" target="_blank" rel="noopener">${esc(b.label || "Nhắn Zalo")}</a>` : "", ph ? `<a class="fb-btn fb-btn-alt" href="tel:${esc(ph)}">${esc(b.call_label || "Gọi ngay")}</a>` : ""].join("");
+    return btns ? `<div class="fb-sticky">${btns}</div>` : "";
   }
 
   function render(data, root, opts = {}) {
@@ -171,7 +204,7 @@
     document.documentElement.style.setProperty("--fb-bg", L.bg);
     root.className = "fb-root " + (t.font === "serif" ? "fb-serif" : "fb-sans") + (t.width === "rong" ? " fb-wide" : "") + (LOOKS[t.look] === LOOKS.toi ? " fb-dark" : "");
     root.innerHTML = `<main class="fb-main">${sections(data.blocks || []).map((g) =>
-      `<section class="fb-sec fb-bg-${g.bg || "none"}"${g.img ? ` style="background-image:url('${esc(cssUrl(g.img))}')"` : ""}><div class="fb-in">${g.items.map((x) => block(x.b, ctx, x.i)).join("")}</div></section>`).join("")}</main>`;
+      `<section class="fb-sec fb-bg-${g.bg || "none"}"${g.img ? ` style="background-image:url('${esc(cssUrl(g.img))}')"` : ""}><div class="fb-in">${g.items.map((x) => block(x.b, ctx, x.i)).join("")}</div></section>`).join("")}</main>${stickyBar(data.blocks || [])}`;
     if (!opts.preview) document.title = data.title || data.name || "Lưu Văn Tuấn";
     bindCountdowns(root);
     bindForms(root, data, opts);
