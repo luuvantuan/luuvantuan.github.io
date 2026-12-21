@@ -162,6 +162,7 @@
     ["email", "✉️", "Chuỗi email"],
     ["tu-dong", "🔀", "Tự động hoá"],
     ["don", "🧾", "Đơn hàng"],
+    ["bao-cao", "📈", "Báo cáo"],
     ["bot", "🤖", "Chatbot"],
     ["mau", "📚", "Thư viện mẫu"],
     ["huong-dan", "📘", "Hướng dẫn"],
@@ -190,7 +191,7 @@
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -455,20 +456,23 @@
     const main = shell("khach", `<div class="head"><h1>Khách hàng</h1><div class="row"><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
-        <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}"></div><div id="list">Đang tải…</div>`);
-    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at", { count: "exact" }).eq("workspace_id", W()).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
+        <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
+        <input id="dm" type="number" min="0" placeholder="Điểm từ" style="width:100px" value="${esc(q.get("dm") || "")}" title="Điểm: đăng ký +5, xác nhận email +10, đặt hàng +20, thanh toán +50">
+        <label class="chk"><input type="checkbox" id="sx" ${q.get("sx") === "diem" ? "checked" : ""}> Xếp theo điểm</label></div><div id="list">Đang tải…</div>`);
+    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at, score", { count: "exact" }).eq("workspace_id", W()).is("deleted_at", null).order(q.get("sx") === "diem" ? "score" : "created_at", { ascending: false }).limit(200);
     const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
     if (s) query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
     if (q.get("st")) query = query.eq("status", q.get("st"));
     if (q.get("tg")) query = query.contains("tags", [q.get("tg")]);
+    if (Number(q.get("dm")) > 0) query = query.gte("score", Number(q.get("dm")));
     const { data: rows, count, error } = await query;
     if (error) return toast(error.message, true);
-    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><table class="tbl"><thead><tr><th>Khách</th><th>Liên lạc</th><th>Trạng thái</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>
+    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><table class="tbl"><thead><tr><th>Khách</th><th>Liên lạc</th><th>Trạng thái</th><th>Điểm</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>
       ${rows.map((c) => `<tr><td><a href="#/khach/${c.id}"><b>${esc(c.name || "(chưa có tên)")}</b></a><div class="muted">${esc(c.source || "")}</div></td>
-        <td>${esc(c.email || "")}<div>${esc(c.phone || "")}</div></td><td>${pill(c.status)}</td>
+        <td>${esc(c.email || "")}<div>${esc(c.phone || "")}</div></td><td>${pill(c.status)}</td><td><b>${c.score || 0}</b></td>
         <td>${(c.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td class="muted">${fmtDate(c.created_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có khách nào${s || q.get("st") || q.get("tg") ? " khớp bộ lọc" : ""}.</div>`;
-    const apply = () => { const p = new URLSearchParams(); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); location.hash = "#/khach?" + p; };
-    $("#s").addEventListener("change", apply); $("#st").addEventListener("change", apply); $("#tg").addEventListener("change", apply);
+    const apply = () => { const p = new URLSearchParams(); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); if (Number($("#dm").value) > 0) p.set("dm", $("#dm").value); if ($("#sx").checked) p.set("sx", "diem"); location.hash = "#/khach?" + p; };
+    $("#s").addEventListener("change", apply); $("#st").addEventListener("change", apply); $("#tg").addEventListener("change", apply); $("#dm").addEventListener("change", apply); $("#sx").addEventListener("change", apply);
     $("#add").addEventListener("click", () => modal("Thêm khách", `
       <label class="f">Họ tên<input name="name" maxlength="80"></label>
       <label class="f">Email<input name="email" type="email"></label>
@@ -613,6 +617,7 @@
     "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
     "nguon-dat-hang": { g: "src", icon: "🛒", label: "Đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-thanh-toan": { g: "src", icon: "💰", label: "Đã thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-diem": { g: "src", icon: "⭐", label: "Đạt điểm", out: 1, fields: [["match", "Khi điểm đạt từ", "num"]] },
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
     cho: { g: "act", icon: "⏳", label: "Chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
@@ -628,6 +633,7 @@
     d = d || {};
     switch (t) {
       case "nguon-pheu": return d.match ? "Phễu " + d.match : "Mọi phễu";
+      case "nguon-diem": return d.match ? `Từ ${d.match} điểm` : "Chưa đặt mức điểm";
       case "nguon-nhan": return d.match ? "Nhãn " + d.match : "Chưa chọn nhãn";
       case "nguon-dat-hang": case "nguon-thanh-toan": return d.match || "Mọi sản phẩm";
       case "gui-email": return d.subject || "Chưa có tiêu đề";
@@ -728,7 +734,7 @@
       const field = ([k, label, kind]) => {
         const val = esc(d[k] ?? "");
         if (kind === "area") return `<label class="f">${label}<textarea data-k="${k}" rows="8">${val}</textarea></label>`;
-        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : 23}" value="${val}"></label>`;
+        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : 100000}" value="${val}"></label>`;
         if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
         if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi phễu</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
         return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
@@ -821,6 +827,27 @@
       }
       if (e.target.matches("[data-reopen]")) { await must(sb.from("td_orders").update({ status: "cho-thanh-toan" }).eq("id", id)); route(); }
     });
+  }
+
+  // ===== Báo cáo doanh thu =====
+  const bars = (rows, label) => {
+    const max = Math.max(1, ...(rows || []).map((r) => Number(r.v) || 0));
+    return `<div class="bars">${rows.map((r) => `<div class="bar" title="${esc(label(r))}: ${money(r.v)}"><i style="height:${Math.round(((Number(r.v) || 0) / max) * 100)}%"></i><span>${esc(label(r))}</span></div>`).join("")}</div>`;
+  };
+  async function report() {
+    const main = shell("bao-cao", `<h1>Báo cáo doanh thu</h1><div id="rp">Đang tải…</div>`);
+    const d = (await sb.rpc("td_doanh_thu", { p_ws: W() })).data;
+    if (!d) return ($("#rp", main).innerHTML = `<div class="empty">Chưa đọc được số liệu.</div>`);
+    const du = Math.round(Number(d.thang_nay) + Number(d.tb_30_ngay) * Number(d.ngay_con_lai));
+    $("#rp", main).innerHTML = `<div class="cards">
+        <div class="card"><b>${money(d.thang_nay)}</b><span>đã thu tháng này</span></div>
+        <div class="card"><b>${money(du)}</b><span>dự báo cả tháng (theo trung bình 30 ngày qua)</span></div>
+        <div class="card"><b>${money(Math.round(d.tb_30_ngay))}</b><span>trung bình mỗi ngày</span></div>
+        <div class="card"><b>${money(d.don_cho)}</b><span>đơn chờ thanh toán</span></div></div>
+      <div class="panel"><h3>30 ngày qua</h3>${bars(d.ngay || [], (r) => String(r.d).slice(8, 10) + "/" + String(r.d).slice(5, 7))}</div>
+      <div class="panel"><h3>12 tháng</h3>${bars(d.thang || [], (r) => String(r.m).slice(5) + "/" + String(r.m).slice(2, 4))}</div>
+      <div class="panel"><h3>Theo phễu</h3>${(d.pheu || []).length ? `<table class="tbl"><thead><tr><th>Phễu</th><th>Số đơn</th><th>Doanh thu</th></tr></thead><tbody>${d.pheu.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.n}</td><td><b>${money(p.v)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có đơn đã thanh toán.</p>`}</div>
+      <p class="muted small">Chỉ tính đơn đã thanh toán. Dự báo là ước tính, không phải con số chắc chắn.</p>`;
   }
 
   // ===== Cài đặt: tài khoản nhận tiền =====
