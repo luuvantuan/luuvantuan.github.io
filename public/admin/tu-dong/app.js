@@ -440,7 +440,7 @@
         <div class="vb">
           <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
             <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa.</p></div>
-          <div class="vb-page"><div id="pv"></div><div id="dropline"></div></div>
+          <div class="vb-page"><div id="pv"></div><div class="vb-dropend">＋ Kéo khối từ cột bên trái thả vào đây để thêm xuống cuối trang</div><div id="dropline"></div></div>
           <div class="vb-side" id="side"></div>
         </div>` : `<div class="empty">Phễu chưa có bước nào.</div>`}`;
 

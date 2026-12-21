@@ -174,4 +174,7 @@ pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;
 .vb-tb{position:absolute;top:-18px;right:6px;display:flex;gap:2px;background:#1f7a3a;border-radius:8px;padding:2px 4px;z-index:30;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .vb-tb button,.vb-grip{background:none;border:0;color:#fff;font-size:15px;cursor:pointer;padding:2px 7px;line-height:1.2;font-family:inherit}
 .vb-grip{cursor:grab}
-@media(max-width:1100px){.vb{grid-template-columns:1fr}.vb-pal{position:static;max-height:none}.vb-pal-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.vb-side{position:static;max-height:none}.vb-page{height:70vh}}
+@media(max-width:1100px){.vb{grid-template-columns:150px minmax(0,1fr)}.vb-side{grid-column:1/-1;position:static;max-height:none}}
+@media(max-width:700px){.vb{grid-template-columns:1fr}.vb-pal{position:static;max-height:none}.vb-pal-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.vb-page{height:70vh}}
+
+.vb-dropend{margin:18px;padding:22px 14px;border:2px dashed #9dbfa5;border-radius:12px;text-align:center;color:#4b6a52;background:#f3f9f4;font-size:14px}
