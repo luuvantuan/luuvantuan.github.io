@@ -71,3 +71,7 @@ ol{padding-left:20px}ol li{margin:6px 0}
   .ed-right{position:static}.phone{height:70vh}
   .tbl{display:block;overflow-x:auto}
 }
+.ws-pick{margin:0 6px 10px;padding:6px;border-radius:8px;border:0;font:inherit}
+.ws-name{padding:0 10px 12px;font-size:13px;opacity:.8}
+.err{color:var(--bad);min-height:1em;font-size:14px}
+pre.copy{background:#f3f5f7;padding:12px;border-radius:8px;white-space:pre-wrap;user-select:all}

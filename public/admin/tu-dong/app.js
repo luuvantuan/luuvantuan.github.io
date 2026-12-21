@@ -11,9 +11,13 @@
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
   const FN = SB_URL + "/functions/v1/tu-dong";
   const SITE = location.origin;
+  // Hai chế độ: /admin/tu-dong/ cho anh (chủ nền tảng, chung phiên với /admin), /app/ cho khách thuê.
+  const MODE = location.pathname.startsWith("/app") ? "app" : "admin";
   const sb = supabase.createClient(SB_URL, SB_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: "lvt-admin-auth" },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: MODE === "app" ? "lvt-app-auth" : "lvt-admin-auth" },
   });
+  const state = { wsList: [], ws: null, isOwner: false };
+  const W = () => state.ws?.id;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -41,7 +45,7 @@
     const r = await fetch(FN + "/quan-tri", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s.session?.access_token || "") },
-      body: JSON.stringify({ kind, ...body }),
+      body: JSON.stringify({ kind, workspace_id: W(), ...body }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Lỗi " + r.status);
@@ -51,11 +55,27 @@
   // ===== Đăng nhập =====
   async function boot() {
     const { data: s } = await sb.auth.getSession();
-    if (!s.session) return needLogin("Anh chưa đăng nhập.");
+    if (!s.session) return MODE === "app" ? loginForm() : needLogin("Anh chưa đăng nhập.");
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal?.currentLevel !== "aal2") return needLogin("Cần nhập mã Google Authenticator ở trang Quản trị.");
-    const { data: ok } = await sb.rpc("is_admin");
-    if (!ok) return needLogin("Tài khoản này không có quyền quản trị.");
+    if (aal?.nextLevel === "aal2" && aal?.currentLevel !== "aal2") {
+      return MODE === "app" ? mfaForm() : needLogin("Cần nhập mã Google Authenticator ở trang Quản trị.");
+    }
+    if (MODE === "admin") {
+      const { data: ok } = await sb.rpc("is_admin");
+      if (!ok || aal?.currentLevel !== "aal2") return needLogin("Tài khoản này không có quyền quản trị.");
+      state.isOwner = true;
+      state.wsList = (await sb.rpc("td_nen_tang")).data || [];
+    } else {
+      state.wsList = (await sb.rpc("td_my_workspaces")).data || [];
+      const live = state.wsList.filter((w) => w.status === "hoat-dong" && (!w.expires_at || new Date(w.expires_at) > new Date()));
+      if (!state.wsList.length) return blocked("Tài khoản này chưa được cấp không gian làm việc.");
+      if (!live.length) return blocked("Gói của bạn đã hết hạn hoặc đang tạm khoá. Liên hệ Lưu Văn Tuấn để gia hạn.");
+      state.wsList = live;
+      const { data: u } = await sb.auth.getUser();
+      if (u.user?.user_metadata?.must_change) return changePassword(true);
+    }
+    const saved = Number(localStorage.getItem("td-ws-" + MODE));
+    state.ws = state.wsList.find((w) => w.id === saved) || state.wsList[0];
     window.addEventListener("hashchange", route);
     route();
   }
@@ -63,6 +83,52 @@
     app.innerHTML = `<div class="login"><h1>⚡ Tự động</h1><p>${esc(why)}</p>
       <p>Đăng nhập ở trang Quản trị (email, mật khẩu, mã 2 lớp), xong quay lại trang này là vào được.</p>
       <p><a class="btn primary" href="/admin/">Mở trang Quản trị</a> <a class="btn" href="/admin/tu-dong/">Tải lại</a></p></div>`;
+  }
+  function blocked(why) {
+    app.innerHTML = `<div class="login"><h1>⚡ Tự động</h1><p>${esc(why)}</p><p><button class="btn" id="out">Đăng xuất</button></p></div>`;
+    $("#out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+  }
+  function loginForm(msg = "") {
+    app.innerHTML = `<form class="login" id="lf"><h1>⚡ Tự động</h1><p class="muted">Đăng nhập không gian làm việc của bạn</p>
+      <label class="f">Email<input name="email" type="email" autocomplete="username" required></label>
+      <label class="f">Mật khẩu<input name="pw" type="password" autocomplete="current-password" required></label>
+      <p class="err">${esc(msg)}</p><button class="btn primary">Đăng nhập</button>
+      <p class="muted">Chưa có tài khoản? Liên hệ Lưu Văn Tuấn để được cấp.</p></form>`;
+    $("#lf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await sb.auth.signInWithPassword({ email: e.target.email.value.trim(), password: e.target.pw.value });
+      if (error) return loginForm("Email hoặc mật khẩu chưa đúng.");
+      boot();
+    });
+  }
+  async function mfaForm(msg = "") {
+    const { data: f } = await sb.auth.mfa.listFactors();
+    const factor = (f?.totp || [])[0];
+    app.innerHTML = `<form class="login" id="mf"><h1>⚡ Tự động</h1><p>Nhập mã 6 số trong Google Authenticator</p>
+      <label class="f"><input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
+      <p class="err">${esc(msg)}</p><button class="btn primary">Xác nhận</button></form>`;
+    $("#mf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor?.id, code: e.target.code.value.replace(/\D/g, "") });
+      if (error) return mfaForm("Mã chưa đúng.");
+      boot();
+    });
+  }
+  function changePassword(first) {
+    app.innerHTML = `<form class="login" id="pf"><h1>Đặt mật khẩu mới</h1>
+      ${first ? '<p class="muted">Bạn đang dùng mật khẩu tạm. Đặt mật khẩu của riêng bạn để tiếp tục.</p>' : ""}
+      <label class="f">Mật khẩu mới (ít nhất 10 ký tự)<input name="pw" type="password" minlength="10" autocomplete="new-password" required></label>
+      <label class="f">Nhập lại<input name="pw2" type="password" minlength="10" autocomplete="new-password" required></label>
+      <p class="err" id="pe"></p><button class="btn primary">Lưu mật khẩu</button>
+      ${first ? "" : ' <a class="btn" href="#/">Huỷ</a>'}</form>`;
+    $("#pf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (e.target.pw.value !== e.target.pw2.value) return ($("#pe").textContent = "Hai lần nhập chưa khớp.");
+      const { error } = await sb.auth.updateUser({ password: e.target.pw.value, data: { must_change: false } });
+      if (error) return ($("#pe").textContent = error.message);
+      toast("Đã đổi mật khẩu");
+      if (first) boot(); else location.hash = "#/";
+    });
   }
 
   // ===== Khung trang =====
@@ -74,25 +140,36 @@
     ["bot", "🤖", "Chatbot"],
     ["huong-dan", "📘", "Hướng dẫn"],
   ];
+  const wsPicker = () => state.wsList.length > 1
+    ? `<select id="wsPick" class="ws-pick">${state.wsList.map((w) => `<option value="${w.id}" ${w.id === W() ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`
+    : `<div class="ws-name">${esc(state.ws?.name || "")}</div>`;
   function shell(active, inner) {
     app.innerHTML = `<div class="layout">
-      <nav class="side"><div class="brand">⚡ Tự động</div>
+      <nav class="side"><div class="brand">⚡ Tự động</div>${wsPicker()}
         ${NAV.map(([h, i, t]) => `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
-        <div class="side-foot"><a href="/admin/">← Quản trị chính</a></div>
+        ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a>` : ""}
+        <div class="side-foot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a> · <a href="#" id="logout">Đăng xuất</a>'}</div>
       </nav>
       <section class="main" id="main">${inner}</section></div>`;
+    $("#wsPick")?.addEventListener("change", (e) => {
+      state.ws = state.wsList.find((w) => w.id === Number(e.target.value));
+      localStorage.setItem("td-ws-" + MODE, String(W()));
+      location.hash = "#/"; route();
+    });
+    $("#logout")?.addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
     return $("#main");
   }
   function route() {
     const [, a = "", b = "", c = ""] = location.hash.split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "huong-dan": guide }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
   // ===== Tổng quan =====
   async function overview() {
-    const main = shell("", `<h1>Tổng quan</h1><div class="cards" id="cards">Đang tải…</div><div id="st"></div>`);
-    const d = (await sb.rpc("td_tong_quan")).data || {};
+    const ws = state.ws || {};
+    const main = shell("", `<h1>Tổng quan</h1>${MODE === "app" ? `<p class="muted">Gói ${esc(ws.plan)} · ${ws.max_contacts} khách · ${ws.max_funnels} phễu${ws.expires_at ? " · hết hạn " + fmtDate(ws.expires_at) : ""}${ws.can_send_mail ? "" : " · gửi email chưa bật"}</p>` : ""}<div class="cards" id="cards">Đang tải…</div><div id="st"></div>`);
+    const d = (await sb.rpc("td_tong_quan", { p_ws: W() })).data || {};
     const card = (n, t, href) => `<a class="card" href="${href}"><b>${n ?? 0}</b><span>${t}</span></a>`;
     $("#cards", main).innerHTML = [
       card(d.khach, "khách hàng", "#/khach"),
@@ -107,8 +184,8 @@
     try {
       const st = await fn("status");
       $("#st", main).innerHTML = `<div class="panel"><h3>Tình trạng</h3>
-        <p>${st.mail ? "✅ Gửi email qua Gmail: đã sẵn sàng" : "⚠️ Gửi email: chưa cài SMTP trong Supabase Secrets"} · hôm nay đã gửi ${st.today}/${st.cap} thư</p>
-        <p>${st.bot?.messenger ? "✅ Chatbot Messenger: đã nối" : "○ Chatbot Messenger: chưa nối (xem mục Chatbot)"}</p></div>`;
+        <p>${st.mail ? "✅ Gửi email: đã sẵn sàng" : MODE === "admin" ? "⚠️ Gửi email: chưa bật cho không gian này" : "○ Gửi email: sắp bật cho gói của bạn"} · hôm nay đã gửi ${st.today}/${st.cap} thư</p>
+        ${MODE === "admin" ? `<p>${st.bot?.messenger ? "✅ Chatbot Messenger: đã nối" : "○ Chatbot Messenger: chưa nối (xem mục Chatbot)"}</p>` : ""}</div>`;
     } catch (e) {
       $("#st", main).innerHTML = `<div class="panel warn">Chưa đọc được tình trạng máy chủ: ${esc(e.message)}</div>`;
     }
@@ -117,7 +194,7 @@
   // ===== Phễu =====
   async function funnels() {
     const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Phễu mới</button></div><div id="list">Đang tải…</div>`);
-    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views)").order("created_at", { ascending: false }));
+    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views)").eq("workspace_id", W()).order("created_at", { ascending: false }));
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Lượt xem</th><th></th></tr></thead><tbody>
       ${rows.map((f) => `<tr><td><a href="#/pheu/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
         <td>${esc(f.product || "")}</td><td>${f.status === "chay" ? '<span class="pill ok">Đang chạy</span>' : '<span class="pill">Nháp</span>'}</td>
@@ -175,8 +252,8 @@
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         const slug = slugify(v("slug"));
         if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
-        const f = await must(sb.from("td_funnels").insert({ name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
-        await must(sb.from("td_pages").insert(TEMPLATE_PAGES(v("product")).map((p) => ({ ...p, funnel_id: f.id }))));
+        const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
+        await must(sb.from("td_pages").insert(TEMPLATE_PAGES(v("product")).map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
         location.hash = `#/pheu/${f.id}`;
       }, "Tạo phễu");
     const m = $(".modal");
@@ -297,7 +374,7 @@
       window.onbeforeunload = () => (dirty ? "Chưa lưu" : undefined);
     }
     $("#addp").addEventListener("click", async () => {
-      const p = await must(sb.from("td_pages").insert({ funnel_id: f.id, position: pages.length + 1, title: `Bước ${pages.length + 1}`, blocks: [] }).select("id").single());
+      const p = await must(sb.from("td_pages").insert({ workspace_id: f.workspace_id, funnel_id: f.id, position: pages.length + 1, title: `Bước ${pages.length + 1}`, blocks: [] }).select("id").single());
       location.hash = `#/pheu/${id}/${p.id}`;
     });
     $("#pub").addEventListener("click", async () => {
@@ -340,7 +417,7 @@
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
         <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}"></div><div id="list">Đang tải…</div>`);
-    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(200);
+    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at", { count: "exact" }).eq("workspace_id", W()).order("created_at", { ascending: false }).limit(200);
     const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
     if (s) query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
     if (q.get("st")) query = query.eq("status", q.get("st"));
@@ -363,11 +440,11 @@
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         if (!v("email") && !v("phone")) { toast("Cần email hoặc số điện thoại", true); return false; }
-        await must(sb.from("td_contacts").insert({ name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }));
+        await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }));
         route();
       }));
     $("#csv").addEventListener("click", async () => {
-      const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").order("created_at").limit(10000));
+      const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).order("created_at").limit(10000));
       const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const csv = "\ufeffTên,Email,SĐT,Trạng thái,Nhãn,Nguồn,Ngày đăng ký,Ngày xác nhận\n" + all.map((c) => [c.name, c.email, c.phone, STATUS[c.status]?.[0] || c.status, (c.tags || []).join(" "), c.source, c.created_at, c.confirmed_at].map(cell).join(",")).join("\n");
       const a = document.createElement("a");
@@ -423,7 +500,7 @@
   async function sequences() {
     const main = shell("email", `<div class="head"><h1>Chuỗi email</h1><button class="btn primary" id="new">+ Chuỗi mới</button></div>
       <p class="muted">Khách đã xác nhận email và có đúng nhãn sẽ tự nhận lần lượt các thư trong chuỗi. Mọi thư tự có link huỷ nhận.</p><div id="list">Đang tải…</div>`);
-    const rows = await must(sb.from("td_sequences").select("id, name, trigger_tag, active, td_steps(id), td_enrollments(status)").order("created_at", { ascending: false }));
+    const rows = await must(sb.from("td_sequences").select("id, name, trigger_tag, active, td_steps(id), td_enrollments(status)").eq("workspace_id", W()).order("created_at", { ascending: false }));
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Chuỗi</th><th>Nhãn kích hoạt</th><th>Số thư</th><th>Khách đang chạy</th><th>Trạng thái</th></tr></thead><tbody>
       ${rows.map((s) => `<tr><td><a href="#/email/${s.id}"><b>${esc(s.name)}</b></a></td><td><span class="tag">${esc(s.trigger_tag)}</span></td><td>${s.td_steps.length}</td>
         <td>${s.td_enrollments.filter((e) => e.status === "dang-chay").length}</td><td>${s.active ? '<span class="pill ok">Đang bật</span>' : '<span class="pill">Tắt</span>'}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có chuỗi nào.</div>`;
@@ -431,7 +508,7 @@
       <label class="f">Tên chuỗi<input name="name" required placeholder="vd. Chào mừng khách chè xanh"></label>
       <label class="f">Nhãn kích hoạt<input name="tag" required placeholder="vd. pheu:che-xanh-tet"><small>Khách đăng ký qua phễu có nhãn pheu:&lt;đường-dẫn-phễu&gt;.</small></label>`,
       async (m) => {
-        const s = await must(sb.from("td_sequences").insert({ name: $("[name=name]", m).value.trim(), trigger_tag: $("[name=tag]", m).value.trim() }).select("id").single());
+        const s = await must(sb.from("td_sequences").insert({ workspace_id: W(), name: $("[name=name]", m).value.trim(), trigger_tag: $("[name=tag]", m).value.trim() }).select("id").single());
         location.hash = `#/email/${s.id}`;
       }));
   }
@@ -465,7 +542,7 @@
       route();
     });
     $("#add").addEventListener("click", async () => {
-      await must(sb.from("td_steps").insert({ sequence_id: Number(id), position: steps.length + 1, delay_hours: steps.length ? 24 : 0, subject: "Tiêu đề thư", body: "Chào {ten},\n\n" }));
+      await must(sb.from("td_steps").insert({ workspace_id: s.workspace_id, sequence_id: Number(id), position: steps.length + 1, delay_hours: steps.length ? 24 : 0, subject: "Tiêu đề thư", body: "Chào {ten},\n\n" }));
       route();
     });
     $("#steps").addEventListener("submit", async (e) => {
@@ -492,19 +569,20 @@
       <div class="head"><h2>Câu trả lời tự động</h2><button class="btn primary" id="add">+ Thêm câu trả lời</button></div>
       <p class="muted">Tin nhắn có chứa một trong các từ khoá (không cần dấu) thì bot trả lời. Để trống từ khoá = câu trả lời khi không khớp gì. Bot chỉ trả lời khi khách nhắn trước.</p>
       <div id="rules">Đang tải…</div><h2>Tin nhắn gần đây</h2><div id="msgs">Đang tải…</div>`);
-    fn("status").then((st) => {
+    if (MODE === "app") $("#stt").innerHTML = "○ Sắp có: bấm một nút để nối Trang Facebook và Zalo OA của bạn. Trong lúc chờ, bạn soạn sẵn câu trả lời bên dưới.";
+    else fn("status").then((st) => {
       $("#stt").innerHTML = st.bot?.messenger
         ? `✅ Đã nối Messenger. Webhook: <code>${esc(st.webhook)}</code>`
         : `○ Chưa nối Messenger. Làm theo mục <a href="#/huong-dan">Hướng dẫn</a>, phần Chatbot. Webhook để dán vào Facebook: <code>${esc(st.webhook)}</code>`;
     }).catch((e) => { $("#stt").textContent = e.message; });
-    const rules = await must(sb.from("td_bot_rules").select("*").order("position").order("id"));
+    const rules = await must(sb.from("td_bot_rules").select("*").eq("workspace_id", W()).order("position").order("id"));
     $("#rules").innerHTML = rules.length ? rules.map((r) => `<form class="panel rule" data-id="${r.id}">
       <div class="row"><label class="f grow">Từ khoá (cách nhau bằng dấu phẩy)<input name="kw" value="${esc((r.keywords || []).join(", "))}" placeholder="để trống = trả lời mặc định"></label>
         <label class="f">Kênh<select name="ch">${[["messenger", "Messenger"], ["zalo", "Zalo"], ["tat-ca", "Tất cả"]].map(([v, t]) => `<option value="${v}" ${r.channel === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
         <label class="chk"><input type="checkbox" name="on" ${r.active ? "checked" : ""}> Bật</label></div>
       <label class="f">Bot trả lời<textarea name="reply" rows="3">${esc(r.reply)}</textarea></label>
       <div class="row"><label class="f grow">Gắn nhãn cho khách (tuỳ chọn)<input name="tag" value="${esc(r.add_tag || "")}"></label><button class="btn primary sm">Lưu</button><button type="button" class="btn danger sm" data-del>Xoá</button></div></form>`).join("") : `<div class="empty">Chưa có câu trả lời nào.</div>`;
-    $("#add").addEventListener("click", async () => { await must(sb.from("td_bot_rules").insert({ keywords: [], reply: "", position: rules.length + 1, active: false })); route(); });
+    $("#add").addEventListener("click", async () => { await must(sb.from("td_bot_rules").insert({ workspace_id: W(), keywords: [], reply: "", position: rules.length + 1, active: false })); route(); });
     $("#rules").addEventListener("submit", async (e) => {
       e.preventDefault(); const f = e.target;
       await must(sb.from("td_bot_rules").update({ keywords: tagList($("[name=kw]", f).value), channel: $("[name=ch]", f).value, active: $("[name=on]", f).checked, reply: $("[name=reply]", f).value, add_tag: $("[name=tag]", f).value.trim() || null }).eq("id", f.dataset.id));
@@ -515,28 +593,109 @@
       if (!confirm("Xoá câu trả lời này?")) return;
       await must(sb.from("td_bot_rules").delete().eq("id", e.target.closest(".rule").dataset.id)); route();
     });
-    const msgs = await must(sb.from("td_bot_messages").select("channel, sender_id, contact_id, direction, text, created_at").order("created_at", { ascending: false }).limit(50));
+    const msgs = await must(sb.from("td_bot_messages").select("channel, sender_id, contact_id, direction, text, created_at").eq("workspace_id", W()).order("created_at", { ascending: false }).limit(50));
     $("#msgs").innerHTML = msgs.length ? msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : `<a href="#/khach/${m.contact_id}">👤</a>`} ${esc(m.text)}</p>`).join("") : `<p class="muted">Chưa có tin nhắn.</p>`;
+  }
+
+  // ===== Khách thuê (chỉ anh) =====
+  const PLANS = {
+    "thu": ["Dùng thử", 200, 1, 50],
+    "co-ban": ["Cơ bản", 2000, 3, 300],
+    "chuyen-nghiep": ["Chuyên nghiệp", 10000, 10, 1000],
+  };
+  async function platform() {
+    state.wsList = (await sb.rpc("td_nen_tang")).data || [];
+    const main = shell("nen-tang", `<div class="head"><h1>Khách thuê</h1><button class="btn primary" id="new">+ Cấp tài khoản</button></div>
+      <p class="muted">Mỗi khách thuê có một không gian riêng, không ai thấy dữ liệu của ai. Khách đăng nhập ở <b>${SITE}/app/</b>.</p><div id="list"></div>`);
+    const live = (w) => w.status === "hoat-dong" && (!w.expires_at || new Date(w.expires_at) > new Date());
+    $("#list", main).innerHTML = `<table class="tbl"><thead><tr><th>Không gian</th><th>Gói</th><th>Hạn</th><th>Dùng</th><th>Thành viên</th><th></th></tr></thead><tbody>
+      ${state.wsList.map((w) => `<tr><td><b>${esc(w.name)}</b>${w.notes ? `<div class="muted">${esc(w.notes)}</div>` : ""}</td>
+        <td>${esc(PLANS[w.plan]?.[0] || w.plan)}</td>
+        <td>${live(w) ? (w.expires_at ? fmtDate(w.expires_at) : "Không hạn") : `<span class="pill bad">${w.status === "khoa" ? "Đang khoá" : "Hết hạn"}</span>`}</td>
+        <td class="muted">${w.khach}/${w.max_contacts} khách · ${w.pheu}/${w.max_funnels} phễu</td>
+        <td>${(w.members || []).map((m) => `<div>${esc(m.email)} <span class="muted">${m.role === "chu" ? "chủ" : "nhân viên"}</span></div>`).join("")}</td>
+        <td class="right"><button class="btn sm" data-edit="${w.id}">Sửa</button> <button class="btn sm" data-add="${w.id}">+ Thành viên</button></td></tr>`).join("")}
+      </tbody></table>`;
+    const planOpts = (cur) => Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v[0]} (${v[1]} khách, ${v[2]} phễu, ${v[3]} thư/ngày)</option>`).join("");
+    $("#new", main).addEventListener("click", () => {
+      const m = modal("Cấp tài khoản", `
+        <label class="f">Tên không gian (tên shop)<input name="ws" required maxlength="80"></label>
+        <label class="f">Email người dùng<input name="email" type="email" required></label>
+        <label class="f">Họ tên<input name="name" maxlength="80"></label>
+        <label class="f">Gói<select name="plan">${planOpts("thu")}</select></label>
+        <label class="f">Số ngày dùng<input name="days" type="number" min="1" max="3650" value="14"></label>
+        <label class="f">Ghi chú (đã chuyển khoản…)<input name="notes" maxlength="200"></label>
+        <p class="muted">Nếu email chưa có tài khoản, app tạo tài khoản với mật khẩu tạm. Anh gửi mật khẩu tạm cho khách qua Zalo; lần đầu đăng nhập khách phải đổi.</p>`,
+        async (box) => {
+          const v = (n) => $(`[name=${n}]`, box).value.trim();
+          try {
+            const r = await fn("tao-khach", { ws_name: v("ws"), email: v("email"), name: v("name"), plan: v("plan"), days: Number(v("days")), notes: v("notes"), limits: PLANS[v("plan")] });
+            showCreated(r);
+          } catch (err) { toast(err.message, true); return false; }
+        }, "Cấp tài khoản");
+    });
+    main.addEventListener("click", (e) => {
+      const ed = e.target.closest("[data-edit]"), ad = e.target.closest("[data-add]");
+      if (ed) editWs(state.wsList.find((w) => w.id === Number(ed.dataset.edit)), planOpts);
+      if (ad) modal("Thêm thành viên", `
+        <label class="f">Email<input name="email" type="email" required></label>
+        <label class="f">Họ tên<input name="name" maxlength="80"></label>
+        <label class="f">Vai trò<select name="role"><option value="nhan-vien">Nhân viên của shop</option><option value="chu">Chủ shop</option></select></label>`,
+        async (box) => {
+          const v = (n) => $(`[name=${n}]`, box).value.trim();
+          try { showCreated(await fn("them-thanh-vien", { workspace_id: Number(ad.dataset.add), email: v("email"), name: v("name"), role: v("role") })); }
+          catch (err) { toast(err.message, true); return false; }
+        }, "Thêm");
+    });
+  }
+  function showCreated(r) {
+    const login = `${SITE}/app/`;
+    modal("Đã cấp tài khoản", r.temp_password
+      ? `<p>Gửi khách qua Zalo:</p><pre class="copy">Đăng nhập: ${esc(login)}\nEmail: ${esc(r.email)}\nMật khẩu tạm: ${esc(r.temp_password)}\nLần đầu vào, bạn đặt mật khẩu mới.</pre><p class="muted">Mật khẩu tạm chỉ hiện một lần này.</p>`
+      : `<p>${esc(r.email)} đã có tài khoản sẵn, giờ đã được thêm vào không gian. Khách đăng nhập ở ${esc(login)} bằng mật khẩu đang dùng.</p>`,
+      async () => { route(); }, "Xong");
+  }
+  function editWs(w, planOpts) {
+    const exp = w.expires_at ? new Date(w.expires_at).toISOString().slice(0, 10) : "";
+    modal("Sửa không gian", `
+      <label class="f">Tên<input name="name" value="${esc(w.name)}" required></label>
+      <label class="f">Gói<select name="plan">${planOpts(w.plan)}<option value="${esc(w.plan)}" ${PLANS[w.plan] ? "" : "selected"}>${esc(w.plan)}</option></select></label>
+      <div class="row"><label class="f">Khách tối đa<input name="mc" type="number" value="${w.max_contacts}"></label>
+        <label class="f">Phễu tối đa<input name="mf" type="number" value="${w.max_funnels}"></label>
+        <label class="f">Thư/ngày<input name="me" type="number" value="${w.max_emails_day}"></label></div>
+      <label class="f">Hết hạn ngày (để trống = không hạn)<input name="exp" type="date" value="${exp}"></label>
+      <label class="f">Trạng thái<select name="status"><option value="hoat-dong" ${w.status === "hoat-dong" ? "selected" : ""}>Hoạt động</option><option value="khoa" ${w.status === "khoa" ? "selected" : ""}>Khoá</option></select></label>
+      <label class="chk"><input type="checkbox" name="mail" ${w.can_send_mail ? "checked" : ""}> Cho gửi email (khi đã có nguồn gửi thư)</label>
+      <label class="f">Ghi chú<input name="notes" value="${esc(w.notes || "")}"></label>`,
+      async (box) => {
+        const v = (n) => $(`[name=${n}]`, box);
+        await must(sb.from("td_workspaces").update({
+          name: v("name").value.trim(), plan: v("plan").value, max_contacts: Number(v("mc").value), max_funnels: Number(v("mf").value),
+          max_emails_day: Number(v("me").value), expires_at: v("exp").value ? new Date(v("exp").value + "T23:59:59+07:00").toISOString() : null,
+          status: v("status").value, can_send_mail: v("mail").checked, notes: v("notes").value.trim() || null,
+        }).eq("id", w.id));
+        toast("Đã lưu"); route();
+      });
   }
 
   // ===== Hướng dẫn =====
   async function guide() {
     shell("huong-dan", `<h1>Hướng dẫn</h1>
       <div class="panel"><h3>1. Làm phễu</h3><ol>
-        <li>Phễu → "+ Phễu mới", đặt tên, đường dẫn và nhãn. App tạo sẵn 2 bước: trang đăng ký và trang cảm ơn, có chữ mẫu trong ngoặc vuông [ ] để anh thay.</li>
+        <li>Phễu → "+ Phễu mới", đặt tên, đường dẫn và nhãn. App tạo sẵn 2 bước: trang đăng ký và trang cảm ơn, có chữ mẫu trong ngoặc vuông [ ] để bạn thay.</li>
         <li>Sửa từng khối bên trái, khung điện thoại bên phải hiện ngay. Bấm "Lưu bước này".</li>
         <li>Xong thì bấm "Cho chạy". Link gửi khách: luuvantuan.com/go/?p=<i>đường-dẫn</i>. Gắn vào bio TikTok, Facebook, mô tả video.</li></ol></div>
       <div class="panel"><h3>2. Khách và email</h3><ol>
         <li>Khách điền form: tick đồng ý thì nhận thư xác nhận, bấm xác nhận mới thành "Đang nhận email". Không tick thì chỉ lưu liên lạc.</li>
         <li>Chuỗi email → "+ Chuỗi mới", chọn nhãn kích hoạt (vd. pheu:che-xanh-tet), thêm thư, gửi thử, rồi bật.</li>
-        <li>App gửi qua Gmail của anh, tối đa 300 thư mỗi 24 giờ. Thư đến hạn được kiểm 15 phút một lần.</li></ol></div>
-      <div class="panel"><h3>3. Chatbot Messenger (phần anh tự làm trên Facebook)</h3><ol>
+        <li>Số thư gửi mỗi 24 giờ tuỳ theo gói. Thư đến hạn được kiểm 15 phút một lần.</li></ol></div>
+      ${MODE === "app" ? "" : `<div class="panel"><h3>3. Chatbot Messenger (phần anh tự làm trên Facebook)</h3><ol>
         <li>Vào developers.facebook.com, đăng nhập Facebook, tạo app loại "Business" và thêm sản phẩm Messenger.</li>
         <li>Trong Messenger → Settings, nối Trang Facebook bán hàng, bấm "Generate token" để lấy Page access token.</li>
         <li>Mở Supabase → Edge Functions → Secrets, thêm 3 Secret: FB_PAGE_TOKEN (token vừa lấy), FB_APP_SECRET (App settings → Basic → App secret), FB_VERIFY_TOKEN (anh tự đặt một chuỗi bất kỳ, vd. tuan-bot-2027).</li>
         <li>Trong Messenger → Webhooks, dán Callback URL hiện ở mục Chatbot, Verify token đúng chuỗi anh đặt, chọn sự kiện messages và messaging_postbacks.</li>
         <li>Lúc app còn ở chế độ thử, bot chỉ trả lời tài khoản admin/tester của app. Muốn trả lời mọi người: xác minh doanh nghiệp và gửi duyệt quyền pages_messaging. Việc này Facebook bắt chính chủ làm.</li></ol></div>
-      <div class="panel"><h3>Zalo OA</h3><p>Làm sau Messenger. Cần Zalo Official Account đã xác thực và app trên developers.zalo.me. Mã truy cập Zalo hết hạn mỗi ngày nên cần cách lưu riêng, em sẽ hỏi anh trước khi làm.</p></div>`);
+      <div class="panel"><h3>Zalo OA</h3><p>Làm sau Messenger. Cần Zalo Official Account đã xác thực và app trên developers.zalo.me. Mã truy cập Zalo hết hạn mỗi ngày nên cần cách lưu riêng, em sẽ hỏi anh trước khi làm.</p></div>`}`);
   }
 
   boot();
