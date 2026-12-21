@@ -143,6 +143,7 @@
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'),
     out: svg('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),
     book: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>'),
+    zap: svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
   };
 
   // ===== Máy chủ trung gian (GitHub API) =====
@@ -598,6 +599,7 @@
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
           <a class="nav ${active === "luubut" ? "active" : ""}" href="#/luu-but">${ICONS.book}Lưu bút<span class="nav-badge" id="lb-count" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></a>
+          <a class="nav" href="/admin/tu-dong/">${ICONS.zap}Tự động hoá</a>
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
           ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
