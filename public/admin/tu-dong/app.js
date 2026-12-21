@@ -1410,7 +1410,7 @@
       };
       $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
         ${n.name === "gui-email" ? `<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
-        ${n.name.startsWith("nhan-") ? `<p class="muted small">Kênh này sắp có. Tới lúc nối Zalo/Messenger, khối sẽ tự gửi; bây giờ khách đi qua khối này mà không nhận tin.</p>` : ""}`;
+        ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>` : ""}`;
       $("#props").oninput = (e) => {
         const k = e.target.dataset.k; if (!k) return;
         const cur = ed.getNodeFromId(nid); if (!cur) return;
