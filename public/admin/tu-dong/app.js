@@ -1176,8 +1176,8 @@
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "vao-chuoi": { g: "act", icon: "📨", label: "Vào chuỗi email", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
     "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh: có nhãn?", in: 1, out: 2, fields: [["tag", "Nhãn (ra trên = có, ra dưới = không)", "text"]] },
-    "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo (sắp có)", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
-    "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger (sắp có)", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
+    "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
+    "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
   };
   const nodeSum = (t, d, ctx) => {
@@ -1192,7 +1192,7 @@
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
       case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
       case "vao-chuoi": return (ctx.seqs.find((q) => String(q.id) === String(d.sequence_id))?.name) || "Chưa chọn chuỗi";
-      case "nhan-zalo": case "nhan-messenger": return "Chờ nối kênh, tạm đi qua";
+      case "nhan-zalo": case "nhan-messenger": return "Chỉ nhắn khách đã nhắn trước (Zalo 48 giờ, Messenger 24 giờ), không được thì đi tiếp";
       default: return "";
     }
   };

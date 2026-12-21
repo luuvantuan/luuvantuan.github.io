@@ -87,7 +87,7 @@
         return `<form class="fb-form" novalidate data-after="${b.after === "next" ? "next" : "message"}" data-msg="${esc(b.message || "Cảm ơn bạn! Kiểm tra hộp thư để xác nhận nhé.")}">
           ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
           ${fields.map((f) => `<label class="fb-field"><span>${FIELD[f].label}</span><input name="${f}" type="${FIELD[f].type}" autocomplete="${FIELD[f].auto}" ${f === "name" ? 'maxlength="80"' : ""}></label>`).join("")}
-          ${needConsent ? `<label class="fb-consent"><input type="checkbox" name="consent"> <span>${esc(b.consent || "Tôi đồng ý nhận email từ Lưu Văn Tuấn (có thể huỷ bất cứ lúc nào).")}</span></label>` : ""}
+          ${needConsent ? `<label class="fb-consent"><input type="checkbox" name="consent" checked> <span>${esc(b.consent || "Tôi đồng ý nhận email từ Lưu Văn Tuấn (có thể huỷ bất cứ lúc nào).")}</span></label>` : ""}
           <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
           <button type="submit" class="fb-btn" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Gửi")}</button>
           <div class="fb-form-msg" role="status"></div>
@@ -107,7 +107,7 @@
           <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
           ${bump > 0 ? `<label class="fb-bump"><input type="checkbox" name="bump"> <span><b>Thêm ${esc(b.bump_product || "món kèm")} (${vnd(bump)})</b>${b.bump_text ? ` ${esc(b.bump_text)}` : ""}</span></label>` : ""}
           ${b.allow_coupon ? `<label class="fb-field"><span>Mã giảm giá (nếu có)</span><input name="coupon" type="text" maxlength="40" autocomplete="off"></label>` : ""}
-          <label class="fb-consent"><input type="checkbox" name="consent"> <span>${esc(b.consent || "Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào).")}</span></label>
+          <label class="fb-consent"><input type="checkbox" name="consent" checked> <span>${esc(b.consent || "Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào).")}</span></label>
           <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="fb-order-total">Tổng: <b>${vnd(price)}</b></div>
           <button type="submit" class="fb-btn" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Đặt hàng")}</button>
