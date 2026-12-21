@@ -213,3 +213,5 @@ body.vb-camp .canvas-wrap{border:0;border-radius:0;height:auto}
 body.vb-full .layout{background:none}
 .side{min-height:100vh}
 @media (max-width:900px){.side{min-height:0}}
+
+.side-h{margin:14px 10px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7f9886}

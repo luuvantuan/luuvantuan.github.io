@@ -196,14 +196,12 @@
   const NAV = [
     ["", "📊", "Tổng quan"],
     ["hop-thu", "💬", "Hộp thư"],
-    ["pheu", "🧲", "Phễu"],
+    ["tu-dong", "🔀", "Chiến dịch"],
     ["khach", "👥", "Khách hàng"],
     ["chot-don", "📋", "Chốt đơn"],
     ["viec", "✅", "Việc"],
     ["lich", "📅", "Đặt lịch"],
-    ["email", "✉️", "Chuỗi email"],
     ["hang-loat", "📣", "Gửi hàng loạt"],
-    ["tu-dong", "🔀", "Tự động hoá"],
     ["don", "🧾", "Đơn hàng"],
     ["bao-gia", "📄", "Báo giá"],
     ["ctv", "🤝", "Cộng tác viên"],
@@ -211,6 +209,10 @@
     ["bot", "🤖", "Chatbot"],
     ["ket-noi", "🔗", "Kết nối"],
     ["mau", "📚", "Thư viện mẫu"],
+    ["-", "", "Dùng riêng lẻ"],
+    ["pheu", "🧲", "Trang & phễu"],
+    ["email", "✉️", "Chuỗi email"],
+    ["-", "", "Hệ thống"],
     ["huong-dan", "📘", "Hướng dẫn"],
     ["cai-dat", "⚙️", "Cài đặt"],
     ["tai-khoan", "👤", "Tài khoản"],
@@ -222,7 +224,7 @@
   function shell(active, inner) {
     app.innerHTML = `<div class="layout">
       <nav class="side"><div class="brand">⚡ Tự động</div>${wsPicker()}
-        ${NAV.map(([h, i, t]) => `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
+        ${NAV.map(([h, i, t]) => h === "-" ? `<div class="side-h">${t}</div>` : `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
         ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a>` : ""}
         <div class="side-foot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a> · <a href="#" id="logout">Đăng xuất</a>'}</div>
       </nav>
@@ -329,7 +331,7 @@
     ];
   }
 
-  function newFunnel() {
+  function newFunnel(onCreated) {
     modal("Tạo trang nhanh", `
       <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || state.isOwner).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
       <div class="row"><label class="f">Tên phễu (chỉ anh thấy)<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
@@ -354,6 +356,7 @@
         const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
         const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look"), faq: $("[name=faq]", m).value, gift: v("gift") });
         await must(sb.from("td_pages").insert(pages.map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
+        if (typeof onCreated === "function") { await onCreated({ id: f.id, slug, name: v("name") }); return; }
         location.hash = `#/pheu/${f.id}`;
       }, "Tạo trang");
     const m = $(".modal");
@@ -1280,7 +1283,7 @@
 
   // ===== Tự động hoá: bảng vẽ kéo thả (thư viện Drawflow, MIT, cất ở /admin/tu-dong/vendor/) =====
   const NODES = {
-    "nguon-pheu": { g: "src", icon: "🧲", label: "Đăng ký qua phễu", out: 1, fields: [["match", "Phễu (trống = mọi phễu)", "funnel"]] },
+    "nguon-pheu": { g: "src", icon: "🧲", label: "Trang landing (khách đăng ký)", out: 1, fields: [["match", "Phễu (trống = mọi phễu)", "funnel"]] },
     "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
     "nguon-dat-hang": { g: "src", icon: "🛒", label: "Đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-thanh-toan": { g: "src", icon: "💰", label: "Đã thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
@@ -1322,7 +1325,7 @@
   }));
 
   async function campaigns() {
-    const main = shell("tu-dong", `<div class="head"><h1>Tự động hoá</h1><button class="btn primary" id="new">+ Chiến dịch mới</button></div>
+    const main = shell("tu-dong", `<div class="head"><h1>Chiến dịch</h1><button class="btn primary" id="new">+ Chiến dịch mới</button></div>
       <p class="muted">Kéo khối ra bảng vẽ, nối dây: khách vào từ khối nguồn (đăng ký, nhãn, đặt hàng, thanh toán) rồi đi lần lượt qua các khối việc.</p><div id="list">Đang tải…</div>`);
     const rows = await must(sb.from("td_campaigns").select("id, name, active, updated_at").eq("workspace_id", W()).is("deleted_at", null).order("updated_at", { ascending: false }));
     const cnt = (await sb.rpc("td_camp_counts", { p_ws: W() })).data || [];
@@ -1348,7 +1351,7 @@
     document.body.classList.add("vb-full", "vb-camp");
     const ctx = { seqs };
     const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="Kéo ra bảng vẽ, hoặc bấm để thêm">${v.icon} ${esc(v.label)}</div>`).join("");
-    main.innerHTML = `<a href="#/tu-dong" class="muted">← Tự động hoá</a>
+    main.innerHTML = `<a href="#/tu-dong" class="muted">← Chiến dịch</a>
       <div class="head"><input id="cname" class="cname" value="${esc(cp.name)}">
         <div class="row"><span class="muted" id="dirty"></span><button class="btn" id="vers">Bản đã lưu</button><button class="btn primary" id="save">Lưu</button>
           <button class="btn ${cp.active ? "" : "primary"}" id="tog">${cp.active ? "Tắt" : "Bật chạy"}</button><button class="btn danger sm" id="delc">Bỏ vào thùng rác</button></div></div>
@@ -1410,8 +1413,22 @@
         return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
       };
       $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
+        ${n.name === "nguon-pheu" ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="pg-edit">✏️ Sửa trang này</button><button type="button" class="btn sm primary" id="pg-new">＋ Tạo trang mới</button></div><p class="muted small">Trang landing là nơi khách vào chiến dịch. Chọn trang có sẵn ở ô trên, hoặc tạo trang mới ngay tại đây rồi dựng bằng trình dựng toàn màn hình.</p>` : ""}
         ${n.name === "gui-email" ? `<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>` : ""}`;
+      $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
+        const cur = ed.getNodeFromId(nid); if (!cur) return;
+        funnelsL.push({ slug: nf.slug, name: nf.name });
+        ed.updateNodeDataFromId(nid, { ...(cur.data || {}), match: nf.slug });
+        refresh(nid); mark(); showProps(nid); toast("Đã tạo trang và gắn vào khối. Bấm \"Sửa trang này\" để dựng.");
+      }));
+      $("#pg-edit")?.addEventListener("click", async () => {
+        const slug = ed.getNodeFromId(nid)?.data?.match;
+        if (!slug) return toast("Chọn một trang ở ô trên trước", true);
+        const row = await must(sb.from("td_funnels").select("id").eq("workspace_id", W()).eq("slug", slug).is("deleted_at", null).single());
+        if (dirty) await save();
+        location.hash = `#/pheu/${row.id}`;
+      });
       $("#props").oninput = (e) => {
         const k = e.target.dataset.k; if (!k) return;
         const cur = ed.getNodeFromId(nid); if (!cur) return;
