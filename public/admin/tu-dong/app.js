@@ -477,6 +477,7 @@
         <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${theme.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div>
         <p class="muted">Kéo khối từ cột bên trái thả vào trang. Bấm vào một khối trên trang để sửa nội dung khối đó ở đây. Mỗi khối có mục "Nền của khối" để đổi nền.</p></div>`;
     const renderSide = () => {
+      $(".vb")?.classList.toggle("has-sel", sel !== null);
       $("#side").innerHTML = sel === null ? themeHtml() : `<button type="button" class="btn sm" id="unsel" style="margin-bottom:8px">← Giao diện trang</button>${blockEditor(blocks[sel], sel)}`;
     };
     const redraw = () => { renderSide(); preview(); };
@@ -1409,7 +1410,7 @@
     ]);
     document.body.classList.add("vb-full", "vb-camp");
     const ctx = { seqs };
-    const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="Kéo ra bảng vẽ, hoặc bấm để thêm">${v.icon} ${esc(v.label)}</div>`).join("");
+    const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="${esc(v.label)}: kéo ra bảng vẽ, hoặc bấm để thêm"><span class="pi">${v.icon}</span> <span class="pl">${esc(v.label)}</span></div>`).join("");
     main.innerHTML = `<a href="#/tu-dong" class="muted">← Chiến dịch</a>
       <div class="head"><input id="cname" class="cname" value="${esc(cp.name)}">
         <div class="row"><span class="muted" id="dirty"></span><button class="btn" id="vers">Bản đã lưu</button><button class="btn primary" id="save">Lưu</button>
@@ -1455,7 +1456,8 @@
       add(t, e.clientX * k - pr.x * k, e.clientY * k - pr.y * k);
     });
     ["connectionCreated", "connectionRemoved", "nodeMoved"].forEach((ev) => ed.on(ev, mark));
-    ed.on("nodeRemoved", () => { mark(); $("#props").innerHTML = `<p class="muted">Đã bỏ khối. Lỡ tay thì bấm "Bản đã lưu" để lấy lại bản trước.</p>`; });
+    ed.on("nodeUnselected", () => $(".builder")?.classList.remove("has-sel"));
+    ed.on("nodeRemoved", () => { $(".builder")?.classList.remove("has-sel"); mark(); $("#props").innerHTML = `<p class="muted">Đã bỏ khối. Lỡ tay thì bấm "Bản đã lưu" để lấy lại bản trước.</p>`; });
     ed.on("nodeSelected", (nid) => showProps(nid));
     $$("[data-z]").forEach((b) => b.addEventListener("click", () => ({ in: () => ed.zoom_in(), out: () => ed.zoom_out(), reset: () => ed.zoom_reset() })[b.dataset.z]()));
     $("#cname").addEventListener("input", mark);
@@ -1467,6 +1469,7 @@
 
     function showProps(nid) {
       const n = ed.getNodeFromId(nid); if (!n) return;
+      $(".builder").classList.add("has-sel");
       const v = NODES[n.name]; const d = n.data || {};
       const field = ([k, label, kind]) => {
         const val = esc(d[k] ?? "");
