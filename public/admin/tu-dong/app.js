@@ -271,14 +271,14 @@
 
   // ===== Phễu =====
   async function funnels() {
-    const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Phễu mới</button></div><div id="list">Đang tải…</div>`);
+    const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Tạo trang nhanh</button></div><div id="list">Đang tải…</div>`);
     const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views)").eq("workspace_id", W()).is("deleted_at", null).is("td_pages.deleted_at", null).order("created_at", { ascending: false }));
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Lượt xem</th><th></th></tr></thead><tbody>
       ${rows.map((f) => `<tr><td><a href="#/pheu/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
         <td>${esc(f.product || "")}</td><td>${f.status === "chay" ? '<span class="pill ok">Đang chạy</span>' : '<span class="pill">Nháp</span>'}</td>
         <td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
         <td class="right"><a class="btn sm" href="#/pheu/${f.id}">Sửa</a> ${f.status === "chay" ? `<a class="btn sm" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Xem</a>` : ""}</td></tr>`).join("")}
-      </tbody></table>` : `<div class="empty">Chưa có phễu nào. Bấm "+ Phễu mới" để tạo.</div>`;
+      </tbody></table>` : `<div class="empty">Chưa có phễu nào. Bấm "+ Tạo trang nhanh", trả lời vài câu là có trang.</div>`;
     $("#new", main).addEventListener("click", newFunnel);
   }
 
@@ -299,41 +299,55 @@
     return m;
   }
 
-  // Mẫu khởi đầu: chỉ là khung có chỗ trống để anh điền, không tự bịa lời quảng cáo.
-  const TEMPLATE_PAGES = (product) => [
-    {
-      position: 1, title: "Trang đăng ký",
-      blocks: [
-        { type: "heading", size: 1, text: product ? `[Lợi ích lớn nhất khách nhận được từ ${product}]` : "[Tiêu đề: lợi ích lớn nhất cho khách]", align: "center" },
-        { type: "text", text: "[Một hai câu: sản phẩm này giải quyết chuyện gì cho ai]", align: "center" },
-        { type: "image", url: "", alt: product || "Ảnh sản phẩm" },
-        { type: "list", items: ["[Điểm mạnh 1]", "[Điểm mạnh 2]", "[Điểm mạnh 3]"] },
-        { type: "form", title: "[Lời mời: để lại thông tin để nhận …]", fields: ["name", "email", "phone"], button: "Gửi cho tôi", after: "next" },
-      ],
-    },
-    {
-      position: 2, title: "Cảm ơn",
-      blocks: [
-        { type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" },
-        { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" },
-      ],
-    },
-  ];
+  // ===== Trình tạo nhanh: trả lời vài câu hỏi là ra trang landing hoàn chỉnh (không bịa chữ: ô nào để trống thì khối đó không có) =====
+  const GOALS = { thu: "Thu khách: để lại tên, email, số điện thoại", ban: "Bán hàng: khách đặt và chuyển khoản bằng mã QR" };
+  function quickPages(v) {
+    const lines = (v.benefits || "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 8);
+    const zalo = String(v.zalo || "").replace(/\D/g, "");
+    const hero = [{ type: "heading", size: 1, text: v.headline || v.product || v.name, align: "center" }];
+    if (v.desc) hero.push({ type: "text", text: v.desc, align: "center" });
+    if (/^https?:\/\//i.test(v.image || "")) hero.push({ type: "image", url: v.image, alt: v.product || v.name });
+    const body = [];
+    if (lines.length) { body.push({ type: "heading", size: 2, text: v.benefitsTitle || "Bạn nhận được", align: "left" }, { type: "list", items: lines }); }
+    const cta = v.goal === "ban"
+      ? { type: "order", title: "Đặt hàng", product: v.product || v.name, price: Number(v.price) || 0, old_price: 0, allow_qty: true, need_address: true, button: "Đặt hàng" }
+      : { type: "form", title: "Để lại thông tin của bạn", fields: ["name", "email", "phone"], button: "Gửi", after: "next" };
+    const tail = zalo ? [{ type: "button", label: "Nhắn Zalo cho shop", action: "link", link: "https://zalo.me/" + zalo, align: "center" }] : [];
+    const thanks = v.goal === "ban"
+      ? [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Shop đã nhận đơn của bạn và sẽ liên hệ sớm.", align: "center" }]
+      : [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" }];
+    const theme = { look: v.look || "xanh" };
+    return [
+      { position: 1, title: v.goal === "ban" ? "Trang bán hàng" : "Trang đăng ký", blocks: [...hero, ...body, cta, ...tail], theme },
+      { position: 2, title: "Cảm ơn", blocks: thanks, theme },
+    ];
+  }
 
   function newFunnel() {
-    modal("Phễu mới", `
-      <label class="f">Tên phễu<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
-      <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label>
-      <label class="f">Sản phẩm<input name="product" maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
-      <label class="f">Nhãn gắn cho khách (cách nhau bằng dấu phẩy)<input name="tag" maxlength="120" placeholder="vd. che-xanh"></label>`,
+    modal("Tạo trang nhanh", `
+      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
+      <div class="row"><label class="f">Tên phễu (chỉ anh thấy)<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
+      <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label></div>
+      <label class="f">Sản phẩm / dịch vụ<input name="product" required maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
+      <label class="f">Tiêu đề lớn trên trang (để trống là dùng tên sản phẩm)<input name="headline" maxlength="160"></label>
+      <label class="f">Mô tả ngắn, một hai câu (tuỳ chọn)<textarea name="desc" rows="2" maxlength="400"></textarea></label>
+      <label class="f">Các lợi ích, mỗi dòng một ý (tuỳ chọn)<textarea name="benefits" rows="3" maxlength="800"></textarea></label>
+      <div class="row"><label class="f">Link ảnh (tuỳ chọn)<input name="image" maxlength="400" placeholder="https://…"></label>
+      <label class="f">Giá bán, đồng (chỉ khi bán hàng)<input name="price" type="number" min="0" step="1000"></label></div>
+      <div class="row"><label class="f">Số Zalo của shop (tuỳ chọn)<input name="zalo" maxlength="20" placeholder="09…"></label>
+      <label class="f">Kiểu giao diện<select name="look"><option value="xanh">Xanh chè, sáng sủa</option><option value="am">Ấm áp, màu đất</option><option value="toi">Nền tối, nổi bật</option></select></label></div>
+      <label class="f">Nhãn gắn cho khách (tuỳ chọn)<input name="tag" maxlength="120" placeholder="vd. che-xanh"></label>
+      <p class="muted">Em ghép các ô trên thành trang hoàn chỉnh, anh sửa thêm được trong trình soạn. Ô nào để trống thì phần đó không xuất hiện.</p>`,
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         const slug = slugify(v("slug"));
         if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
+        if (v("goal") === "ban" && !(Number(v("price")) > 0)) { toast("Bán hàng thì cần điền giá bán", true); return false; }
         const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
-        await must(sb.from("td_pages").insert(TEMPLATE_PAGES(v("product")).map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
+        const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look") });
+        await must(sb.from("td_pages").insert(pages.map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
         location.hash = `#/pheu/${f.id}`;
-      }, "Tạo phễu");
+      }, "Tạo trang");
     const m = $(".modal");
     $("[name=name]", m).addEventListener("input", (e) => { const s = $("[name=slug]", m); if (!s.dataset.touched) s.value = slugify(e.target.value); });
     $("[name=slug]", m).addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
