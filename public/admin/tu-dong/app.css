@@ -8,7 +8,7 @@ h1{font-size:24px;margin:4px 0 12px}h2{font-size:19px;margin:22px 0 8px}h3{margi
 .login{max-width:460px;margin:12vh auto;background:var(--card);padding:28px;border-radius:14px;border:1px solid var(--line)}
 .layout{display:flex;min-height:100vh}
 .side{width:210px;background:#132017;color:#dfe9e2;padding:16px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
-.side .brand{font-weight:800;font-size:18px;padding:4px 10px 14px}
+.side .brand{font-weight:700;font-size:18px;padding:4px 10px 14px}
 .side a{color:#dfe9e2;text-decoration:none;padding:9px 10px;border-radius:8px;display:flex;gap:10px}
 .side a.on,.side a:hover{background:#24402c}
 .side-foot{margin-top:auto;font-size:13px}
