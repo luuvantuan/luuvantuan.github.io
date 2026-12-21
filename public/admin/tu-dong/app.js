@@ -382,6 +382,8 @@
       case "countdown": body = inp("label", "Dòng chữ") + `<label class="f">Kết thúc lúc<input type="datetime-local" data-k="until" data-dt value="${b.until ? new Date(b.until).toISOString().slice(0, 16) : ""}"></label>` + al(); break;
       case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;
     }
+    const BGO = [["", "Mặc định"], ["nhat", "Nhạt"], ["mau", "Màu chủ đạo"], ["toi", "Tối"], ["anh", "Ảnh nền"]];
+    body += `<div class="row"><label class="f">Nền của khối<select data-k="bg">${BGO.map(([k, v]) => `<option value="${k}" ${(b.bg || "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${b.bg === "anh" ? inp("bgimg", "Link ảnh nền (ảnh của anh hoặc ảnh miễn phí bản quyền)") : ""}</div>`;
     return `<div class="blk" data-i="${i}"><div class="blk-head"><b>${BLOCKS[b.type]?.label || b.type}</b>
       <span><button type="button" class="icon" data-act="up" title="Lên">↑</button><button type="button" class="icon" data-act="down" title="Xuống">↓</button><button type="button" class="icon" data-act="del" title="Xoá">✕</button></span></div>${body}</div>`;
   }
@@ -402,12 +404,12 @@
         <button class="btn sm" id="addp">+ Thêm bước</button></div>
       ${page ? `<div class="editor"><div class="ed-left">
           <div class="row"><label class="f grow">Tên bước<input id="ptitle" value="${esc(page.title)}"></label></div>
-          <details class="theme"><summary>Màu và chữ của trang</summary><div class="row">
-            <label class="f">Nền<input type="color" data-t="bg" value="${esc(page.theme?.bg || "#ffffff")}"></label>
-            <label class="f">Chữ<input type="color" data-t="color" value="${esc(page.theme?.color || "#1c1c1c")}"></label>
-            <label class="f">Màu nhấn<input type="color" data-t="accent" value="${esc(page.theme?.accent || "#1f7a3a")}"></label>
+          <details class="theme" open><summary>Giao diện của trang</summary><div class="row">
+            <label class="f">Kiểu<select data-t="look">${[["xanh", "Xanh chè, sáng sủa"], ["am", "Ấm áp, màu đất"], ["toi", "Nền tối, nổi bật"]].map(([k, v]) => `<option value="${k}" ${(page.theme?.look || "xanh") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <label class="f">Màu nhấn (để trống là theo kiểu)<input type="color" data-t="accent" value="${esc(page.theme?.accent || "#1f7a3a")}"></label>
             <label class="f">Kiểu chữ<select data-t="font"><option value="sans">Hiện đại</option><option value="serif" ${page.theme?.font === "serif" ? "selected" : ""}>Có chân</option></select></label>
-            <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${page.theme?.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div></details>
+            <label class="f">Bề ngang<select data-t="width"><option value="hep">Gọn</option><option value="rong" ${page.theme?.width === "rong" ? "selected" : ""}>Rộng</option></select></label></div>
+          <p class="muted">Mỗi khối có mục "Nền của khối" ở cuối: chọn nền nhạt, màu chủ đạo, tối hoặc ảnh. Các khối liền nhau cùng nền sẽ gộp thành một dải.</p></details>
           <div id="blocks"></div>
           <div class="add"><select id="addb"><option value="">+ Thêm khối…</option>${Object.entries(BLOCKS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select></div>
           <div class="row sticky"><button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span>
@@ -437,6 +439,7 @@
           else if (el.dataset.num !== undefined) v = Number(v);
           else if (el.dataset.dt !== undefined) v = v ? new Date(v).toISOString() : "";
           b[el.dataset.k] = v;
+          if (el.dataset.k === "bg") { mark(); draw(); return; }
         }
         mark(); preview();
       });

@@ -121,20 +121,46 @@
     }
   }
 
+  // Kiểu giao diện có sẵn: màu nền, chữ, màu nhấn, màu khối tối. Anh chỉ cần chọn một kiểu, có thể đổi riêng màu nhấn.
+  const LOOKS = {
+    xanh: { bg: "#f6faf4", fg: "#1d2a1f", accent: "#1f7a3a", dark: "#14301c" },
+    toi: { bg: "#0f1512", fg: "#eef3ee", accent: "#f2b84b", dark: "#080c0a" },
+    am: { bg: "#fff8ef", fg: "#33261b", accent: "#c2551d", dark: "#3a1d0d" },
+  };
+  const BGS = ["nhat", "mau", "toi", "anh"];
+  const cssUrl = (u) => String(u).replace(/["'()\\\s]/g, (c) => ({ '"': "%22", "'": "%27", "(": "%28", ")": "%29", "\\": "%5C", " ": "%20" })[c]);
+  // Gom các khối liền nhau cùng kiểu nền thành một dải. Trang chưa chọn nền nào mà mở đầu bằng tiêu đề thì phần đầu (tới form/đặt hàng đầu tiên) tự thành dải nổi bật.
+  function sections(blocks) {
+    const list = blocks.map((b, i) => ({ b, i, bg: BGS.includes(b.bg) ? b.bg : "", img: b.bg === "anh" ? safeUrl(b.bgimg) : "" }));
+    if (list.length && list[0].b.type === "heading" && !list.some((x) => x.bg)) {
+      for (const x of list) { if (x.b.type === "form" || x.b.type === "order") break; x.bg = "hero"; }
+    }
+    const out = [];
+    for (const x of list) {
+      const last = out[out.length - 1];
+      if (last && last.bg === x.bg && last.img === x.img) last.items.push(x); else out.push({ bg: x.bg, img: x.img, items: [x] });
+    }
+    return out;
+  }
+
   function render(data, root, opts = {}) {
     if (!opts.preview && data && data.funnel) refCode(data.funnel);
     const t = data.theme || {};
-    const accent = color(t.accent, "#1f7a3a");
+    const L = LOOKS[t.look] || LOOKS.xanh;
+    const accent = color(t.accent, L.accent);
     const ctx = {
       preview: !!opts.preview,
       accent,
       nextUrl: data.step < data.total ? `?p=${encodeURIComponent(data.funnel)}&b=${data.step + 1}` : "#",
     };
-    root.style.setProperty("--fb-bg", color(t.bg, "#ffffff"));
-    root.style.setProperty("--fb-fg", color(t.color, "#1c1c1c"));
+    root.style.setProperty("--fb-bg", L.bg);
+    root.style.setProperty("--fb-fg", L.fg);
     root.style.setProperty("--fb-accent", accent);
-    root.className = "fb-root " + (t.font === "serif" ? "fb-serif" : "fb-sans") + (t.width === "rong" ? " fb-wide" : "");
-    root.innerHTML = `<main class="fb-page">${(data.blocks || []).map((b, i) => block(b, ctx, i)).join("")}</main>`;
+    root.style.setProperty("--fb-dark", L.dark);
+    document.documentElement.style.setProperty("--fb-bg", L.bg);
+    root.className = "fb-root " + (t.font === "serif" ? "fb-serif" : "fb-sans") + (t.width === "rong" ? " fb-wide" : "") + (LOOKS[t.look] === LOOKS.toi ? " fb-dark" : "");
+    root.innerHTML = `<main class="fb-main">${sections(data.blocks || []).map((g) =>
+      `<section class="fb-sec fb-bg-${g.bg || "none"}"${g.img ? ` style="background-image:url('${esc(cssUrl(g.img))}')"` : ""}><div class="fb-in">${g.items.map((x) => block(x.b, ctx, x.i)).join("")}</div></section>`).join("")}</main>`;
     if (!opts.preview) document.title = data.title || data.name || "Lưu Văn Tuấn";
     bindCountdowns(root);
     bindForms(root, data, opts);
