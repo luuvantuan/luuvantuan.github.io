@@ -1063,9 +1063,22 @@
   // ===== Nhân viên (trong Cài đặt) =====
   async function staffPanel(box) {
     const ppl = await people();
-    box.innerHTML = `<h3>Người trong shop</h3>${ppl.map((p) => `<p>${esc(p.name)} <span class="muted">${esc(p.email || "")} · ${p.role === "chu" ? "chủ shop" : "nhân viên"}</span></p>`).join("")}
-      ${state.ws?.role === "chu" || state.isOwner ? `<form id="sf" class="row"><input name="e" type="email" placeholder="email nhân viên" required><input name="n" placeholder="tên"><button class="btn">Thêm nhân viên</button></form>
-      <p class="muted">Nhân viên nhận email để tự đặt mật khẩu, vào luuvantuan.com/app/. Họ chỉ thấy việc giao cho mình.</p>` : ""}`;
+    const boss = state.ws?.role === "chu" || state.isOwner;
+    const gone = boss ? [].concat((await sb.rpc("td_people_gone", { p_ws: W() })).data || []) : [];
+    box.innerHTML = `<h3>Người trong shop</h3>${ppl.map((p) => `<p>${esc(p.name)} <span class="muted">${esc(p.email || "")} · ${p.role === "chu" ? "chủ shop" : "nhân viên"}</span>${boss && p.role !== "chu" ? ` <button class="btn" data-go="${p.user_id}">Gỡ</button>` : ""}</p>`).join("")}
+      ${boss ? `<form id="sf" class="row"><input name="e" type="email" placeholder="email nhân viên" required><input name="n" placeholder="tên"><button class="btn">Thêm nhân viên</button></form>
+      <p class="muted">Nhân viên nhận email để tự đặt mật khẩu, vào luuvantuan.com/app/. Họ chỉ thấy việc giao cho mình. Gỡ rồi vẫn khôi phục được.</p>${gone.length ? `<h3>Đã gỡ</h3>${gone.map((p) => `<p>${esc(p.name)} <span class="muted">${esc(p.email || "")}</span> <button class="btn" data-back="${p.user_id}">Khôi phục</button></p>`).join("")}` : ""}` : ""}`;
+    const doit = async (uid, go) => {
+      try {
+        const { data, error } = await sb.rpc("td_go_nhan_vien", { p_ws: W(), p_user: uid, p_go: go });
+        if (error) throw new Error(error.message);
+        if (!data) throw new Error("Không đổi được.");
+        toast(go ? "Đã gỡ, nhân viên không vào shop được nữa" : "Đã khôi phục nhân viên");
+        _people = null; staffPanel(box);
+      } catch (err) { toast(err.message, true); }
+    };
+    box.querySelectorAll("[data-go]").forEach((x) => x.addEventListener("click", () => { if (confirm("Gỡ nhân viên này khỏi shop? Khôi phục lại được.")) doit(x.dataset.go, true); }));
+    box.querySelectorAll("[data-back]").forEach((x) => x.addEventListener("click", () => doit(x.dataset.back, false)));
     $("#sf", box)?.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
