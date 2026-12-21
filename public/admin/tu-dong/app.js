@@ -1291,6 +1291,7 @@
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
     "nguon-dat-lich": { g: "src", icon: "📅", label: "Đặt lịch hẹn", out: 1, fields: [["match", "Tên loại lịch (trống = mọi)", "text"]] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
+    "thanh-toan": { g: "act", icon: "💳", label: "Thanh toán (gửi link QR, chờ trả tiền)", in: 1, out: 2, fields: [["product", "Sản phẩm / dịch vụ", "text"], ["amount", "Số tiền (đồng)", "num"], ["days", "Chờ khách trả tối đa (ngày)", "num"]] },
     cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
@@ -1310,6 +1311,7 @@
       case "nguon-dat-lich": return d.match || "Mọi loại lịch";
       case "gui-email": return d.subject || "Chưa có tiêu đề";
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
+      case "thanh-toan": return d.product && Number(d.amount) > 0 ? `${d.product} · ${Number(d.amount).toLocaleString("vi-VN")}đ` : "Chưa điền sản phẩm và số tiền";
       case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
       case "vao-chuoi": return (ctx.seqs.find((q) => String(q.id) === String(d.sequence_id))?.name) || "Chưa chọn chuỗi";
       case "nhan-zalo": case "nhan-messenger": return "Chỉ nhắn khách đã nhắn trước (Zalo 48 giờ, Messenger 24 giờ), không được thì đi tiếp";
@@ -1407,13 +1409,14 @@
       const field = ([k, label, kind]) => {
         const val = esc(d[k] ?? "");
         if (kind === "area") return `<label class="f">${label}<textarea data-k="${k}" rows="8">${val}</textarea></label>`;
-        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : 100000}" value="${val}"></label>`;
+        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : k === "amount" ? 10000000000 : 100000}" value="${val}"></label>`;
         if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
         if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi phễu</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
         return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
       };
       $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
         ${n.name === "nguon-pheu" ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="pg-edit">✏️ Sửa trang này</button><button type="button" class="btn sm primary" id="pg-new">＋ Tạo trang mới</button></div><p class="muted small">Trang landing là nơi khách vào chiến dịch. Chọn trang có sẵn ở ô trên, hoặc tạo trang mới ngay tại đây rồi dựng bằng trình dựng toàn màn hình.</p>` : ""}
+        ${n.name === "thanh-toan" ? `<p class="muted small">Tạo đơn cho khách và gửi email link thanh toán có mã QR (chỉ gửi cho khách đã xác nhận nhận thư; khách chưa xác nhận thì vẫn có đơn, anh gửi link qua kênh khác ở mục Đơn hàng). <b>Ra trên</b> = khách đã trả tiền (SePay báo hoặc anh bấm "Đã nhận tiền"). <b>Ra dưới</b> = hết thời gian chờ mà chưa trả. Cần nhập tài khoản nhận tiền ở mục Cài đặt.</p>` : ""}
         ${n.name === "gui-email" ? `<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>` : ""}`;
       $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
