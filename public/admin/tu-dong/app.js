@@ -1379,6 +1379,24 @@
       default: return "";
     }
   };
+  // Từ khối nguồn tới khối này khách phải chờ ít nhất bao nhiêu giờ (đường ngắn nhất). Trả về null nếu chưa nối.
+  const waitHours = (data, nid) => {
+    const best = {}, todo = Object.values(data).filter((n) => NODES[n.name]?.g === "src").map((n) => [String(n.id), 0]);
+    while (todo.length) {
+      todo.sort((a, b) => a[1] - b[1]);
+      const [id, h] = todo.shift(), n = data[id];
+      if (!n || id in best) continue;
+      best[id] = h;
+      const own = n.name === "cho" ? (Number(n.data?.days) || 0) * 24 + (Number(n.data?.hours) || 0) : 0;
+      Object.entries(n.outputs || {}).forEach(([o, v]) => (v.connections || []).forEach((c) =>
+        todo.push([String(c.node), h + own + (n.name === "thanh-toan" && o === "output_2" ? (Number(n.data?.days) || 0) * 24 : 0)])));
+    }
+    return best[String(nid)] ?? null;
+  };
+  const lateChat = (data, n) => {
+    const max = { "nhan-messenger": 24, "nhan-zalo": 48 }[n.name];
+    return max && waitHours(data, n.id) >= max ? max : 0;
+  };
   const nodeHtml = (t) => `<div class="nd"><div class="nd-t">${NODES[t].icon} ${esc(NODES[t].label)}</div><div class="nd-s"></div></div>`;
   let dfLoading = null;
   const loadDrawflow = () => window.Drawflow ? Promise.resolve() : (dfLoading ||= new Promise((ok, bad) => {
@@ -1599,7 +1617,7 @@
             <p class="muted small">Cả loạt thư nằm trong một khối. Khách vào chuỗi rồi đi tiếp ngay sang khối kế, thư vẫn gửi dần theo lịch. Muốn khối kế đợi gửi xong thì đặt thêm Đồng hồ chờ. Mỗi khách chỉ nhận một chuỗi một lần.</p>`;
         })() : ""}
         ${n.name === "gui-email" ? `${linkPick(links)}<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
-        ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>` : ""}`;
+        ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>${lateChat(ed.export().drawflow.Home.data, n) ? `<p class="small" style="color:var(--bad)">Khối này chạy sau ít nhất ${waitHours(ed.export().drawflow.Home.data, nid)} giờ, quá khung cho phép, nên chỉ tới được khách vừa nhắn lại. Nên đổi sang khối Gửi email.</p>` : ""}` : ""}`;
       $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
         const cur = ed.getNodeFromId(nid); if (!cur) return;
         funnelsL.push({ slug: nf.slug, name: nf.name });
@@ -1652,6 +1670,8 @@
           if (!q || !(q.td_steps || []).some((x) => !x.deleted_at)) return toast("Có khối Chuỗi email chưa soạn thư", true);
           if (!q.active) return toast(`Chuỗi "${q.name}" đang tắt. Mở mục Chuỗi email để bật trước`, true);
         }
+        const late = Object.values(data).filter((x) => lateChat(data, x));
+        if (late.length && !confirm(`Có ${late.length} khối nhắn Zalo / Messenger đặt sau thời gian chờ quá dài. Zalo chỉ cho nhắn trong 48 giờ, Messenger trong 24 giờ kể từ lúc khách nhắn, nên phần lớn khách sẽ không nhận được. Vẫn bật?`)) return;
         if (!confirm("Bật chiến dịch? Từ giờ khách mới vào khối nguồn sẽ chạy theo sơ đồ. Email chỉ gửi cho người đã xác nhận nhận thư.")) return;
       }
       if (dirty) await save();
@@ -1819,13 +1839,21 @@
     const f = $("#bf");
     const vals = () => ({ name: f.elements.name.value.trim(), subject: f.elements.subject.value.trim(), body: f.elements.body.value, tags: tagList(f.elements.tags.value), min_score: Math.max(0, Number(f.elements.min.value) || 0) });
     let n = 0;
+    const quota = locked ? null : fn("status").catch(() => null);
+    const howLong = (st) => {
+      if (!st || !n) return "";
+      if (!st.mail) return " Shop chưa được bật gửi email nên chưa gửi được.";
+      const cap = Number(st.cap) || 0, room = Math.max(0, cap - (st.today || 0));
+      if (n <= room) return "";
+      return cap ? ` Hạn mức là ${cap} thư mỗi 24 giờ (còn ${room}), nên đợt này mất khoảng ${Math.ceil((n - room) / cap) + (room ? 1 : 0)} ngày mới gửi hết. Muốn nhanh hơn thì chọn nhóm nhỏ theo nhãn hoặc điểm.` : "";
+    };
     const count = async () => {
       const v = vals();
       let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).eq("status", "dang-nhan").is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
       if (v.tags.length) q = q.overlaps("tags", v.tags);
       const { count: c } = await q;
       n = c || 0;
-      $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} khách đã xác nhận nhận thư.` : `Sẽ gửi cho ${n} khách đã xác nhận nhận thư.`;
+      $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} khách đã xác nhận nhận thư.` : `Sẽ gửi cho ${n} khách đã xác nhận nhận thư.${howLong(await quota)}`;
     };
     count();
     f.elements.tags.addEventListener("change", count); f.elements.min.addEventListener("change", count);
@@ -1836,7 +1864,9 @@
       if (!v.subject || !v.body.trim()) return toast("Cần tiêu đề và nội dung", true);
       await count();
       if (!n) return toast("Chưa có khách nào trong nhóm này", true);
-      if (!confirm(`${at ? "Hẹn gửi lúc " + fmtDate(at) : "Gửi ngay"} cho ${n} khách? Thư đã gửi thì không lấy lại được.`)) return;
+      const qt = await quota;
+      if (qt && !qt.mail) return toast("Shop chưa được bật gửi email nên chưa gửi được. Cứ lưu nháp trước nhé.", true);
+      if (!confirm(`${at ? "Hẹn gửi lúc " + fmtDate(at) : "Gửi ngay"} cho ${n} khách?${howLong(qt)} Thư đã gửi thì không lấy lại được.`)) return;
       await must(sb.from("td_broadcasts").update({ ...v, status: "dang-gui", send_at: (at || new Date()).toISOString() }).eq("id", id));
       toast(at ? "Đã hẹn giờ" : "Bắt đầu gửi, mỗi phút gửi một lượt"); route();
     };
