@@ -196,7 +196,7 @@ export function iconFor(url: string): string {
   // Các mục trên trang chủ (menu "/#...")
   if (url === "/#luu-but") return "letter";
   if (url === "/#choi-game") return "game";
-  if (url === "/#ket-ban") return "friends";
+  if (url === "/#truong-xua") return "bag";
   if (url.startsWith("/#")) return "letter";
   if (url === "/" || url.startsWith("/")) return "floppy";
   if (/youtube|youtu\.be/i.test(url)) return "cassette";

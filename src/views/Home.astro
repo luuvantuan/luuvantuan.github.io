@@ -14,6 +14,7 @@ import { ICONS, RETRO, iconFor } from "../retro";
 import Guestbook from "../components/Guestbook.astro";
 import Cassette from "../components/Cassette.astro";
 import tape from "../data/cat-xet.json";
+import hoso9x from "../data/hoso9x.json";
 import Profile9x from "../components/Profile9x.astro";
 import BrickGame from "../components/BrickGame.astro";
 import TankGame from "../components/TankGame.astro";
@@ -72,6 +73,8 @@ const jsonLd = {
   ],
 };
 const hasTracks = tape.bai.length > 0;
+// Trường cũ của anh Tuấn (src/data/hoso9x.json), hiện trong cửa sổ "Trường xưa"
+const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
   <div class="marquee" role="presentation">
@@ -131,7 +134,18 @@ const hasTracks = tape.bai.length > 0;
         <Guestbook lang={lang} />
       </Window>
 
-      <Window title={x.friends} icon="floppy" id="ket-ban">
+      <Window title={x.schools} icon="bag" id="truong-xua">
+        <span id="ket-ban"></span>
+        {schools.length > 0 && (
+          <>
+            <ul class="schools" lang="vi">
+              {schools.map((t) => (
+                <li><b>{t.name}</b>{t.years && <span> · {t.years}</span>}{t.note && <small> · {t.note}</small>}</li>
+              ))}
+            </ul>
+            <p class="schools-ask"><a href="#luu-but">{x.schoolsAsk}</a></p>
+          </>
+        )}
         <p class="friends">{x.friendsText}</p>
         <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {x.friendsBtn}</a></p>
       </Window>
