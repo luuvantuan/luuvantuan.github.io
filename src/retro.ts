@@ -13,7 +13,29 @@ export const RETRO: Record<Lang, { toys: string; online: string; visits: string;
 export type PixelArt = { rows: string[]; colors: Record<string, string> };
 
 export const ICONS: Record<string, PixelArt> = {
-  // Đĩa mềm: blog, ghi chép
+  // Quyển vở và bút chì: blog, bài viết
+  notebook: {
+    colors: { R: "#c62f2f", G: "#7a1c1c", W: "#fffdf0", L: "#8fa6dc", K: "#2b1a10", Y: "#ffd34d", O: "#e89a1c", P: "#f08aa0", S: "#f1c79b" },
+    rows: [
+      "..............KK",
+      ".RRRRRRRRRRR.KPK",
+      "GRWWWWWWWWWRKYOK",
+      "GRWWWWWWWWWKYOK.",
+      "GRWLLLLLLLKYOK..",
+      "GRWWWWWWWKYOK...",
+      "GRWLLLLLKYOK....",
+      "GRWWWWWKYOKR....",
+      "GRWLLLLKSKWR....",
+      "GRWWWWWKKWWR....",
+      "GRWLLLLLLLWR....",
+      "GRWWWWWWWWWR....",
+      "GRWLLLLLLWWR....",
+      "GRWWWWWWWWWR....",
+      ".RRRRRRRRRRR....",
+      "................",
+    ],
+  },
+  // Đĩa mềm: phần mềm, logo trang
   floppy: {
     colors: { B: "#1f3f9a", S: "#c8c8c8", K: "#3a3a3a", W: "#fffdf0", L: "#9aa0c8" },
     rows: [
@@ -198,7 +220,8 @@ export function iconFor(url: string): string {
   if (url === "/#choi-game") return "game";
   if (url === "/#truong-xua") return "bag";
   if (url.startsWith("/#")) return "letter";
-  if (url === "/" || url.startsWith("/")) return "floppy";
+  if (url === "/" || url.startsWith("/blog")) return "notebook";
+  if (url.startsWith("/")) return "floppy";
   if (/youtube|youtu\.be/i.test(url)) return "cassette";
   if (/shop|shopee/i.test(url)) return "bag";
   if (/tiktok/i.test(url)) return "note";
