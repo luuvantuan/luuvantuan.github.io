@@ -96,6 +96,7 @@
     state.ws = state.wsList.find((w) => w.id === saved) || state.wsList[0];
     window.addEventListener("hashchange", route);
     route();
+    helpWidget();
   }
   function needLogin(why) {
     app.innerHTML = `<div class="login"><h1>⚡ ${BRAND}</h1><p>${esc(why)}</p>
@@ -230,7 +231,7 @@
     app.innerHTML = `<div class="layout">
       <nav class="side"><div class="brand">⚡ ${BRAND}</div>${wsPicker()}
         ${NAV.map(([h, i, t]) => h === "-" ? `<div class="side-h">${t}</div>` : `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
-        ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a>` : ""}
+        ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a><a href="#/ho-tro" class="${active === "ho-tro" ? "on" : ""}"><span>🛟</span>Hỗ trợ khách</a>` : ""}
         <div class="side-foot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a> · <a href="#" id="logout">Đăng xuất</a>'}</div>
       </nav>
       <section class="main" id="main">${inner}</section></div>`;
@@ -245,7 +246,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -2185,9 +2186,160 @@
       });
   }
 
+  // ===== Trợ lý hỗ trợ: nút Trợ giúp nổi, có ở mọi màn hình =====
+  async function helpFn(kind, body = {}) {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch(SB_URL + "/functions/v1/tro-ly", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (s.session?.access_token || "") },
+      body: JSON.stringify({ kind, workspace_id: W(), ...body }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Lỗi " + r.status);
+    return j;
+  }
+  const nl = (t) => esc(t).replace(/\n/g, "<br>");
+  async function helpWidget() {
+    if ($("#hw")) return;
+    const el = document.createElement("div");
+    el.id = "hw";
+    el.innerHTML = `<button type="button" class="hw-btn" id="hwBtn" aria-expanded="false" aria-controls="hwBox"><b>?</b> Trợ giúp<i id="hwDot" hidden></i></button>
+      <div class="hw-box" id="hwBox" role="dialog" aria-label="Trợ giúp" hidden>
+        <div class="hw-head"><b>Trợ giúp</b><button type="button" class="icon" id="hwX" aria-label="Đóng">✕</button></div>
+        <div class="hw-msgs" id="hwMsgs" aria-live="polite"><div class="bub"><div>Bạn đang vướng chỗ nào? Cứ hỏi bằng lời của bạn, ví dụ: "khách chuyển tiền rồi thì làm gì tiếp?"</div></div></div>
+        <form class="hw-form" id="hwForm"><input name="q" maxlength="500" autocomplete="off" placeholder="Nhập câu hỏi…" aria-label="Câu hỏi" required><button class="btn primary">Hỏi</button></form>
+      </div>`;
+    document.body.appendChild(el);
+    const box = $("#hwBox"), msgs = $("#hwMsgs"), f = $("#hwForm");
+    let truoc = "", loaded = false;
+    const add = (html, out = false) => {
+      const d = document.createElement("div"); d.className = "bub" + (out ? " out" : ""); d.innerHTML = html;
+      msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
+    };
+    const askBtn = (id, label = "Chuyển cho người hỗ trợ") => `<button type="button" class="btn sm" data-chuyen="${id}">${label}</button>`;
+    const answer = (id, a) => add(`<div><b>${esc(a.question)}</b><p>${nl(a.answer)}</p><div class="row">${/^#\//.test(a.link || "") ? `<a class="btn sm" href="${esc(a.link)}">Mở mục này</a>` : ""}${askBtn(id, "Chưa đúng ý, hỏi người hỗ trợ")}</div></div>`);
+    // Câu người hỗ trợ đã trả lời (hiện một lần khi mở khung)
+    const news = async () => (await sb.from("td_help_chats").select("id, question, reply").eq("user_id", state.uid).not("reply", "is", null).is("seen_at", null).order("id").limit(10)).data || [];
+    if ((await news()).length) $("#hwDot").hidden = false;
+    const toggle = async (open) => {
+      box.hidden = !open; $("#hwBtn").setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      f.q.focus();
+      if (loaded) return; loaded = true;
+      const n = await news();
+      n.forEach((x) => add(`<div><span class="muted">Trả lời câu "${esc(x.question)}"</span><p>${nl(x.reply)}</p></div>`));
+      if (n.length) { await sb.rpc("td_help_seen"); $("#hwDot").hidden = true; }
+    };
+    $("#hwBtn").addEventListener("click", () => toggle(box.hidden));
+    $("#hwX").addEventListener("click", () => { toggle(false); $("#hwBtn").focus(); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") { toggle(false); $("#hwBtn").focus(); } });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = f.q.value.trim(), btn = $("button", f); if (!q || btn.disabled) return;
+      add(`<div>${esc(q)}</div>`, true); f.q.value = ""; btn.disabled = true;
+      const wait = add(`<div class="muted">Đang tìm…</div>`);
+      try {
+        const r = await helpFn("hoi", { text: q, truoc });
+        wait.remove(); truoc = q;
+        if (r.kieu === "tra-loi") answer(r.id, r.tra_loi);
+        else if (r.kieu === "goi-y") add(`<div><p>Có phải bạn muốn hỏi:</p><div class="hw-opts">${r.goi_y.map((g) => `<button type="button" class="btn sm" data-chon="${r.id}" data-h="${g.id}">${esc(g.question)}</button>`).join("")}${askBtn(r.id, "Không phải, hỏi người hỗ trợ")}</div></div>`);
+        else add(`<div><p>Câu này tôi chưa có sẵn câu trả lời. Bạn thử hỏi cách khác, hoặc chuyển cho người hỗ trợ.</p>${askBtn(r.id)}</div>`);
+      } catch (err) { wait.remove(); f.q.value = q; add(`<div class="err">${esc(err.message)}</div>`); }
+      btn.disabled = false; f.q.focus();
+    });
+    msgs.addEventListener("click", async (e) => {
+      const c = e.target.closest("[data-chon]"), h = e.target.closest("[data-chuyen]");
+      if (c) {
+        c.disabled = true;
+        try { answer(c.dataset.chon, (await helpFn("chon", { id: Number(c.dataset.chon), help_id: Number(c.dataset.h) })).tra_loi); }
+        catch (err) { toast(err.message, true); }
+        c.disabled = false;
+      } else if (h) {
+        const id = h.dataset.chuyen;
+        if ($(`form[data-note="${id}"]`, msgs)) return $(`form[data-note="${id}"] textarea`, msgs).focus();
+        const d = add(`<form data-note="${id}"><label class="f">Nói thêm để người hỗ trợ hiểu đúng (không bắt buộc)<textarea rows="3" maxlength="1500" placeholder="Bạn đang làm gì, thấy báo lỗi gì…"></textarea></label><button class="btn primary sm">Gửi cho người hỗ trợ</button></form>`);
+        $("textarea", d).focus();
+        $("form", d).addEventListener("submit", async (ev) => {
+          ev.preventDefault(); const b = $("button", d); b.disabled = true;
+          try { await helpFn("chuyen", { id: Number(id), note: $("textarea", d).value }); d.innerHTML = `<div>Đã gửi. Câu trả lời sẽ hiện ở đây và được gửi vào email đăng nhập của bạn.</div>`; $$(`[data-chuyen="${id}"]`, msgs).forEach((x) => x.remove()); }
+          catch (err) { toast(err.message, true); b.disabled = false; }
+        });
+      }
+    });
+  }
+
+  // ===== Hỗ trợ khách (chỉ anh): trả lời câu đang chờ, dạy trợ lý, sửa bộ câu trả lời =====
+  async function supportDesk() {
+    const tab = new URLSearchParams(location.hash.split("?")[1] || "").get("tab") || "cho";
+    const TABS = [["cho", "Đang chờ anh"], ["day", "Trợ lý chưa chắc"], ["bo", "Bộ câu trả lời"], ["xong", "Đã trả lời"]];
+    const main = shell("ho-tro", `<div class="head"><h1>Hỗ trợ khách</h1>${tab === "bo" ? `<button class="btn primary" id="new">+ Câu trả lời</button>` : ""}</div>
+      <div class="chips">${TABS.map(([k, t]) => `<a class="chip ${tab === k ? "on" : ""}" href="#/ho-tro${k === "cho" ? "" : "?tab=" + k}">${t}</a>`).join("")}</div><div id="list">Đang tải…</div>`);
+    const list = $("#list", main);
+    const helps = await must(sb.from("td_help").select("*").is("deleted_at", null).order("position").order("id"));
+    const wname = (id) => state.wsList.find((w) => w.id === id)?.name || "Shop " + id;
+    const edit = (h) => {
+      const m = modal(h ? "Sửa câu trả lời" : "Câu trả lời mới", `<label class="f">Câu hỏi<input name="question" required maxlength="200" value="${esc(h?.question || "")}"></label>
+        <label class="f">Cách hỏi khác, mỗi dòng một câu (càng nhiều cách nói, trợ lý càng dễ nhận ra)<textarea name="phrases" rows="5">${esc((h?.phrases || []).join("\n"))}</textarea></label>
+        <label class="f">Trả lời<textarea name="answer" rows="6" required maxlength="3000">${esc(h?.answer || "")}</textarea></label>
+        <label class="f">Nút "Mở mục này" dẫn tới (vd. #/don, để trống là không có nút)<input name="link" maxlength="60" pattern="#\\/[a-z0-9\\-\\/]*" value="${esc(h?.link || "")}"></label>
+        ${h ? `<p><button type="button" class="btn sm danger" data-del>Xoá câu này</button></p>` : ""}`, async (md) => {
+        const v = (n) => $(`[name=${n}]`, md).value.trim();
+        const row = { question: v("question"), phrases: v("phrases").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 60), answer: v("answer"), link: v("link") || null, updated_at: new Date().toISOString() };
+        await must(h ? sb.from("td_help").update(row).eq("id", h.id) : sb.from("td_help").insert({ ...row, position: helps.length + 1 }));
+        toast("Đã lưu"); route();
+      });
+      $("[data-del]", m)?.addEventListener("click", async () => {
+        if (!confirm("Bỏ câu trả lời này vào Thùng rác?")) return;
+        await must(sb.from("td_help").update({ deleted_at: new Date().toISOString() }).eq("id", h.id)); m.remove(); toast("Đã bỏ vào thùng rác"); route();
+      });
+    };
+    if (tab === "bo") {
+      const gone = (await sb.from("td_help").select("id, question").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(50)).data || [];
+      list.innerHTML = `<p class="muted">Trợ lý chỉ trả lời bằng những câu ở đây, không tự nghĩ ra. Dùng chung cho mọi shop.</p>
+        <table class="tbl"><tbody>${helps.map((h) => `<tr><td><b>${esc(h.question)}</b><div class="muted">${esc(h.answer.slice(0, 140))}${h.answer.length > 140 ? "…" : ""}</div></td><td class="muted">${h.phrases.length} cách hỏi</td><td class="right"><button class="btn sm" data-e="${h.id}">Sửa</button></td></tr>`).join("")}</tbody></table>
+        ${gone.length ? `<h3>Đã xoá</h3><table class="tbl"><tbody>${gone.map((h) => `<tr><td>${esc(h.question)}</td><td class="right"><button class="btn sm" data-r="${h.id}">Khôi phục</button></td></tr>`).join("")}</tbody></table>` : ""}`;
+      $("#new", main).addEventListener("click", () => edit(null));
+      list.addEventListener("click", async (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.e) edit(helps.find((h) => h.id === Number(b.dataset.e)));
+        if (b.dataset.r) { await must(sb.from("td_help").update({ deleted_at: null }).eq("id", Number(b.dataset.r))); toast("Đã khôi phục"); route(); }
+      });
+      return;
+    }
+    let q = sb.from("td_help_chats").select("*");
+    q = tab === "cho" ? q.eq("status", "cho").order("id") : tab === "xong" ? q.eq("status", "xong").order("replied_at", { ascending: false }) : q.neq("kind", "tra-loi").is("reviewed_at", null).order("id", { ascending: false });
+    const rows = await must(q.limit(100));
+    const opts = (id) => `<option value="">Chọn câu trả lời đúng…</option>` + helps.map((h) => `<option value="${h.id}" ${h.id === id ? "selected" : ""}>${esc(h.question)}</option>`).join("");
+    const empty = { cho: "Không có câu nào đang chờ anh.", xong: "Chưa trả lời câu nào.", day: "Không có câu nào cần dạy thêm." }[tab];
+    list.innerHTML = (tab === "day" ? `<p class="muted">Những câu trợ lý phải hỏi lại hoặc không trả lời được. Chọn câu trả lời đúng rồi bấm "Dạy": lần sau khách hỏi như vậy là trợ lý hiểu.</p>` : "")
+      + (rows.map((c) => `<div class="panel" data-c="${c.id}"><p class="muted">${esc(wname(c.workspace_id))} · ${fmtDate(c.created_at)}</p><p><b>${esc(c.question)}</b></p>${c.note ? `<p>${nl(c.note)}</p>` : ""}
+        ${tab === "cho" ? `<label class="f">Trả lời khách<textarea rows="4" maxlength="4000"></textarea></label><button class="btn primary" data-dap>Gửi trả lời</button>`
+        : tab === "xong" ? `<p class="out">${nl(c.reply || "")}</p><p class="muted">${c.seen_at ? "Khách đã đọc trong app" : "Khách chưa đọc trong app"}</p>`
+        : `<div class="row"><label class="f grow">Câu trả lời đúng<select>${opts(c.help_id)}</select></label><button class="btn primary" data-day>Dạy</button><button class="btn" data-bo>Bỏ qua</button></div>`}</div>`).join("") || `<div class="empty">${empty}</div>`);
+    list.addEventListener("click", async (e) => {
+      const b = e.target.closest("button"), p = b?.closest("[data-c]"); if (!p) return;
+      const c = rows.find((x) => x.id === Number(p.dataset.c));
+      b.disabled = true;
+      try {
+        if ("dap" in b.dataset) {
+          const reply = $("textarea", p).value.trim(); if (!reply) { b.disabled = false; return toast("Cần nội dung trả lời", true); }
+          const r = await helpFn("dap", { id: c.id, reply }); toast(r.sent ? "Đã trả lời và gửi email cho khách" : "Đã lưu; email chưa gửi được, khách vẫn thấy trong app");
+        } else {
+          if ("day" in b.dataset) {
+            const h = helps.find((x) => x.id === Number($("select", p).value)); if (!h) { b.disabled = false; return toast("Chọn câu trả lời đúng trước", true); }
+            h.phrases = [...new Set([...h.phrases, c.question])];
+            await must(sb.from("td_help").update({ phrases: h.phrases, updated_at: new Date().toISOString() }).eq("id", h.id)); toast("Trợ lý đã nhớ cách hỏi này");
+          }
+          await must(sb.from("td_help_chats").update({ reviewed_at: new Date().toISOString() }).eq("id", c.id));
+        }
+        p.remove(); if (!$("[data-c]", list)) route();
+      } catch (err) { b.disabled = false; toast(err.message, true); }
+    });
+  }
+
   // ===== Hướng dẫn =====
   async function guide() {
-    shell("huong-dan", `<h1>Hướng dẫn</h1>
+    shell("huong-dan", `<h1>Hướng dẫn</h1><p>Vướng chỗ nào thì bấm nút "Trợ giúp" ở góc dưới màn hình và hỏi bằng lời của bạn.</p>
       <div class="panel"><h3>1. Làm phễu</h3><ol>
         <li>Phễu → "+ Phễu mới", đặt tên, đường dẫn và nhãn. App tạo sẵn 2 bước: trang đăng ký và trang cảm ơn, có chữ mẫu trong ngoặc vuông [ ] để bạn thay.</li>
         <li>Sửa từng khối bên trái, khung điện thoại bên phải hiện ngay. Bấm "Lưu bước này".</li>
