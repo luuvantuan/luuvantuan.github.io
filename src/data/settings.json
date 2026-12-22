@@ -80,6 +80,16 @@
         "zh-hant": "交朋友",
         "es": "Hacer amigos"
       }
+    },
+    {
+      "label": "Phần mềm",
+      "url": "/go/?p=phan-mem",
+      "i18n": {
+        "en": "Software",
+        "zh-hans": "软件",
+        "zh-hant": "軟體",
+        "es": "Software"
+      }
     }
   ],
   "footerText": "Lưu Văn Tuấn",
@@ -122,6 +132,16 @@
         "zh-hans": "交朋友",
         "zh-hant": "交朋友",
         "es": "Hacer amigos"
+      }
+    },
+    {
+      "label": "Phần mềm",
+      "url": "/go/?p=phan-mem",
+      "i18n": {
+        "en": "Software",
+        "zh-hans": "软件",
+        "zh-hant": "軟體",
+        "es": "Software"
       }
     }
   ],
