@@ -1338,11 +1338,16 @@
     cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
-    "vao-chuoi": { g: "act", icon: "📨", label: "Vào chuỗi email", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
+    "vao-chuoi": { g: "act", icon: "📨", label: "Chuỗi email (nhiều thư)", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
     "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh: có nhãn?", in: 1, out: 2, fields: [["tag", "Nhãn (ra trên = có, ra dưới = không)", "text"]] },
     "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
+  };
+  // "3 thư · trong 5 ngày" (bỏ thư đã vào thùng rác)
+  const seqSpan = (q) => {
+    const st = (q.td_steps || []).filter((x) => !x.deleted_at), h = st.reduce((a, x) => a + (Number(x.delay_hours) || 0), 0);
+    return st.length ? `${st.length} thư · ${h >= 24 ? `trong ${Math.round(h / 24)} ngày` : `trong ${h} giờ`}` : "chưa có thư";
   };
   const nodeSum = (t, d, ctx) => {
     d = d || {};
@@ -1356,7 +1361,10 @@
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
       case "thanh-toan": return d.product && Number(d.amount) > 0 ? `${d.product} · ${Number(d.amount).toLocaleString("vi-VN")}đ` : "Chưa điền sản phẩm và số tiền";
       case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
-      case "vao-chuoi": return (ctx.seqs.find((q) => String(q.id) === String(d.sequence_id))?.name) || "Chưa chọn chuỗi";
+      case "vao-chuoi": {
+        const q = ctx.seqs.find((x) => String(x.id) === String(d.sequence_id));
+        return q ? `${q.name} · ${seqSpan(q)}` : "Chưa soạn thư nào";
+      }
       case "nhan-zalo": case "nhan-messenger": return "Chỉ nhắn khách đã nhắn trước (Zalo 48 giờ, Messenger 24 giờ), không được thì đi tiếp";
       default: return "";
     }
@@ -1442,14 +1450,64 @@
     });
   }
 
+  // Ô "Chèn link" dưới khung soạn thư: link đặt lịch hẹn hoặc trang phễu, chèn vào chỗ con trỏ
+  const linkPick = (links) => links.length ? `<select data-ins class="ins"><option value="">＋ Chèn link đặt lịch / trang bán hàng…</option>${links.map((l) => `<option value="${esc(l.url)}">${esc(l.name)}</option>`).join("")}</select>` : "";
+  const insertLink = (sel, ta) => {
+    if (!sel.value || !ta) return;
+    // chưa đặt con trỏ trong thư thì chèn xuống cuối, không chèn lên đầu
+    const at = ta.selectionEnd ? [ta.selectionStart, ta.selectionEnd] : [ta.value.length, ta.value.length];
+    ta.setRangeText(sel.value, ...at, "end");
+    sel.value = ""; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.focus();
+  };
+  // Soạn cả chuỗi thư trong một hộp, mở ngay từ khối "Chuỗi email" trên bảng vẽ. seq = null là chuỗi mới.
+  async function mailsEditor(seq, cp, links, onSaved) {
+    const old = seq ? await must(sb.from("td_steps").select("id, position, delay_hours, subject, body").eq("sequence_id", seq.id).is("deleted_at", null).order("position").order("id")) : [];
+    const card = (st) => `<div class="panel mail-c" data-id="${st.id || ""}"><div class="row"><b class="mail-n"></b><span class="grow"></span><button type="button" class="btn danger sm" data-rm>Bỏ thư</button></div>
+      <div class="row"><label class="f">Chờ (ngày)<input data-m="d" type="number" min="0" max="364" value="${Math.floor((st.delay_hours || 0) / 24)}"></label><label class="f">và (giờ)<input data-m="h" type="number" min="0" max="23" value="${(st.delay_hours || 0) % 24}"></label><small class="muted mail-w"></small></div>
+      <label class="f">Tiêu đề<input data-m="s" required maxlength="200" value="${esc(st.subject || "")}"></label>
+      <label class="f">Nội dung (gõ {ten} để chèn tên)<textarea data-m="b" required rows="7">${esc(st.body || "")}</textarea></label>${linkPick(links)}</div>`;
+    const m = modal(seq ? "Sửa các thư trong chuỗi" : "Soạn chuỗi email", `<label class="f">Tên chuỗi<input name="name" required maxlength="80" value="${esc(seq ? seq.name : cp.name)}"></label>
+      <div class="mails">${(old.length ? old : [{ delay_hours: 0, body: "Chào {ten},\n\n" }]).map(card).join("")}</div><button type="button" class="btn" data-addm>＋ Thêm thư</button>`,
+      async () => {
+        const name = $("[name=name]", m).value.trim();
+        const rows = $$(".mail-c", m).map((c, i) => {
+          const v = (k) => $(`[data-m=${k}]`, c).value;
+          return { id: Number(c.dataset.id) || null, position: i + 1, delay_hours: (Number(v("d")) || 0) * 24 + (Number(v("h")) || 0), subject: v("s").trim(), body: v("b") };
+        });
+        if (!rows.length) { toast("Chuỗi cần ít nhất một thư", true); return false; }
+        if (rows.some((x) => !x.subject || !x.body.trim())) { toast("Thư nào cũng cần tiêu đề và nội dung", true); return false; }
+        // Chuỗi soạn từ chiến dịch dùng nhãn riêng không trùng ai: chỉ khách đi qua khối này mới vào chuỗi
+        const sid = seq ? seq.id : (await must(sb.from("td_sequences").insert({ workspace_id: cp.workspace_id, name, trigger_tag: `chien-dich:${cp.id}:${Date.now().toString(36)}`, active: true }).select("id").single())).id;
+        if (seq && name !== seq.name) await must(sb.from("td_sequences").update({ name }).eq("id", sid));
+        const keep = new Set(rows.map((x) => x.id));
+        for (const o of old) if (!keep.has(o.id)) await must(sb.from("td_steps").update({ deleted_at: new Date().toISOString() }).eq("id", o.id));
+        for (const { id: stepId, ...x } of rows) {
+          if (stepId) await must(sb.from("td_steps").update(x).eq("id", stepId));
+          else await must(sb.from("td_steps").insert({ ...x, workspace_id: cp.workspace_id, sequence_id: sid }));
+        }
+        toast("Đã lưu chuỗi thư");
+        await onSaved({ id: sid, name, active: seq ? seq.active : true, td_steps: rows });
+      }, "Lưu chuỗi");
+    $(".modal-box", m).classList.add("wide");
+    const num = () => $$(".mail-c", m).forEach((c, i) => { $(".mail-n", c).textContent = `Thư ${i + 1}`; $(".mail-w", c).textContent = i ? "tính từ thư trước" : "tính từ lúc khách tới khối này"; });
+    num();
+    m.addEventListener("click", (e) => {
+      if (e.target.matches("[data-addm]")) { $(".mails", m).insertAdjacentHTML("beforeend", card({ delay_hours: 48, body: "Chào {ten},\n\n" })); num(); $(".mail-c:last-child [data-m=s]", m).focus(); }
+      if (e.target.matches("[data-rm]")) { e.target.closest(".mail-c").remove(); num(); }
+    });
+    m.addEventListener("change", (e) => { if (e.target.matches("[data-ins]")) insertLink(e.target, $("textarea", e.target.closest(".mail-c"))); });
+  }
+
   async function campaignEdit(id) {
     const main = shell("tu-dong", "Đang tải…");
-    const [cp, seqs, funnelsL] = await Promise.all([
+    const [cp, seqs, funnelsL, lichL] = await Promise.all([
       must(sb.from("td_campaigns").select("*").eq("id", id).single()),
-      must(sb.from("td_sequences").select("id, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
+      must(sb.from("td_sequences").select("id, name, active, td_steps(id, delay_hours, deleted_at)").eq("workspace_id", W()).is("deleted_at", null).order("name")),
       must(sb.from("td_funnels").select("slug, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
+      must(sb.from("td_booking_types").select("name, token").eq("workspace_id", W()).eq("active", true).is("deleted_at", null).order("id")),
       loadDrawflow(),
     ]);
+    const links = [...lichL.map((l) => ({ name: "📅 " + l.name, url: `${SITE}/go/dat-lich/?t=${l.token}` })), ...funnelsL.map((f) => ({ name: "🧲 " + f.name, url: `${SITE}/go/?p=${f.slug}` }))];
     document.body.classList.add("vb-full", "vb-camp");
     const ctx = { seqs };
     const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="${esc(v.label)}: kéo ra bảng vẽ, hoặc bấm để thêm"><span class="pi">${v.icon}</span> <span class="pl">${esc(v.label)}</span></div>`).join("");
@@ -1524,7 +1582,13 @@
       $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
         ${n.name === "nguon-pheu" ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="pg-edit">✏️ Sửa trang này</button><button type="button" class="btn sm primary" id="pg-new">＋ Tạo trang mới</button></div><p class="muted small">Trang landing là nơi khách vào chiến dịch. Chọn trang có sẵn ở ô trên, hoặc tạo trang mới ngay tại đây rồi dựng bằng trình dựng toàn màn hình.</p>` : ""}
         ${n.name === "thanh-toan" ? `<p class="muted small">Tạo đơn cho khách và gửi email link thanh toán có mã QR (chỉ gửi cho khách đã xác nhận nhận thư; khách chưa xác nhận thì vẫn có đơn, anh gửi link qua kênh khác ở mục Đơn hàng). <b>Ra trên</b> = khách đã trả tiền (SePay báo hoặc anh bấm "Đã nhận tiền"). <b>Ra dưới</b> = hết thời gian chờ mà chưa trả. Cần nhập tài khoản nhận tiền ở mục Cài đặt.</p>` : ""}
-        ${n.name === "gui-email" ? `<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
+        ${n.name === "vao-chuoi" ? (() => {
+          const q = seqs.find((x) => String(x.id) === String(d.sequence_id));
+          return `<div class="row" style="margin-top:10px">${q ? `<button type="button" class="btn sm" id="sq-edit">✏️ Sửa các thư</button>` : ""}<button type="button" class="btn sm primary" id="sq-new">＋ Soạn chuỗi mới</button></div>
+            ${q && !q.active ? `<p class="small" style="color:var(--bad)">Chuỗi này đang tắt nên khách sẽ không nhận thư. <a href="#/email/${q.id}">Mở chuỗi để bật</a>.</p>` : ""}
+            <p class="muted small">Cả loạt thư nằm trong một khối. Khách vào chuỗi rồi đi tiếp ngay sang khối kế, thư vẫn gửi dần theo lịch. Muốn khối kế đợi gửi xong thì đặt thêm Đồng hồ chờ. Mỗi khách chỉ nhận một chuỗi một lần.</p>`;
+        })() : ""}
+        ${n.name === "gui-email" ? `${linkPick(links)}<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>` : ""}`;
       $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
         const cur = ed.getNodeFromId(nid); if (!cur) return;
@@ -1539,13 +1603,26 @@
         if (dirty) await save();
         location.hash = `#/pheu/${row.id}`;
       });
+      const useSeq = (q) => {
+        const i = seqs.findIndex((x) => x.id === q.id); if (i < 0) seqs.push(q); else seqs[i] = q;
+        const cur = ed.getNodeFromId(nid); if (!cur) return;
+        if (String(cur.data?.sequence_id) !== String(q.id)) { ed.updateNodeDataFromId(nid, { ...(cur.data || {}), sequence_id: String(q.id) }); mark(); }
+        Object.keys(ed.export().drawflow.Home.data).forEach(refresh); showProps(nid);
+      };
+      $("#sq-new")?.addEventListener("click", () => mailsEditor(null, cp, links, useSeq));
+      $("#sq-edit")?.addEventListener("click", () => mailsEditor(seqs.find((x) => String(x.id) === String(ed.getNodeFromId(nid).data.sequence_id)), cp, links, useSeq));
       $("#props").oninput = (e) => {
+        if (e.target.matches("[data-ins]")) return;
         const k = e.target.dataset.k; if (!k) return;
         const cur = ed.getNodeFromId(nid); if (!cur) return;
         ed.updateNodeDataFromId(nid, { ...(cur.data || {}), [k]: e.target.value });
         refresh(nid); mark();
       };
-      $("#props").onchange = $("#props").oninput;
+      $("#props").onchange = (e) => {
+        if (e.target.matches("[data-ins]")) return insertLink(e.target, $("#props textarea"));
+        $("#props").oninput(e);
+        if (e.target.dataset.k === "sequence_id") showProps(nid);
+      };
     }
 
     const save = async () => {
@@ -1560,6 +1637,11 @@
         const data = ed.export().drawflow.Home.data;
         const ok = Object.values(data).some((n) => NODES[n.name]?.g === "src" && (n.outputs?.output_1?.connections || []).length);
         if (!ok) return toast("Cần ít nhất một khối nguồn nối dây sang khối việc", true);
+        for (const n of Object.values(data).filter((x) => x.name === "vao-chuoi")) {
+          const q = seqs.find((x) => String(x.id) === String(n.data?.sequence_id));
+          if (!q || !(q.td_steps || []).some((x) => !x.deleted_at)) return toast("Có khối Chuỗi email chưa soạn thư", true);
+          if (!q.active) return toast(`Chuỗi "${q.name}" đang tắt. Mở mục Chuỗi email để bật trước`, true);
+        }
         if (!confirm("Bật chiến dịch? Từ giờ khách mới vào khối nguồn sẽ chạy theo sơ đồ. Email chỉ gửi cho người đã xác nhận nhận thư.")) return;
       }
       if (dirty) await save();

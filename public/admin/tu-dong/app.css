@@ -269,3 +269,5 @@ body.vb-full .hw-btn,body.vb-camp .hw-btn{right:auto;left:12px;bottom:12px;paddi
 body.vb-full .hw-box,body.vb-camp .hw-box{right:auto;left:12px;bottom:60px}
 @media print{#hw{display:none}}
 body.vb-full .pal,body.vb-camp .pal{padding-bottom:64px}
+/* Soạn chuỗi thư trong khối "Chuỗi email" */
+.modal-box.wide{max-width:720px;width:100%}.mail-c{margin:10px 0}.mail-c .f input[type=number]{width:90px}.mail-w{align-self:flex-end;padding-bottom:10px}select.ins{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);max-width:100%;margin-top:6px}
