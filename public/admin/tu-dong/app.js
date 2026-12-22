@@ -440,7 +440,7 @@
 
     main.innerHTML = `${page ? '<div class="vbx-top">' : ""}<div class="head"><div><a href="#/pheu" class="muted">← Phễu</a><h1>${esc(f.name)}</h1>
         <div class="muted">luuvantuan.com/go/?p=${esc(f.slug)} · ${f.status === "chay" ? "đang chạy" : "nháp, khách chưa xem được"}</div></div>
-      <div class="row"><button class="btn" id="fset">Cài đặt phễu</button>
+      <div class="row"><button class="btn" id="fad">Link quảng cáo</button><button class="btn" id="fset">Cài đặt phễu</button>
         <button class="btn ${f.status === "chay" ? "" : "primary"}" id="pub">${f.status === "chay" ? "Tạm dừng" : "Cho chạy"}</button>
         ${f.status === "chay" ? `<a class="btn" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Mở trang</a>` : ""}</div></div>
       <div class="steps">${pages.map((p, i) => `<a href="#/pheu/${id}/${p.id}" class="step ${p.id === page?.id ? "on" : ""}">Bước ${i + 1}: ${esc(p.title || "Không tên")} <small>${p.views} xem</small></a>`).join("")}
@@ -638,6 +638,16 @@
       toast(to === "chay" ? "Phễu đã chạy" : "Đã tạm dừng");
       route();
     });
+    $("#fad").addEventListener("click", () => {
+      const m = modal("Link quảng cáo", `<p class="muted">Dán link này vào quảng cáo thay cho link thường. Khách bấm vào rồi để lại thông tin thì mục Báo cáo biết khách tới từ quảng cáo nào.</p>
+      <label class="f">Chạy trên<select name="s"><option value="facebook">Facebook / Instagram</option><option value="tiktok">TikTok</option><option value="zalo">Zalo</option></select></label>
+      <label class="f">Tên chiến dịch<input name="c" maxlength="120" placeholder="vd. Tết 2027"></label>
+      <label class="f">Tên mẫu quảng cáo (không bắt buộc)<input name="a" maxlength="120" placeholder="vd. Video 1"></label>
+      <label class="f">Link<input name="l" readonly></label>${f.status === "chay" ? "" : `<p class="muted small">Phễu đang là nháp. Bấm Cho chạy thì khách mới mở được link này.</p>`}`,
+      async (m) => { const u = $("[name=l]", m).value; try { await navigator.clipboard.writeText(u); toast("Đã chép link quảng cáo"); } catch (_) { prompt("Chép link này:", u); } }, "Chép link");
+      const up = () => { const v = (n) => $(`[name=${n}]`, m).value.trim(); $("[name=l]", m).value = `${SITE}/go/?p=${f.slug}&utm_source=${v("s")}${v("c") ? "&utm_campaign=" + encodeURIComponent(v("c")) : ""}${v("a") ? "&utm_content=" + encodeURIComponent(v("a")) : ""}`; };
+      m.addEventListener("input", up); up();
+    });
     $("#fset").addEventListener("click", () => {
       const m = modal("Cài đặt phễu", `
       <label class="f">Tên phễu<input name="name" required value="${esc(f.name)}"></label>
@@ -831,14 +841,14 @@
     "khach-noi": ["💬", "Khách nói"], "shop-noi": ["🤖", "Shop trả lời"], "ghi-chu": ["📝", "Ghi chú"], viec: ["✅", "Việc"],
     don: ["🧾", "Đơn hàng"], thu: ["✉️", "Email"], "su-kien": ["•", ""],
   };
-  const EV = { "dang-ky": "Điền form", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
+  const EV = { "dang-ky": "Điền form", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
   const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
   function tlLine(r) {
     const [ic, lb] = TL[r.kind] || ["•", r.kind];
     let text = esc(r.body || "");
     if (r.kind === "su-kien") {
       let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
-      text = `<b>${esc(EV[r.title] || r.title)}</b>${d.funnel ? " · phễu " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}`;
+      text = `<b>${esc(EV[r.title] || r.title)}</b>${d.src ? " " + esc(AD_SRC[d.src] || d.src) + (d.camp ? " · " + esc(d.camp) : "") + (d.ad ? " · " + esc(d.ad) : "") : ""}${d.funnel ? " · phễu " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}`;
     } else if (r.kind === "khach-noi" || r.kind === "shop-noi") text = `<span class="muted">${esc(r.title)}:</span> ${text}`;
     else if (r.kind === "viec") text = `${text} <span class="pill">${TASK_ST[r.title] || esc(r.title)}</span>`;
     else if (r.kind === "don") text = `${text} <span class="pill ${r.title === "da-thanh-toan" ? "ok" : ""}">${r.title === "da-thanh-toan" ? "đã trả" : r.title === "huy" ? "huỷ" : "chờ trả"}</span>`;
@@ -1713,9 +1723,10 @@
     const max = Math.max(1, ...(rows || []).map((r) => Number(r.v) || 0));
     return `<div class="bars">${rows.map((r) => `<div class="bar" title="${esc(label(r))}: ${money(r.v)}"><i style="height:${Math.round(((Number(r.v) || 0) / max) * 100)}%"></i><span>${esc(label(r))}</span></div>`).join("")}</div>`;
   };
+  const AD_SRC = { facebook: "Facebook", tiktok: "TikTok", zalo: "Zalo" };
   async function report() {
     const main = shell("bao-cao", `<h1>Báo cáo doanh thu</h1><div id="rp">Đang tải…</div>`);
-    const [d, t] = await Promise.all([sb.rpc("td_doanh_thu", { p_ws: W() }), sb.rpc("td_thu_30", { p_ws: W() })]).then((r) => r.map((x) => x.data));
+    const [d, t, qc] = await Promise.all([sb.rpc("td_doanh_thu", { p_ws: W() }), sb.rpc("td_thu_30", { p_ws: W() }), sb.rpc("td_bao_cao_qc", { p_ws: W(), p_days: 30 })]).then((r) => r.map((x) => x.data));
     if (!d) return ($("#rp", main).innerHTML = `<div class="empty">Chưa đọc được số liệu.</div>`);
     const du = Math.round(Number(d.thang_nay) + Number(d.tb_30_ngay) * Number(d.ngay_con_lai));
     $("#rp", main).innerHTML = `<div class="cards">
@@ -1728,6 +1739,7 @@
         <div class="card"><b>${t.gui ? Math.round(100 * t.mo / t.gui) : 0}%</b><span>đã mở (${t.mo} thư)</span></div>
         <div class="card"><b>${t.gui ? Math.round(100 * t.bam / t.gui) : 0}%</b><span>đã bấm link (${t.bam} thư)</span></div></div>
         <p class="muted small">Số mở thư chỉ là ước tính: có app thư chặn ảnh nên không đếm được, có app tự tải ảnh nên đếm dư. Bấm link thì chắc hơn.</p></div>` : ""}
+      <div class="panel" id="qc"><h3>Theo quảng cáo, 30 ngày qua</h3>${(qc || []).length ? `<table class="tbl"><thead><tr><th>Nguồn</th><th>Chiến dịch</th><th>Mẫu quảng cáo</th><th>Khách</th><th>Đơn đã trả</th><th>Doanh thu</th></tr></thead><tbody>${qc.map((r) => `<tr><td>${esc(AD_SRC[r.src] || r.src)}</td><td>${esc(r.camp || "–")}</td><td>${esc(r.ad || "–")}</td><td>${r.khach}</td><td>${r.don}</td><td><b>${money(r.tien)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có khách nào từ quảng cáo. Mở một phễu, bấm <b>Link quảng cáo</b>, rồi dán link đó vào quảng cáo.</p>`}</div>
       <div class="panel"><h3>30 ngày qua</h3>${bars(d.ngay || [], (r) => String(r.d).slice(8, 10) + "/" + String(r.d).slice(5, 7))}</div>
       <div class="panel"><h3>12 tháng</h3>${bars(d.thang || [], (r) => String(r.m).slice(5) + "/" + String(r.m).slice(2, 4))}</div>
       <div class="panel"><h3>Theo phễu</h3>${(d.pheu || []).length ? `<table class="tbl"><thead><tr><th>Phễu</th><th>Số đơn</th><th>Doanh thu</th></tr></thead><tbody>${d.pheu.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.n}</td><td><b>${money(p.v)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có đơn đã thanh toán.</p>`}</div>
@@ -1896,8 +1908,21 @@
     const main = shell("cai-dat", `<h1>Cài đặt</h1><div class="panel" id="bank">Đang tải…</div>
       <form class="panel" id="rf"><h3>Email nhận thư trả lời</h3><p class="muted">Khách bấm "Trả lời" trên thư của shop thì thư về địa chỉ này. Để trống thì khách không trả lời được.</p>
         <label class="f">Email<input name="r" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>
+      <form class="panel" id="pxf"><h3>Đo quảng cáo</h3><p class="muted">Dán mã pixel để Facebook, TikTok, Zalo biết quảng cáo nào ra khách. Chỉ dán <b>mã số</b>, không dán cả đoạn script. Bỏ trống ô nào thì không dùng nền tảng đó. Mã chạy trên mọi trang phễu của shop.</p>
+        <label class="f">Facebook Pixel<input name="fb" inputmode="numeric" placeholder="vd. 1234567890123456"></label>
+        <label class="f">TikTok Pixel<input name="tt" placeholder="vd. C4A1B2C3D4E5F6G7H8I9"></label>
+        <label class="f">Zalo Pixel<input name="zl" inputmode="numeric" placeholder="dãy số trong Zalo Ads"></label>
+        <button class="btn">Lưu</button></form>
       <div class="panel" id="staff">Đang tải…</div>`);
     staffPanel($("#staff", main));
+    sb.from("td_workspaces").select("pixels").eq("id", W()).maybeSingle().then(({ data }) => { for (const k of ["fb", "tt", "zl"]) if (data?.pixels?.[k]) $(`#pxf [name=${k}]`).value = data.pixels[k]; });
+    $("#pxf", main).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (n) => $(`[name=${n}]`, e.target).value.trim();
+      const { error } = await sb.rpc("td_set_pixels", { p_ws: W(), p_fb: v("fb"), p_tt: v("tt").toUpperCase(), p_zl: v("zl") });
+      if (error) return toast(error.message, true);
+      toast("Đã lưu mã đo quảng cáo");
+    });
     sb.from("td_workspaces").select("reply_to").eq("id", W()).maybeSingle().then(({ data }) => { if (data?.reply_to) $("#rf [name=r]").value = data.reply_to; });
     $("#rf", main).addEventListener("submit", async (e) => {
       e.preventDefault();

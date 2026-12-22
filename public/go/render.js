@@ -15,6 +15,7 @@
     } catch (_) { return ""; }
   }
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
+  const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw"; // khoá công khai, quyền do RLS giữ
   const FN = SB_URL + "/functions/v1/tu-dong";
   const FN_TRIAL = SB_URL + "/functions/v1/dung-thu";
 
@@ -191,7 +192,7 @@
   const stickyPh = (blocks) => blocks.map((b, i) => (b.type === "sticky" ? `<div class="fb-blk" data-bi="${i}"><div class="fb-empty">📌 Thanh Zalo / gọi điện dính đáy màn hình (hiện ở cuối trang khách xem)</div></div>` : "")).join("");
   function render(data, root, opts = {}) {
     const wrapB = (h, i) => (opts.builder ? `<div class="fb-blk" data-bi="${i}">${h}</div>` : h);
-    if (!opts.preview && data && data.funnel) refCode(data.funnel);
+    if (!opts.preview && data && data.funnel) { refCode(data.funnel); adSource(data.funnel); if (data.pixels) loadPixels(data.pixels); }
     const t = data.theme || {};
     const L = LOOKS[t.look] || LOOKS.xanh;
     const accent = color(t.accent, L.accent);
@@ -254,6 +255,58 @@
     root._fbTimer = setInterval(tick, 1000);
   }
 
+  // ===== Đo quảng cáo =====
+  // Khách tới từ quảng cáo nào: đọc utm trên link (hoặc fbclid / ttclid), nhớ 30 ngày theo phễu
+  function adSource(slug) {
+    try {
+      const k = "td-qc-" + slug, now = Date.now(), q = new URLSearchParams(location.search), g1 = (n) => (q.get(n) || "").trim().slice(0, 120);
+      let s = g1("utm_source").toLowerCase().replace(/[^a-z0-9 ._-]/g, "").trim().slice(0, 40);
+      if (/^(fb|facebook|ig|instagram|meta)$/.test(s) || (!s && q.has("fbclid"))) s = "facebook";
+      else if (/^(tt|tiktok)$/.test(s) || (!s && q.has("ttclid"))) s = "tiktok";
+      else if (/^(zl|zalo|zaloads)$/.test(s)) s = "zalo";
+      if (s) { const v = { s, c: g1("utm_campaign"), a: g1("utm_content"), t: now }; localStorage.setItem(k, JSON.stringify(v)); return v; }
+      const v = JSON.parse(localStorage.getItem(k) || "null");
+      return v && now - v.t < 30 * 86400000 ? v : null;
+    } catch (_) { return null; }
+  }
+  // Mã pixel của shop. Chỉ nạp script chính thức với mã đúng dạng, không bao giờ chạy đoạn mã do shop dán vào.
+  // Người đang đăng nhập app hay trang quản trị thì không nạp: không tự đếm mình, script ngoài không chạy cạnh phiên đăng nhập.
+  let px = {};
+  function loadPixels(p) {
+    try { if (localStorage.getItem("lvt-admin-auth") || localStorage.getItem("lvt-app-auth")) return; } catch (_) { return; }
+    const add = (src) => { const s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s); };
+    if (/^\d{10,20}$/.test(p.fb || "")) {
+      const f = g.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+      g._fbq = f; f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+      add("https://connect.facebook.net/en_US/fbevents.js");
+      f("init", p.fb); f("track", "PageView"); px.fb = true;
+    }
+    if (/^[A-Z0-9]{15,30}$/.test(p.tt || "")) {
+      const t = g.ttq = g.ttq || []; g.TiktokAnalyticsObject = "ttq";
+      t.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie"];
+      t.setAndDefer = (o, m) => { o[m] = function () { o.push([m].concat([].slice.call(arguments))); }; };
+      t.methods.forEach((m) => t.setAndDefer(t, m));
+      const u = "https://analytics.tiktok.com/i18n/pixel/events.js";
+      t._i = { [p.tt]: [] }; t._i[p.tt]._u = u; t._t = { [p.tt]: +new Date() }; t._o = { [p.tt]: {} };
+      add(u + "?sdkid=" + p.tt + "&lib=ttq"); t.page(); px.tt = true;
+    }
+    if (/^\d{10,25}$/.test(p.zl || "")) add("https://s.zzcdn.me/ztr/ztracker.js?id=" + p.zl);
+  }
+  // Báo có khách / có đơn. Lỗi hay chậm cũng không được cản khách: tối đa chờ 0,6 giây.
+  function trackLead(data, who, order) {
+    try {
+      const val = order ? { value: Number(order.amount) || 0, currency: "VND" } : {};
+      if (px.fb) g.fbq("track", order ? "InitiateCheckout" : "Lead", val);
+      if (px.tt) g.ttq.track(order ? "PlaceAnOrder" : "SubmitForm", val);
+      const s = adSource(data.funnel), jobs = [];
+      if (s) jobs.push(fetch(SB_URL + "/rest/v1/rpc/td_ghi_nguon", { method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json", apikey: SB_ANON },
+        body: JSON.stringify({ p_slug: data.funnel, p_email: who.email || "", p_phone: who.phone || "", p_src: s.s, p_camp: s.c || null, p_ad: s.a || null }) }).catch(() => {}));
+      if (px.fb || px.tt) jobs.push(new Promise((ok) => setTimeout(ok, 350)));
+      return Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 600))]);
+    } catch (_) { return Promise.resolve(); }
+  }
+
   function bindForms(root, data, opts) {
     root.querySelectorAll(".fb-form:not(.fb-order)").forEach((form) => {
       form.addEventListener("submit", async (e) => {
@@ -274,6 +327,7 @@
           const r = await fetch(FN + "/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Chưa gửi được, bạn thử lại nhé.");
+          await trackLead(data, payload);
           if (form.dataset.after === "next" && data.step < data.total) {
             location.href = `?p=${encodeURIComponent(data.funnel)}&b=${data.step + 1}`;
             return;
@@ -315,6 +369,7 @@
           const r = await fetch(FN + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
+          trackLead(data, payload, j);
           const next = form.dataset.upsell ? `?p=${encodeURIComponent(data.funnel)}&b=${Number(data.step) + 1}` : "";
           form.outerHTML = payBox(j, form.dataset.msg, next ? `<a class="fb-btn fb-upsell" href="${next}">${esc(form.dataset.upsell)}</a>` : "");
         } catch (err) {
