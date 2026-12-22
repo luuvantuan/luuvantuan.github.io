@@ -111,7 +111,7 @@
       case "pricing": {
         const plans = (b.items || []).map((l) => String(l).split("|").map((x) => x.trim())).filter((p) => p[0] && p[1]);
         if (!plans.length) return ctx.preview ? `<div class="fb-empty">Bảng giá: mỗi dòng dạng Tên gói | Giá | Ý 1; Ý 2; Ý 3</div>` : "";
-        const href = b.action === "next" ? ctx.nextUrl : safeUrl(b.link);
+        const href = b.action === "next" ? ctx.nextUrl : b.action === "trial" ? "#dung-thu" : safeUrl(b.link);
         const hot = Math.round(Number(b.highlight) || 0);
         return `<div class="fb-plans">${plans.map((p, i) => `<div class="fb-plan${hot === i + 1 ? " hot" : ""}"><div class="fb-plan-n">${esc(p[0])}</div><div class="fb-plan-p">${esc(p[1])}</div>${p[2] ? `<ul class="fb-list">${p[2].split(";").map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<a class="fb-btn" href="${esc(href || "#")}" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Chọn gói này")}</a></div>`).join("")}</div>`;
       }
@@ -212,6 +212,8 @@
     bindCountdowns(root);
     bindForms(root, data, opts);
     bindOrders(root, data, opts);
+    // nút ở bảng giá (action "trial") cuộn tới ô dùng thử cuối trang
+    const tr = [...root.querySelectorAll(".fb-trial")].pop(); if (tr) tr.id = "dung-thu";
     bindTrials(root, opts);
   }
 
