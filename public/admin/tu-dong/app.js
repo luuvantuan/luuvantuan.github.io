@@ -896,6 +896,9 @@
         <p><b>Đã giới thiệu (${kids.length}):</b> ${kids.length ? kids.map((k) => `<a href="#/khach/${k.id}">${esc(cname(k))}</a>`).join(", ") : '<span class="muted">chưa có</span>'}</p>
         <div><b>Người thân, công ty, quen biết:</b>${links.map((l) => { const o = others.find((x) => x.id === (l.a === c.id ? l.b : l.a)); return `<p>${esc(l.label)}: <a href="#/khach/${o?.id}">${esc(cname(o))}</a> <button class="btn sm" data-unlink="${l.id}">Bỏ</button></p>`; }).join("") || ' <span class="muted">chưa có</span>'}</div>
         <button class="btn sm" id="addlink">+ Thêm quan hệ</button></div>
+      ${isBoss() ? `<div class="panel" id="gop"><h3>Gộp hồ sơ</h3><div id="gop-l"></div>
+        <button class="btn sm" id="gop-pick">Gộp với hồ sơ khác…</button>
+        <p class="muted small">Dùng khi một người có hai hồ sơ, vd. một từ Messenger, một từ trang đăng ký. Tin nhắn, đơn, ghi chú dồn về một chỗ. Tách lại được.</p></div>` : ""}
       <div class="panel"><h3>Mua hàng (${orders.length})</h3>${orders.length ? `<table class="tbl"><tr><th>Ngày</th><th>Sản phẩm</th><th>Tiền</th><th></th></tr>${orders.map((o) => `<tr><td>${fmtDate(o.created_at)}</td><td>${esc(o.product)}<div class="muted">${esc(o.code)}</div></td><td>${money(o.amount)}</td><td>${o.status === "da-thanh-toan" ? `<span class="pill ok">đã trả ${fmtDate(o.paid_at)}</span>` : o.status === "huy" ? '<span class="pill">huỷ</span>' : '<span class="pill warn">chờ trả</span>'} <a target="_blank" rel="noopener" href="/go/hoa-don/?t=${esc(o.token)}">hoá đơn</a></td></tr>`).join("")}</table>` : '<p class="muted">Chưa mua gì.</p>'}
         <button class="btn sm" id="addq">+ Lập báo giá</button></div>
       <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
@@ -935,6 +938,28 @@
       const u = e.target.dataset?.unlink;
       if (u && confirm("Bỏ quan hệ này? Lấy lại được ở Thùng rác.")) { await must(sb.from("td_contact_links").update({ deleted_at: new Date().toISOString() }).eq("id", u)); route(); }
     });
+    if (isBoss()) {
+      const kenh = (x) => [x.name, x.phone, x.email].filter(Boolean).join(" · ") || "hồ sơ chưa có tên";
+      const gop = async (o) => {
+        if (!confirm(`Gộp "${cname(c)}" với "${kenh(o)}"? Chỉ gộp khi chắc chắn là cùng một người. Tách lại được ở hồ sơ này.`)) return;
+        const id2 = await must(sb.rpc("td_merge_contacts", { p_a: c.id, p_b: o.id }));
+        toast("Đã gộp");
+        if (Number(id2) === c.id) route(); else location.hash = `#/khach/${id2}`;
+      };
+      const [sg, mg] = await Promise.all([
+        must(sb.rpc("td_merge_suggest", { p_contact: c.id })),
+        must(sb.from("td_merges").select("id, drop_before, created_at").eq("keep_id", c.id).is("undone_at", null).order("id", { ascending: false })),
+      ]);
+      if (!$("#gop-l")) return; // đã sang trang khác
+      $("#gop-l").innerHTML = sg.map((o) => `<p>Có thể là cùng người: <a href="#/khach/${o.id}">${esc(kenh(o))}</a> <span class="muted">(${esc(o.why)})</span> <button class="btn sm" data-gop="${o.id}">Gộp</button></p>`).join("")
+        + mg.map((g) => `<p class="muted">Đã gộp ${esc(kenh(g.drop_before))} lúc ${fmtDate(g.created_at)} <button class="btn sm" data-tach="${g.id}">Tách lại</button></p>`).join("");
+      $("#gop-pick").addEventListener("click", async () => { const o = await pickContact("Gộp với hồ sơ nào?", c.id); if (o) await gop(o); });
+      $("#gop-l").addEventListener("click", async (e) => {
+        const d = e.target.dataset;
+        if (d.gop) await gop(sg.find((o) => String(o.id) === d.gop));
+        if (d.tach && confirm("Tách hồ sơ này ra lại? Những gì phát sinh sau khi gộp vẫn ở lại đây.")) { await must(sb.rpc("td_unmerge", { p_merge: Number(d.tach) })); toast("Đã tách"); route(); }
+      });
+    }
     $("#addtask").addEventListener("click", () => taskForm({ contact: c }));
     $("#addq").addEventListener("click", () => newQuote({ contact: c }));
     $("#resend")?.addEventListener("click", async () => { try { await fn("resend-confirm", { contact_id: c.id }); toast("Đã gửi lại"); } catch (err) { toast(err.message, true); } });
@@ -1349,7 +1374,7 @@
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
     "vao-chuoi": { g: "act", icon: "📨", label: "Chuỗi email (nhiều thư)", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
-    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh: có nhãn?", in: 1, out: 2, fields: [["tag", "Nhãn (ra trên = có, ra dưới = không)", "text"]] },
+    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "text", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"]] },
     "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
@@ -1370,7 +1395,10 @@
       case "gui-email": return d.subject || "Chưa có tiêu đề";
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
       case "thanh-toan": return d.product && Number(d.amount) > 0 ? `${d.product} · ${Number(d.amount).toLocaleString("vi-VN")}đ` : "Chưa điền sản phẩm và số tiền";
-      case "gan-nhan": case "bo-nhan": case "re-nhanh": return d.tag || "Chưa chọn nhãn";
+      case "re-nhanh": if (d.by === "mo-thu") return "Đã mở thư?"; if (d.by === "bam-link") return "Đã bấm link trong thư?";
+        if (d.by === "diem") return d.min ? `Đủ ${d.min} điểm?` : "Chưa đặt mức điểm";
+        return d.tag ? `Có nhãn ${d.tag}?` : "Chưa chọn nhãn";
+      case "gan-nhan": case "bo-nhan": return d.tag || "Chưa chọn nhãn";
       case "vao-chuoi": {
         const q = ctx.seqs.find((x) => String(x.id) === String(d.sequence_id));
         return q ? `${q.name} · ${seqSpan(q)}` : "Chưa soạn thư nào";
@@ -1601,13 +1629,14 @@
       const v = NODES[n.name]; const d = n.data || {};
       const field = ([k, label, kind]) => {
         const val = esc(d[k] ?? "");
+        if (kind === "by") return `<label class="f">${label}<select data-k="${k}">${[["nhan", "Có nhãn"], ["mo-thu", "Đã mở thư"], ["bam-link", "Đã bấm link trong thư"], ["diem", "Đủ điểm"]].map(([x, t]) => `<option value="${x}" ${(d[k] || "nhan") === x ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
         if (kind === "area") return `<label class="f">${label}<textarea data-k="${k}" rows="8">${val}</textarea></label>`;
         if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : k === "amount" ? 10000000000 : 100000}" value="${val}"></label>`;
         if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
         if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi phễu</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
         return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
       };
-      $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
+      $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.filter((f) => !f[3] || f[3](d)).map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
         ${n.name === "nguon-pheu" ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="pg-edit">✏️ Sửa trang này</button><button type="button" class="btn sm primary" id="pg-new">＋ Tạo trang mới</button></div><p class="muted small">Trang landing là nơi khách vào chiến dịch. Chọn trang có sẵn ở ô trên, hoặc tạo trang mới ngay tại đây rồi dựng bằng trình dựng toàn màn hình.</p>` : ""}
         ${n.name === "thanh-toan" ? `<p class="muted small">Tạo đơn cho khách và gửi email link thanh toán có mã QR (chỉ gửi cho khách đã xác nhận nhận thư; khách chưa xác nhận thì vẫn có đơn, anh gửi link qua kênh khác ở mục Đơn hàng). <b>Ra trên</b> = khách đã trả tiền (SePay báo hoặc anh bấm "Đã nhận tiền"). <b>Ra dưới</b> = hết thời gian chờ mà chưa trả. Cần nhập tài khoản nhận tiền ở mục Cài đặt.</p>` : ""}
         ${n.name === "vao-chuoi" ? (() => {
@@ -1616,6 +1645,7 @@
             ${q && !q.active ? `<p class="small" style="color:var(--bad)">Chuỗi này đang tắt nên khách sẽ không nhận thư. <a href="#/email/${q.id}">Mở chuỗi để bật</a>.</p>` : ""}
             <p class="muted small">Cả loạt thư nằm trong một khối. Khách vào chuỗi rồi đi tiếp ngay sang khối kế, thư vẫn gửi dần theo lịch. Muốn khối kế đợi gửi xong thì đặt thêm Đồng hồ chờ. Mỗi khách chỉ nhận một chuỗi một lần.</p>`;
         })() : ""}
+        ${n.name === "re-nhanh" ? `<p class="muted small"><b>Ra trên</b> = đúng, <b>ra dưới</b> = không.${d.by === "mo-thu" || d.by === "bam-link" ? " Tính mọi thư khách nhận từ lúc vào chiến dịch này. Đặt Đồng hồ chờ trước khối này để khách kịp đọc thư." : ""}${d.by === "mo-thu" ? " Số mở thư chỉ gần đúng vì có ứng dụng tự tải ảnh hoặc chặn ảnh; bấm link chắc hơn." : ""}</p>` : ""}
         ${n.name === "gui-email" ? `${linkPick(links)}<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>${lateChat(ed.export().drawflow.Home.data, n) ? `<p class="small" style="color:var(--bad)">Khối này chạy sau ít nhất ${waitHours(ed.export().drawflow.Home.data, nid)} giờ, quá khung cho phép, nên chỉ tới được khách vừa nhắn lại. Nên đổi sang khối Gửi email.</p>` : ""}` : ""}`;
       $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
@@ -1649,7 +1679,7 @@
       $("#props").onchange = (e) => {
         if (e.target.matches("[data-ins]")) return insertLink(e.target, $("#props textarea"));
         $("#props").oninput(e);
-        if (e.target.dataset.k === "sequence_id") showProps(nid);
+        if (["sequence_id", "by"].includes(e.target.dataset.k)) showProps(nid);
       };
     }
 
