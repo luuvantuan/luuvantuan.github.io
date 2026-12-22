@@ -404,12 +404,12 @@
       case "button": body = inp("label", "Chữ trên nút") + `<label class="f">Bấm thì<select data-k="action"><option value="link" ${b.action !== "next" ? "selected" : ""}>Mở link</option><option value="next" ${b.action === "next" ? "selected" : ""}>Sang bước kế tiếp của phễu</option></select></label>` + inp("link", "Link (Shopee, TikTok Shop, Zalo…)") + `<div class="row">${inp("color", "Màu nút", 'placeholder="#1f7a3a"')}${al()}</div>`; break;
       case "form": body = inp("title", "Lời mời trên form") +
         `<div class="f">Ô cần điền ${["name", "email", "phone"].map((f) => `<label class="chk"><input type="checkbox" data-field="${f}" ${(b.fields || []).includes(f) ? "checked" : ""}> ${{ name: "Họ tên", email: "Email", phone: "Số điện thoại" }[f]}</label>`).join("")}</div>` +
-        inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", 'placeholder="Tôi đồng ý nhận email từ Lưu Văn Tuấn (có thể huỷ bất cứ lúc nào)."') +
+        inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", `placeholder="Tôi đồng ý nhận email từ ${esc(state.ws?.name || "shop")} (có thể huỷ bất cứ lúc nào)."`) +
         `<label class="f">Gửi xong thì<select data-k="after"><option value="next" ${b.after === "next" ? "selected" : ""}>Sang bước kế tiếp (trang cảm ơn)</option><option value="message" ${b.after !== "next" ? "selected" : ""}>Hiện lời cảm ơn tại chỗ</option></select></label>` + inp("message", "Lời cảm ơn tại chỗ"); break;
       case "order": body = inp("title", "Lời mời trên khung đặt hàng") + inp("product", "Tên sản phẩm") +
         `<div class="row">${inp("price", "Giá bán (đồng)", 'type="number" min="0" step="1000" data-num')}${inp("old_price", "Giá cũ, gạch đi (tuỳ chọn)", 'type="number" min="0" step="1000" data-num')}</div>` +
         `<div class="f"><label class="chk"><input type="checkbox" data-bool="allow_qty" ${b.allow_qty ? "checked" : ""}> Cho chọn số lượng</label><label class="chk"><input type="checkbox" data-bool="need_address" ${b.need_address ? "checked" : ""}> Hỏi địa chỉ nhận hàng</label></div>` +
-        inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", 'placeholder="Tôi đồng ý nhận email từ shop (có thể huỷ bất cứ lúc nào)."') + inp("message", "Lời nhắn thêm sau khi đặt (tuỳ chọn)") +
+        inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", `placeholder="Tôi đồng ý nhận email từ ${esc(state.ws?.name || "shop")} (có thể huỷ bất cứ lúc nào)."`) + inp("message", "Lời nhắn thêm sau khi đặt (tuỳ chọn)") +
         `<h4>Bán thêm</h4><div class="row">${inp("bump_product", "Món kèm (tích thêm khi đặt, tuỳ chọn)")}${inp("bump_price", "Giá món kèm (đồng)", 'type="number" min="0" step="1000" data-num')}</div>` + inp("bump_text", "Một câu mời mua món kèm") +
         `<div class="f"><label class="chk"><input type="checkbox" data-bool="allow_coupon" ${b.allow_coupon ? "checked" : ""}> Cho nhập mã giảm giá (tạo mã ở mục Đơn hàng)</label></div>` +
         inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") +
@@ -473,7 +473,7 @@
       el.appendChild(tb);
     };
     const preview = () => {
-      FunnelRender.render({ funnel: f.slug, name: f.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, pvEl(), { preview: true, builder: true });
+      FunnelRender.render({ funnel: f.slug, name: f.name, shop: state.ws?.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, pvEl(), { preview: true, builder: true });
       decorate();
     };
     const themeHtml = () => `<div class="blk"><h3 style="margin:0 0 8px">Giao diện của trang</h3><div class="row">
@@ -2230,7 +2230,7 @@
     if (c.steps) body = c.steps.map((st, i) => `<div class="panel"><b>Thư ${i + 1}</b> <span class="muted">sau ${st.delay_hours} giờ</span><p><b>${esc(st.subject)}</b></p><p class="pre">${esc(st.body)}</p></div>`).join("") + `<p class="muted">Nhãn kích hoạt gợi ý: ${esc(c.trigger_tag)}</p>`;
     if (c.rules) body = c.rules.map((r) => `<div class="panel"><b>${r.keywords.length ? esc(r.keywords.join(", ")) : "(mặc định)"}</b><p>${esc(r.reply)}</p></div>`).join("");
     main.innerHTML = `<a href="#/mau" class="muted">← Thư viện mẫu</a><div class="head"><h1>${esc(t.name)}</h1>${c.body ? `<button class="btn" id="copy">Chép nội dung</button>` : `<button class="btn primary" id="use">Dùng mẫu</button>`}</div><p class="muted">${esc(t.description || "")}</p>${body}`;
-    (c.pages || []).forEach((p, i) => FunnelRender.render({ funnel: "mau", name: t.name, step: i + 1, total: c.pages.length, title: p.title, blocks: p.blocks, theme: p.theme || {} }, $(`.pv[data-i="${i}"]`, main), { preview: true }));
+    (c.pages || []).forEach((p, i) => FunnelRender.render({ funnel: "mau", name: t.name, shop: state.ws?.name, step: i + 1, total: c.pages.length, title: p.title, blocks: p.blocks, theme: p.theme || {} }, $(`.pv[data-i="${i}"]`, main), { preview: true }));
     $("#use", main)?.addEventListener("click", () => useTemplate(t.id));
     $("#copy", main)?.addEventListener("click", async () => { await navigator.clipboard.writeText(c.body); toast("Đã chép"); });
   }
