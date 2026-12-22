@@ -76,7 +76,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     {altLangs.length > 1 && altLangs.map((l) => <link rel="alternate" hreflang={LANG_INFO[l].html} href={abs(l)} />)}
     {altLangs.length > 1 && <link rel="alternate" hreflang="x-default" href={abs(DEFAULT_LANG)} />}
     <link rel="icon" href={SITE.icon} />
-    <link rel="apple-touch-icon" href="/icons/apple-180.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-180.png?v=2" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Văn Tuấn" />
@@ -128,7 +128,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href={home}><Pixel art={ICONS.floppy} size={22} /><span>{SITE.title}</span></a>
+        <a class="brand" href={home}><Pixel art={ICONS.lamp} size={22} /><span>{SITE.title}</span></a>
         <nav class="nav" aria-label={t.nav.main}>
           {menu.map((m) => (
             <a class={m.highlight ? "btn small" : undefined} href={m.href} aria-current={m.now} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
@@ -162,7 +162,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     </main>
     <footer class="site-footer taskbar">
       <div class="wrap">
-        <a class="start" href={home} target="_self"><Pixel art={ICONS.floppy} size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
+        <a class="start" href={home} target="_self"><Pixel art={ICONS.lamp} size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
         <div class="task-links">
           {footerLinks.map((m) => (
             <a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>

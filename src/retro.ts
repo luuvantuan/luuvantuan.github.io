@@ -13,6 +13,28 @@ export const RETRO: Record<Lang, { toys: string; online: string; visits: string;
 export type PixelArt = { rows: string[]; colors: Record<string, string> };
 
 export const ICONS: Record<string, PixelArt> = {
+  // Đèn dầu: logo trang (favicon.svg và public/icons/ vẽ từ hình này)
+  lamp: {
+    colors: { K: "#2b1a10", H: "#fff3b8", R: "#e2531b", O: "#ff9d2e", Y: "#ffd84a", W: "#fffdf0", G: "#e0a92e", D: "#9a6a12", B: "#2f8f86", C: "#8fd6cc", N: "#1d625c" },
+    rows: [
+      "......KKKK......",
+      ".....KHHHHK.....",
+      ".....KHRHHK.....",
+      "....KHHRRHHK....",
+      "....KHROORHK....",
+      "....KHROYRHK....",
+      "....KHOYYOHK....",
+      "....KHOWYOHK....",
+      ".....KHWWHK.....",
+      "....KKKKKKKK....",
+      "....KDGGGGDKKK..",
+      ".....KKKKKK.KDK.",
+      "...KKBCBBBBKK...",
+      "..KBCCBBBBBBNK..",
+      "..KBBBBBBBBNNK..",
+      "...KKKKKKKKKK...",
+    ],
+  },
   // Quyển vở và bút chì: blog, bài viết
   notebook: {
     colors: { R: "#c62f2f", G: "#7a1c1c", W: "#fffdf0", L: "#8fa6dc", K: "#2b1a10", Y: "#ffd34d", O: "#e89a1c", P: "#f08aa0", S: "#f1c79b" },
@@ -35,7 +57,7 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
-  // Đĩa mềm: phần mềm, logo trang
+  // Đĩa mềm: phần mềm
   floppy: {
     colors: { B: "#1f3f9a", S: "#c8c8c8", K: "#3a3a3a", W: "#fffdf0", L: "#9aa0c8" },
     rows: [
