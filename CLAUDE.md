@@ -6,7 +6,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 
 ## Cách làm việc với anh Tuấn
 - Trả lời bằng tiếng Việt, gọi anh là "anh", xưng "em". Viết ngắn, nói kết quả trước.
-- Máy anh: thư mục `C:\luuvantuandotcom\luuvantuan-blog`. Trước khi làm: `git checkout main` rồi `git pull`.
+- Máy anh: thư mục `C:\luuvantuandotcom\luuvantuan.github.io` (`luuvantuan-blog` là bản sao cũ của cùng repo, đừng sửa ở đó). Trước khi làm: `git checkout main` rồi `git pull`.
 - Đẩy lên `main` là GitHub Actions tự dựng và đưa lên web (khoảng 1 phút). Ngoài ra web tự dựng lại mỗi ngày lúc 00:05 giờ Việt Nam (cron `5 17 * * *` UTC) để bài hẹn giờ hiện ra.
 - Kiểm trước khi đẩy: `npm ci` rồi `npm run build`.
 - Chỉ commit file của đợt việc đó, không `git add -A`. Không đưa mật khẩu, key bí mật, token vào chat, file hay commit.
@@ -21,8 +21,8 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Giữ giao diện 9x (anh dặn 19/12/2026):** sửa tính năng thì giữ nguyên giao diện "thế giới 9x" hiện có, không làm lại giao diện khi anh chưa bảo.
 - **Không ăn vào hạn mức Claude Code của anh (anh dặn 17/12/2026):** Claude Duet (trên đám mây) không được dùng hạn mức Claude Code thường của anh. Sắp chạm giới hạn thì đẩy hết việc lên GitHub, ghi việc đang làm, nhánh, bước kế tiếp vào mục "Tình hình hiện tại" bên dưới, rồi dừng để Claude Code trên máy anh làm tiếp.
 - **Mọi điều anh dặn đều ghi vào đây (anh dặn 19/12/2026):** quy tắc mới anh đưa thì thêm ngay vào mục này trong cùng đợt việc, để Claude trên máy anh cũng biết.
-- **Lệnh terminal đưa anh (anh dặn 19/12/2026):** phải đủ, dán vào Windows PowerShell là chạy, mở đầu bằng `cd` vào đường dẫn đầy đủ, vd. `cd C:\luuvantuandotcom\luuvantuan-blog`, có `git pull` / `npm install` khi cần.
-- **App Tự động hoá (anh dặn 21/12/2026):** trang phễu khách xem ở `luuvantuan.com/go/` (`public/go/`), quản trị ở `luuvantuan.com/admin/tu-dong/` (`public/admin/tu-dong/`, mục "Tự động hoá" trên menu /admin). Mã gốc nằm ở repo riêng tư `luuvantuan/tu-dong` (thư mục `web/`), sửa ở đó rồi chép sang bằng `scripts/dua-len-web.sh`, đừng sửa thẳng ở đây.
+- **Lệnh terminal đưa anh (anh dặn 19/12/2026):** phải đủ, dán vào Windows PowerShell là chạy, mở đầu bằng `cd` vào đường dẫn đầy đủ, vd. `cd C:\luuvantuandotcom\luuvantuan.github.io`, có `git pull` / `npm install` khi cần.
+- **App Tự động hoá (anh dặn 21/12/2026):** trang phễu khách xem ở `luuvantuan.com/go/` (`public/go/`), quản trị ở `luuvantuan.com/admin/tu-dong/` (`public/admin/tu-dong/`, mục "Tự động hoá" trên menu /admin). Khách thuê vào ở `luuvantuan.com/app/` (`public/app/`, dùng chung `app.js`). Từ 22/12/2026 (anh dặn "thống nhất 1 chỗ lưu") mã giao diện chỉ nằm ở đây: sửa thẳng ở đây, tăng số `?v=` của file js/css đã sửa, đẩy `main` là lên web. Phần máy chủ (hàm Supabase, SQL) và ghi chú của app ở repo riêng tư `luuvantuan/tu-dong`, đọc CLAUDE.md bên đó trước khi sửa app.
 - **Nhạc:** không lưu, không tải file nhạc có bản quyền. Chỉ nhúng trình phát chính thức, từ tài khoản chính chủ. Anh dặn (13/12/2026): không dùng NCS nữa, lấy nhạc Âu Mỹ trên SoundCloud, chạy ẩn, bấm một cái là đổi bài.
 - **Game:** tự làm, không chép game có sẵn (không Mario, không Battle City: không dùng tên, nhân vật, hình, nhạc, màn chơi của họ).
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
