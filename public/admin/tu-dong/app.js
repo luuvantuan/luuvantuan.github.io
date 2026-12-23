@@ -199,41 +199,36 @@
   }
 
   // ===== Khung trang =====
+  // Menu kiểu Infusionsoft: một nút Menu ở trên cùng xổ bảng nhiều cột; hàng dưới là các mục của phân hệ đang mở.
+  const ICON = { find: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>', plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M6 9l6 6 6-6"/>' };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const NAV = [
-    ["", "📊", "Tổng quan"],
-    ["hop-thu", "💬", "Hộp thư"],
-    ["tu-dong", "🔀", "Chiến dịch"],
-    ["khach", "👥", "Khách hàng"],
-    ["chot-don", "📋", "Chốt đơn"],
-    ["viec", "✅", "Việc"],
-    ["lich", "📅", "Đặt lịch"],
-    ["hang-loat", "📣", "Gửi hàng loạt"],
-    ["don", "🧾", "Đơn hàng"],
-    ["bao-gia", "📄", "Báo giá"],
-    ["ctv", "🤝", "Cộng tác viên"],
-    ["bao-cao", "📈", "Báo cáo"],
-    ["bot", "🤖", "Chatbot"],
-    ["ket-noi", "🔗", "Kết nối"],
-    ["mau", "📚", "Thư viện mẫu"],
-    ["-", "", "Dùng riêng lẻ"],
-    ["pheu", "🧲", "Trang & phễu"],
-    ["email", "✉️", "Chuỗi email"],
-    ["-", "", "Hệ thống"],
-    ["huong-dan", "📘", "Hướng dẫn"],
-    ["cai-dat", "⚙️", "Cài đặt"],
-    ["tai-khoan", "👤", "Tài khoản"],
-    ["thung-rac", "🗑️", "Thùng rác"],
+    ["Của tôi", [["", "Trang chủ"], ["viec", "Việc"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
+    ["CRM", [["khach", "Khách hàng"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
+    ["Marketing", [["tu-dong", "Chiến dịch"], ["hang-loat", "Gửi hàng loạt"], ["email", "Chuỗi email"], ["pheu", "Trang & phễu"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
+    ["Bán hàng", [["don", "Đơn hàng"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
+    ["Quản trị", [["cai-dat", "Cài đặt shop"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
   ];
+  // Anh thôi cho thuê phần mềm (24/12/2026): ẩn mọi thứ dành cho khách thuê. Đổi thành true là hiện lại.
+  const CHO_THUE = false;
+  const OWNER_NAV = [["nen-tang", "Khách thuê"], ["ho-tro", "Hỗ trợ khách"]];
+  const navItems = () => (state.isOwner && CHO_THUE ? NAV.map((g) => (g[0] === "Quản trị" ? [g[0], [...g[1], ...OWNER_NAV]] : g)) : NAV);
   const wsPicker = () => state.wsList.length > 1
     ? `<select id="wsPick" class="ws-pick">${state.wsList.map((w) => `<option value="${w.id}" ${w.id === W() ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`
     : `<div class="ws-name">${esc(state.ws?.name || "")}</div>`;
+  const initials = (t) => (String(t || "").trim().split(/\s+/).slice(-2).map((x) => [...x][0]).join("") || "?").toUpperCase();
   function shell(active, inner) {
-    app.innerHTML = `<div class="layout">
-      <nav class="side"><div class="brand">⚡ ${BRAND}</div>${wsPicker()}
-        ${NAV.map(([h, i, t]) => h === "-" ? `<div class="side-h">${t}</div>` : `<a href="#/${h}" class="${active === h ? "on" : ""}"><span>${i}</span>${t}</a>`).join("")}
-        ${state.isOwner ? `<a href="#/nen-tang" class="${active === "nen-tang" ? "on" : ""}"><span>🏢</span>Khách thuê</a><a href="#/ho-tro" class="${active === "ho-tro" ? "on" : ""}"><span>🛟</span>Hỗ trợ khách</a>` : ""}
-        <div class="side-foot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a> · <a href="#" id="logout">Đăng xuất</a>'}</div>
-      </nav>
+    const cur = navItems().find((g) => g[1].some(([h]) => h === active)) || NAV[0];
+    const link = ([h, t]) => `<a href="#/${h}" ${h === active ? 'class="on" aria-current="page"' : ""}>${t}</a>`;
+    app.innerHTML = `<div class="layout"><header class="topbar">
+        <div class="mm"><button type="button" class="mbtn" id="mmBtn" aria-expanded="false" aria-controls="mmBox">Menu${ic("down")}</button>
+          <nav class="mega" id="mmBox" aria-label="Menu chính" hidden>${navItems().map((g) => `<div><h4>${g[0]}</h4>${g[1].map(link).join("")}</div>`).join("")}
+            <div class="mfoot">${MODE === "admin" ? '<a href="/admin/">← Quản trị chính</a>' : '<a href="#/mat-khau">Đổi mật khẩu</a><a href="#" id="logout">Đăng xuất</a>'}</div></nav></div>
+        <a class="brand" href="#/">${BRAND}</a>
+        <div class="gs">${ic("find")}<input id="gs" type="search" placeholder="Tìm khách hoặc mở một mục" aria-label="Tìm khách hoặc mở một mục" autocomplete="off"><div class="drop" id="gsr" hidden></div></div>
+        <div class="qa"><button type="button" class="btn primary" id="qaBtn" aria-expanded="false" aria-controls="qaMenu">${ic("plus")}Thêm</button><div class="drop" id="qaMenu" hidden></div></div>
+        ${wsPicker()}
+      </header><nav class="subnav" aria-label="${cur[0]}"><b>${cur[0]}</b>${cur[1].map(link).join("")}</nav>
       <section class="main" id="main">${inner}</section></div>`;
     $("#wsPick")?.addEventListener("change", (e) => {
       state.ws = state.wsList.find((w) => w.id === Number(e.target.value));
@@ -241,8 +236,62 @@
       location.hash = "#/"; route();
     });
     $("#logout")?.addEventListener("click", async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+    bindTop();
     return $("#main");
   }
+
+  // Thanh trên: tìm khách ở mọi trang và nút "Thêm" nhanh
+  const QUICK = [
+    ["Khách hàng", () => addContact()],
+    ["Ghi chú cho khách", async () => { const c = await pickContact("Ghi chú cho khách nào?"); if (c) noteForm(c); }],
+    ["Việc cần làm", () => taskForm()],
+    ["Báo giá", () => newQuote({})],
+    ["Trang thu khách / bán hàng", () => newFunnel()],
+    ["Chiến dịch từ mẫu", () => newFromTemplate()],
+  ];
+  const plain = (t) => slugify(t).replace(/-/g, " ");
+  function bindTop() {
+    const inp = $("#gs"), box = $("#gsr"), btn = $("#qaBtn"), menu = $("#qaMenu");
+    const mb = $("#mmBtn"), mx = $("#mmBox"), openMega = (on) => { mx.hidden = !on; mb.setAttribute("aria-expanded", String(on)); };
+    mb.addEventListener("click", () => openMega(mx.hidden));
+    mx.addEventListener("click", (e) => { if (e.target.closest("a")) openMega(false); });
+    const openMenu = (on) => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+    menu.innerHTML = QUICK.map(([t], i) => `<button type="button" data-q="${i}">${t}</button>`).join("");
+    btn.addEventListener("click", () => { openMenu(menu.hidden); if (!menu.hidden) $("button", menu).focus(); });
+    menu.addEventListener("click", (e) => { const q = e.target.dataset.q; if (q === undefined) return; openMenu(false); Promise.resolve(QUICK[q][1]()).catch((err) => console.error(err)); });
+    let timer, seq = 0;
+    const find = async () => {
+      const raw = inp.value.trim(), my = ++seq;
+      if (raw.length < 2) { box.hidden = true; return; }
+      const q = raw.replace(/[%,()]/g, " ");
+      const pages = navItems().flatMap((g) => g[1]).filter(([, t]) => plain(t).includes(plain(raw))).slice(0, 4);
+      const { data } = await sb.from("td_contacts").select("id, name, email, phone").eq("workspace_id", W()).is("deleted_at", null).or(`name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`).limit(6);
+      if (my !== seq || !box.isConnected) return;
+      box.innerHTML = (data || []).map((c) => `<a href="#/khach/${c.id}"><b>${esc(cname(c))}</b><small>${esc([c.phone, c.email].filter(Boolean).join(" · "))}</small></a>`).join("")
+        + pages.map(([h, t]) => `<a href="#/${h}">Mở ${t}</a>`).join("") || '<p class="muted">Không thấy khách hay mục nào.</p>';
+      box.hidden = false;
+    };
+    inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(find, 250); });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && inp.value.trim()) location.hash = "#/khach?s=" + encodeURIComponent(inp.value.trim());
+      if (e.key === "ArrowDown") { e.preventDefault(); $("a", box)?.focus(); }
+    });
+    $(".topbar").addEventListener("keydown", (e) => { if (e.key === "Escape") { box.hidden = true; if (!mx.hidden) { openMega(false); mb.focus(); } if (!menu.hidden) { openMenu(false); btn.focus(); } } });
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".gs") && $("#gsr")) $("#gsr").hidden = true;
+    if (!e.target.closest?.(".mm") && $("#mmBox")) { $("#mmBox").hidden = true; $("#mmBtn").setAttribute("aria-expanded", "false"); }
+    if (!e.target.closest?.(".qa") && $("#qaMenu")) { $("#qaMenu").hidden = true; $("#qaBtn").setAttribute("aria-expanded", "false"); }
+  });
+  function noteForm(c) {
+    modal("Ghi chú cho " + cname(c), `<label class="f">Nội dung<textarea name="body" rows="4" required maxlength="4000"></textarea></label>`, async (m) => {
+      const body = $("[name=body]", m).value.trim();
+      if (!body) return false;
+      await must(sb.from("td_notes").insert({ workspace_id: W(), contact_id: c.id, body, pinned: false }));
+      toast("Đã thêm ghi chú"); route();
+    });
+  }
+
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
@@ -250,32 +299,43 @@
     go().catch((e) => { console.error(e); });
   }
 
-  // ===== Tổng quan =====
+  // ===== Trang chủ =====
   async function overview() {
-    const ws = state.ws || {};
-    const main = shell("", `<h1>Tổng quan</h1>${MODE === "app" ? `<p class="muted">Gói ${esc(ws.plan)} · ${ws.max_contacts} khách · ${ws.max_funnels} phễu${ws.expires_at ? " · hết hạn " + fmtDate(ws.expires_at) : ""}${ws.can_send_mail ? "" : " · gửi email chưa bật"}${ws.role === "chu" && ws.plan !== "chu-nen-tang" ? ' · <a href="#/gia-han">Gia hạn</a>' : ""}</p>` : ""}<div class="cards" id="cards">Đang tải…</div><div id="st"></div>`);
-    const d = (await sb.rpc("td_tong_quan", { p_ws: W() })).data || {};
-    const card = (n, t, href) => `<a class="card" href="${href}"><b>${n ?? 0}</b><span>${t}</span></a>`;
-    $("#cards", main).innerHTML = [
-      card(d.khach, "khách hàng", "#/khach"),
-      card(d.dang_nhan, "đang nhận email", "#/khach"),
-      card(d.cho_xac_nhan, "chờ xác nhận email", "#/khach"),
-      card(d.moi_7_ngay, "khách mới 7 ngày", "#/khach"),
-      card(d.luot_xem, "lượt xem trang phễu", "#/pheu"),
-      card(d.thu_hom_nay, "thư đã gửi 24 giờ qua", "#/email"),
-      card(d.cho_gui, "thư đến hạn chờ gửi", "#/email"),
-      card(d.tin_bot_7_ngay, "tin Messenger 7 ngày", "#/bot"),
-      card(d.don_cho, "đơn chờ thanh toán", "#/don"),
-      card(money(d.doanh_thu_30_ngay), "đã thu 30 ngày", "#/don?st=da-thanh-toan"),
-    ].join("");
-    try {
-      const st = await fn("status");
-      $("#st", main).innerHTML = `<div class="panel"><h3>Tình trạng</h3>
-        <p>${st.mail ? "✅ Gửi email: đã sẵn sàng" : MODE === "admin" ? "⚠️ Gửi email: chưa bật cho không gian này" : "○ Gửi email: sắp bật cho gói của bạn"} · hôm nay đã gửi ${st.today}/${st.cap} thư</p>
-        ${MODE === "admin" ? `<p>${st.bot?.messenger ? "✅ Chatbot Messenger: đã nối" : "○ Chatbot Messenger: chưa nối (xem mục Chatbot)"}</p>` : ""}</div>`;
-    } catch (e) {
-      $("#st", main).innerHTML = `<div class="panel warn">Chưa đọc được tình trạng máy chủ: ${esc(e.message)}</div>`;
-    }
+    const ws = state.ws || {}, id = W();
+    const main = shell("", `<div class="head"><div><h1>${esc(ws.name || "Tổng quan")}</h1>${MODE === "app" ? `<p class="muted">Gói ${esc(ws.plan)} · ${ws.max_contacts} khách · ${ws.max_funnels} phễu${ws.expires_at ? " · hết hạn " + fmtDate(ws.expires_at) : ""}${ws.role === "chu" && ws.plan !== "chu-nen-tang" ? ' · <a href="#/gia-han">Gia hạn</a>' : ""}</p>` : ""}</div></div>
+      <div class="kpis" id="cards">Đang tải…</div><div class="dash"><div><div class="panel" id="d-viec"></div><div class="panel" id="d-lich"></div><div class="panel" id="d-khach"></div></div><div><div id="d-bd"></div><div class="panel" id="d-so"></div></div></div>`);
+    const soft = async (p) => { const { data, error } = await p; return error ? null : data; };
+    const [d0, tk, bk, ct, cp, pg, chs, wi, st] = await Promise.all([
+      soft(sb.rpc("td_tong_quan", { p_ws: id })),
+      soft(sb.from("td_tasks").select("id, title, status, due_at, td_contacts(id, name, email, phone)").eq("workspace_id", id).eq("assignee", state.uid).is("deleted_at", null).neq("status", "xong").order("due_at", { ascending: true, nullsFirst: false }).limit(6)),
+      soft(sb.from("td_bookings").select("id, start_at, name, contact_id").eq("workspace_id", id).eq("status", "dat").gte("start_at", new Date().toISOString()).order("start_at").limit(5)),
+      soft(sb.from("td_contacts").select("id, name, email, phone, source, status, created_at").eq("workspace_id", id).is("deleted_at", null).order("created_at", { ascending: false }).limit(5)),
+      soft(sb.from("td_campaigns").select("id, active").eq("workspace_id", id).is("deleted_at", null)),
+      soft(sb.from("td_funnels").select("id, status").eq("workspace_id", id).is("deleted_at", null)),
+      soft(sb.rpc("td_channels_list", { p_ws: id })),
+      soft(sb.from("td_workspaces").select("bank_account").eq("id", id).maybeSingle()),
+      fn("status").catch(() => null),
+    ]);
+    if (!main.isConnected) return; // đã sang trang khác
+    const d = d0 || {}, no = (x, t, f) => (x === null ? '<p class="muted">Chưa tải được, bấm tải lại trang.</p>' : x.length ? x.map(f).join("") : `<p class="muted">${t}</p>`);
+    const kpi = (n, t, href) => `<a class="kpi" href="${href}"><span>${t}</span><b>${n ?? "–"}</b></a>`;
+    $("#cards").innerHTML = kpi(d.moi_7_ngay, "Khách mới 7 ngày", "#/khach") + kpi(d0 ? money(d.doanh_thu_30_ngay) : null, "Đã thu 30 ngày", "#/don?st=da-thanh-toan") + kpi(d.don_cho, "Đơn chờ thanh toán", "#/don") + kpi(d.dang_nhan, "Đang nhận email", "#/khach?st=dang-nhan");
+    const now = new Date();
+    $("#d-viec").innerHTML = `<div class="ph"><h3>Việc của tôi</h3><a href="#/viec">Xem tất cả</a></div>` + no(tk, "Không có việc nào đang mở.", (t) => `<label class="li"><input type="checkbox" data-xong="${t.id}"><span class="grow">${esc(t.title)}${t.td_contacts ? `<small>${esc(cname(t.td_contacts))}</small>` : ""}</span><small class="${t.due_at && new Date(t.due_at) < now ? "late" : ""}">${fmtDate(t.due_at)}</small></label>`);
+    $("#d-lich").innerHTML = `<div class="ph"><h3>Lịch hẹn sắp tới</h3><a href="#/lich">Mở lịch</a></div>` + no(bk, "Chưa có lịch hẹn.", (b) => `<a class="li" href="${b.contact_id ? "#/khach/" + b.contact_id : "#/lich"}"><span class="grow">${esc(b.name)}</span><small>${fmtDate(b.start_at)}</small></a>`);
+    $("#d-khach").innerHTML = `<div class="ph"><h3>Khách mới nhất</h3><a href="#/khach">Xem tất cả</a></div>` + no(ct, "Chưa có khách nào.", (c) => `<a class="li" href="#/khach/${c.id}"><i class="av">${esc(initials(cname(c)))}</i><span class="grow">${esc(cname(c))}<small>${esc(c.source || "")}</small></span>${pill(c.status)}</a>`);
+    $("#d-viec").addEventListener("change", async (e) => { const t = e.target.dataset.xong; if (!t) return; e.target.disabled = true; try { await must(sb.from("td_tasks").update({ status: "xong" }).eq("id", t)); toast("Đã xong việc"); e.target.closest(".li").classList.add("done"); } catch (_) { e.target.checked = false; e.target.disabled = false; } });
+    // Các bước dựng shop: đọc từ dữ liệu thật, xong hết thì tự ẩn. Bước nào chưa đọc được thì không tính.
+    const steps = isBoss() ? [
+      [pg && pg.some((x) => x.status === "chay"), "Đăng một trang thu khách", "#/pheu"], [wi && !!wi.bank_account, "Nhập tài khoản nhận tiền", "#/cai-dat"],
+      [chs === null ? null : [].concat(chs).some((x) => x && x.kind !== "google" && x.status === "hoat-dong"), "Nối Trang Facebook hoặc Zalo OA", "#/ket-noi"],
+      [cp && cp.some((x) => x.active), "Bật một chiến dịch", "#/tu-dong"], [d0 && d.khach > 0, "Có khách đầu tiên", "#/khach"],
+    ].filter((x) => x[0] !== null) : [];
+    const done = steps.filter((x) => x[0]).length;
+    $("#d-bd").innerHTML = steps.length && done < steps.length ? `<div class="panel"><div class="ph"><h3>Dựng shop</h3><small>${done}/${steps.length} bước</small></div><progress max="${steps.length}" value="${done}">${done}/${steps.length}</progress>${steps.map(([ok, t, h]) => `<a class="li ${ok ? "done" : ""}" href="${h}"><i class="tick">${ok ? "✓" : ""}</i><span class="grow">${t}</span></a>`).join("")}</div>` : "";
+    const row = (t, v) => `<div class="li"><span class="grow">${t}</span><b>${v ?? "–"}</b></div>`;
+    $("#d-so").innerHTML = `<div class="ph"><h3>Tình trạng</h3></div>` + row("Tổng số khách", d.khach) + row("Chờ xác nhận email", d.cho_xac_nhan) + row("Lượt xem trang phễu", d.luot_xem) + row("Tin Messenger 7 ngày", d.tin_bot_7_ngay) + row("Thư đến hạn chờ gửi", d.cho_gui)
+      + (st ? row("Thư đã gửi hôm nay", `${st.today}/${st.cap}`) + `<p class="muted">${st.mail ? "Gửi email đã sẵn sàng." : "Gửi email chưa bật cho shop này."}</p>` : '<p class="muted">Chưa đọc được tình trạng gửi email.</p>');
   }
 
   // ===== Phễu =====
@@ -339,7 +399,7 @@
 
   function newFunnel(onCreated) {
     modal("Tạo trang nhanh", `
-      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || state.isOwner).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
+      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || (state.isOwner && CHO_THUE)).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
       <div class="row"><label class="f">Tên phễu (chỉ anh thấy)<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
       <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label></div>
       <label class="f">Sản phẩm / dịch vụ<input name="product" required maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
@@ -413,7 +473,7 @@
         `<h4>Bán thêm</h4><div class="row">${inp("bump_product", "Món kèm (tích thêm khi đặt, tuỳ chọn)")}${inp("bump_price", "Giá món kèm (đồng)", 'type="number" min="0" step="1000" data-num')}</div>` + inp("bump_text", "Một câu mời mua món kèm") +
         `<div class="f"><label class="chk"><input type="checkbox" data-bool="allow_coupon" ${b.allow_coupon ? "checked" : ""}> Cho nhập mã giảm giá (tạo mã ở mục Đơn hàng)</label></div>` +
         inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") +
-        (state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
+        (CHO_THUE && state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
         `<p class="muted">Khách đặt xong sẽ thấy mã QR chuyển khoản đúng số tiền, nội dung là mã đơn. Tài khoản nhận tiền đặt ở mục Cài đặt. Đơn hiện ở mục Đơn hàng.</p>`; break;
       case "features": body = `<label class="f">Mỗi dòng một thẻ: Icon | Tiêu đề | Mô tả (icon là một emoji, có thể bỏ)<textarea data-k="items" data-lines rows="5">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: 🍃 | Chè sạch | Hái và sao thủ công. Chỉ ghi điều đúng sự thật.</p>`; break;
       case "faq": body = inp("title", "Tiêu đề phần này") + `<label class="f">Mỗi dòng một câu: Câu hỏi | Trả lời<textarea data-k="items" data-lines rows="6">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: Giao hàng mất bao lâu? | 2 đến 4 ngày tuỳ nơi nhận.</p>`; break;
@@ -449,7 +509,7 @@
           <button class="btn primary" id="save">Lưu bước này</button><span class="muted" id="dirty"></span><button class="btn danger sm" id="delp">Xoá bước</button>
           <span class="vb-dev"><button type="button" class="btn sm" id="dev-d" title="Xem trên máy tính">💻</button><button type="button" class="btn sm" id="dev-m" title="Xem trên điện thoại">📱</button></span></div></div>
         <div class="vb">
-          <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || state.isOwner).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
+          <div class="vb-pal"><h4>Kéo khối vào trang</h4><div class="vb-pal-grid">${Object.entries(BLOCKS).filter(([k]) => k !== "trial" || (state.isOwner && CHO_THUE)).map(([k, v]) => `<div class="vb-it" draggable="true" data-type="${k}" title="Kéo thả vào trang, hoặc bấm để thêm"><span class="vb-ic">${VBI[k] || "▫"}</span><span>${esc(v.label)}</span></div>`).join("")}</div>
             <p class="muted">Kéo khối thả vào trang. Bấm vào khối đã có trên trang để sửa. <b>Bấm đúp vào chữ</b> (tiêu đề, đoạn chữ, nút) để gõ ngay trên trang.</p></div>
           <div class="vb-page"><div id="pv"></div><div class="vb-dropend">＋ Kéo khối từ cột bên trái thả vào đây để thêm xuống cuối trang</div><div id="dropline"></div></div>
           <div class="vb-side" id="side"></div>
@@ -761,6 +821,43 @@
     });
   }
 
+  function addContact() {
+    modal("Thêm khách", `
+      <label class="f">Họ tên<input name="name" maxlength="80"></label>
+      <label class="f">Email<input name="email" type="email"></label>
+      <label class="f">Số điện thoại<input name="phone"></label>
+      <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags"></label>
+      <label class="f">Ghi chú<textarea name="notes" rows="2"></textarea></label>
+      <p class="muted">Khách thêm tay chỉ được lưu liên lạc. Muốn gửi email marketing, khách phải tự đăng ký và bấm xác nhận qua một phễu (luật chống thư rác).</p>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        if (!v("email") && !v("phone")) { toast("Cần email hoặc số điện thoại", true); return false; }
+        const r = await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }).select("id").single());
+        toast("Đã thêm khách"); location.hash = "#/khach/" + r.id;
+      });
+  }
+  // Chọn nhiều khách: gắn nhãn, bỏ nhãn, bỏ vào thùng rác
+  function bindBulk(rows) {
+    const bar = $("#bulk"); if (!bar) return;
+    const picked = () => $$("[data-ck]:checked").map((x) => rows.find((r) => r.id === Number(x.dataset.ck)));
+    const sync = () => { const n = picked().length; bar.hidden = !n; $("b", bar).textContent = `Đã chọn ${n} khách`; $("#ckAll").checked = n === rows.length; };
+    $("#list").addEventListener("change", (e) => { if (e.target.id === "ckAll") $$("[data-ck]").forEach((x) => { x.checked = e.target.checked; }); sync(); });
+    const each = async (list, f) => { let ok = 0; for (const c of list) { const { error } = await f(c); if (error) { toast(`Đã làm ${ok}/${list.length} khách, dừng vì: ${error.message}`, true); return; } ok++; } toast(`Đã cập nhật ${ok} khách`); };
+    const upd = (c, v) => sb.from("td_contacts").update(v).eq("id", c.id);
+    bar.addEventListener("click", (e) => {
+      const k = e.target.dataset.b, list = picked(); if (!k || !list.length) return;
+      if (k === "xoa") {
+        if (confirm(`Bỏ ${list.length} khách vào thùng rác? Chuỗi email đang chạy của họ sẽ dừng. Lấy lại được ở Thùng rác.`)) each(list, (c) => upd(c, { deleted_at: new Date().toISOString() })).then(route);
+        return;
+      }
+      const add = k === "gan";
+      modal(`${add ? "Gắn" : "Bỏ"} nhãn cho ${list.length} khách`, `<label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="t" required></label>${add ? '<p class="muted">Chiến dịch đang bật mà bắt đầu bằng nhãn này sẽ chạy cho các khách đã chọn.</p>' : ""}`, async (m) => {
+        const t = tagList($("[name=t]", m).value); if (!t.length) return false;
+        await each(list, (c) => upd(c, { tags: add ? [...new Set([...(c.tags || []), ...t])] : (c.tags || []).filter((x) => !t.includes(x)) })); route();
+      }, add ? "Gắn nhãn" : "Bỏ nhãn");
+    });
+  }
+
   async function contacts() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
     const main = shell("khach", `<div class="head"><h1>Khách hàng</h1><div class="row"><button class="btn" id="imp">Nhập file</button><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
@@ -777,25 +874,14 @@
     if (Number(q.get("dm")) > 0) query = query.gte("score", Number(q.get("dm")));
     const { data: rows, count, error } = await query;
     if (error) return toast(error.message, true);
-    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><table class="tbl"><thead><tr><th>Khách</th><th>Liên lạc</th><th>Trạng thái</th><th>Điểm</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>
-      ${rows.map((c) => `<tr><td><a href="#/khach/${c.id}"><b>${esc(c.name || "(chưa có tên)")}</b></a><div class="muted">${esc(c.source || "")}</div></td>
+    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><div class="bulk" id="bulk" hidden><b></b><button class="btn sm" data-b="gan">Gắn nhãn</button><button class="btn sm" data-b="bo">Bỏ nhãn</button><button class="btn sm danger" data-b="xoa">Bỏ vào thùng rác</button></div><table class="tbl"><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="Chọn tất cả khách đang hiện"></th><th>Khách</th><th>Liên lạc</th><th>Trạng thái</th><th>Điểm</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>
+      ${rows.map((c) => `<tr><td class="ck"><input type="checkbox" data-ck="${c.id}" aria-label="Chọn ${esc(cname(c))}"></td><td><a href="#/khach/${c.id}"><b>${esc(c.name || "(chưa có tên)")}</b></a><div class="muted">${esc(c.source || "")}</div></td>
         <td>${esc(c.email || "")}<div>${esc(c.phone || "")}</div></td><td>${pill(c.status)}</td><td><b>${c.score || 0}</b></td>
         <td>${(c.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td class="muted">${fmtDate(c.created_at)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có khách nào${s || q.get("st") || q.get("tg") ? " khớp bộ lọc" : ""}.</div>`;
     const apply = () => { const p = new URLSearchParams(); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); if (Number($("#dm").value) > 0) p.set("dm", $("#dm").value); if ($("#sx").checked) p.set("sx", "diem"); location.hash = "#/khach?" + p; };
     $("#s").addEventListener("change", apply); $("#st").addEventListener("change", apply); $("#tg").addEventListener("change", apply); $("#dm").addEventListener("change", apply); $("#sx").addEventListener("change", apply);
-    $("#add").addEventListener("click", () => modal("Thêm khách", `
-      <label class="f">Họ tên<input name="name" maxlength="80"></label>
-      <label class="f">Email<input name="email" type="email"></label>
-      <label class="f">Số điện thoại<input name="phone"></label>
-      <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags"></label>
-      <label class="f">Ghi chú<textarea name="notes" rows="2"></textarea></label>
-      <p class="muted">Khách thêm tay chỉ được lưu liên lạc. Muốn gửi email marketing, khách phải tự đăng ký và bấm xác nhận qua một phễu (luật chống thư rác).</p>`,
-      async (m) => {
-        const v = (n) => $(`[name=${n}]`, m).value.trim();
-        if (!v("email") && !v("phone")) { toast("Cần email hoặc số điện thoại", true); return false; }
-        await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }));
-        route();
-      }));
+    $("#add").addEventListener("click", addContact);
+    bindBulk(rows);
     $("#imp").addEventListener("click", importContacts);
     $("#csv").addEventListener("click", async () => {
       const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).is("deleted_at", null).order("created_at").limit(10000));
@@ -857,6 +943,7 @@
     return `<div class="tl ${r.kind}"><span class="tl-ic" title="${esc(lb)}">${ic}</span><div><span class="muted">${fmtDate(r.at)}</span> ${text}</div></div>`;
   }
 
+  let _ctab = {};
   async function contactView(id) {
     const main = shell("khach", "Đang tải…");
     const c = await must(sb.from("td_contacts").select("*").eq("id", id).single());
@@ -875,9 +962,13 @@
     const total = paid.reduce((s, o) => s + Number(o.amount || 0), 0);
     const statusOpts = ["chi-luu", "da-huy"].concat(c.status === "dang-nhan" || c.status === "cho-xac-nhan" ? [c.status] : []);
     const pname = (u) => esc(ppl.find((p) => p.user_id === u)?.name || "");
-    main.innerHTML = `<a href="#/khach" class="muted">← Khách hàng</a><h1>${esc(cname(c))}</h1>
-      <p class="muted">${pill(c.status)} · ${c.score || 0} điểm · ${paid.length} đơn đã trả · tổng ${money(total)} · nguồn ${esc(c.source || "")} · từ ${fmtDate(c.created_at)}</p>
-      <div class="grid2"><div>
+    const tab = _ctab.id === c.id ? _ctab.tab : "hd";
+    main.innerHTML = `<a href="#/khach" class="muted">← Danh sách khách</a>
+      <div class="chead"><i class="av big">${esc(initials(cname(c)))}</i><div class="grow"><h1>${esc(cname(c))}</h1>
+        <p class="muted">${pill(c.status)} ${c.score || 0} điểm · ${paid.length} đơn đã trả · tổng ${money(total)} · nguồn ${esc(c.source || "chưa rõ")} · từ ${fmtDate(c.created_at)}</p></div>
+        <div class="row"><button class="btn" id="qnote">Ghi chú</button><button class="btn" id="addtask">Giao việc</button><button class="btn" id="addq">Báo giá</button>
+          ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">Nhắn Zalo</a>` : ""}</div></div>
+      <div class="rec"><div>
       <form class="panel" id="cf"><h3>Thông tin</h3>
         <label class="f">Họ tên<input name="name" value="${esc(c.name || "")}"></label>
         <label class="f">Email<input name="email" value="${esc(c.email || "")}" ${c.status === "dang-nhan" ? "readonly" : ""}></label>
@@ -888,30 +979,45 @@
         ${c.notes ? `<p class="muted pre">Ghi chú cũ: ${esc(c.notes)}</p>` : ""}
         <div class="row"><button class="btn primary">Lưu</button>
           ${c.status === "cho-xac-nhan" ? `<button type="button" class="btn" id="resend">Gửi lại thư xác nhận</button>` : ""}
-          ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">💬 Zalo</a>` : ""}
           <span class="grow"></span><button type="button" class="btn danger sm" id="del">Xoá khách</button></div>
       </form>
+      ${isBoss() ? `<div class="panel" id="gop"><h3>Gộp hồ sơ</h3><div id="gop-l"></div>
+        <button class="btn sm" id="gop-pick">Gộp với hồ sơ khác…</button>
+        <p class="muted small">Dùng khi một người có hai hồ sơ, vd. một từ Messenger, một từ trang đăng ký. Tin nhắn, đơn, ghi chú dồn về một chỗ. Tách lại được.</p></div>` : ""}
+      </div><div>
+      <div class="tabs" role="tablist" id="ctabs">${[["hd", "Hoạt động"], ["gc", "Ghi chú"], ["vc", `Việc (${tasks.length})`], ["mh", `Mua hàng (${orders.length})`], ["em", "Email"], ["qh", "Quan hệ"]].map(([k, t]) => `<button type="button" role="tab" data-t="${k}">${t}</button>`).join("")}</div>
+      <div data-p="hd">
+      <div class="panel"><h3>Dòng thời gian</h3><div class="chips" id="tf">${[["", "Tất cả"], ["noi", "Lời khách nói"], ["ghi-chu", "Ghi chú"], ["don", "Mua hàng"], ["thu", "Email"], ["viec", "Việc"]].map(([k, t], i) => `<button type="button" class="chip ${i ? "" : "on"}" data-f="${k}">${t}</button>`).join("")}</div><div id="tl">Đang tải…</div></div></div>
+      <div data-p="gc">
+      <form class="panel" id="nf"><h3>Ghi chú</h3><textarea name="body" rows="3" placeholder="Khách nói gì, thích gì, hẹn gì…"></textarea>
+        <div class="row"><label><input type="checkbox" name="pin"> Ghim</label><span class="grow"></span><button class="btn primary sm">Thêm ghi chú</button></div></form>
+      <div class="panel" id="tl-gc"></div></div>
+      <div data-p="vc">
+      <div class="panel"><h3>Việc đang mở (${tasks.length})</h3>${tasks.map((t) => `<p>${esc(t.title)} <span class="muted">${t.assignee ? "· " + pname(t.assignee) : ""}${t.due_at ? " · hạn " + fmtDate(t.due_at) : ""}</span> <span class="pill ${t.due_at && new Date(t.due_at) < new Date() ? "bad" : ""}">${TASK_ST[t.status]}</span></p>`).join("") || '<p class="muted">Không có.</p>'}</div>
+      </div>
+      <div data-p="mh">
+      <div class="panel"><h3>Mua hàng (${orders.length})</h3>${orders.length ? `<table class="tbl"><tr><th>Ngày</th><th>Sản phẩm</th><th>Tiền</th><th></th></tr>${orders.map((o) => `<tr><td>${fmtDate(o.created_at)}</td><td>${esc(o.product)}<div class="muted">${esc(o.code)}</div></td><td>${money(o.amount)}</td><td>${o.status === "da-thanh-toan" ? `<span class="pill ok">đã trả ${fmtDate(o.paid_at)}</span>` : o.status === "huy" ? '<span class="pill">huỷ</span>' : '<span class="pill warn">chờ trả</span>'} <a target="_blank" rel="noopener" href="/go/hoa-don/?t=${esc(o.token)}">hoá đơn</a></td></tr>`).join("")}</table>` : '<p class="muted">Chưa mua gì.</p>'}</div>
+      </div>
+      <div data-p="em">
+      <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
+      <div class="panel"><h3>Thư đã gửi</h3><div id="tl-em"></div></div></div>
+      <div data-p="qh">
       <div class="panel"><h3>Quan hệ</h3>
         <p><b>Người giới thiệu:</b> ${ref ? `<a href="#/khach/${ref.id}">${esc(cname(ref))}</a> <button class="btn sm" id="unref">Bỏ</button>` : `<span class="muted">chưa có</span> <button class="btn sm" id="setref">Chọn</button>`}</p>
         <p><b>Đã giới thiệu (${kids.length}):</b> ${kids.length ? kids.map((k) => `<a href="#/khach/${k.id}">${esc(cname(k))}</a>`).join(", ") : '<span class="muted">chưa có</span>'}</p>
         <div><b>Người thân, công ty, quen biết:</b>${links.map((l) => { const o = others.find((x) => x.id === (l.a === c.id ? l.b : l.a)); return `<p>${esc(l.label)}: <a href="#/khach/${o?.id}">${esc(cname(o))}</a> <button class="btn sm" data-unlink="${l.id}">Bỏ</button></p>`; }).join("") || ' <span class="muted">chưa có</span>'}</div>
         <button class="btn sm" id="addlink">+ Thêm quan hệ</button></div>
-      ${isBoss() ? `<div class="panel" id="gop"><h3>Gộp hồ sơ</h3><div id="gop-l"></div>
-        <button class="btn sm" id="gop-pick">Gộp với hồ sơ khác…</button>
-        <p class="muted small">Dùng khi một người có hai hồ sơ, vd. một từ Messenger, một từ trang đăng ký. Tin nhắn, đơn, ghi chú dồn về một chỗ. Tách lại được.</p></div>` : ""}
-      <div class="panel"><h3>Mua hàng (${orders.length})</h3>${orders.length ? `<table class="tbl"><tr><th>Ngày</th><th>Sản phẩm</th><th>Tiền</th><th></th></tr>${orders.map((o) => `<tr><td>${fmtDate(o.created_at)}</td><td>${esc(o.product)}<div class="muted">${esc(o.code)}</div></td><td>${money(o.amount)}</td><td>${o.status === "da-thanh-toan" ? `<span class="pill ok">đã trả ${fmtDate(o.paid_at)}</span>` : o.status === "huy" ? '<span class="pill">huỷ</span>' : '<span class="pill warn">chờ trả</span>'} <a target="_blank" rel="noopener" href="/go/hoa-don/?t=${esc(o.token)}">hoá đơn</a></td></tr>`).join("")}</table>` : '<p class="muted">Chưa mua gì.</p>'}
-        <button class="btn sm" id="addq">+ Lập báo giá</button></div>
-      <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
-      </div><div>
-      <form class="panel" id="nf"><h3>Ghi chú</h3><textarea name="body" rows="3" placeholder="Khách nói gì, thích gì, hẹn gì…"></textarea>
-        <div class="row"><label><input type="checkbox" name="pin"> Ghim</label><span class="grow"></span><button class="btn primary sm">Thêm ghi chú</button></div></form>
-      <div class="panel"><h3>Việc đang mở (${tasks.length})</h3>${tasks.map((t) => `<p>${esc(t.title)} <span class="muted">${t.assignee ? "· " + pname(t.assignee) : ""}${t.due_at ? " · hạn " + fmtDate(t.due_at) : ""}</span> <span class="pill ${t.due_at && new Date(t.due_at) < new Date() ? "bad" : ""}">${TASK_ST[t.status]}</span></p>`).join("") || '<p class="muted">Không có.</p>'}
-        <button class="btn sm" id="addtask">+ Giao việc về khách này</button></div>
-      <div class="panel"><h3>Dòng thời gian</h3><div class="chips" id="tf">${[["", "Tất cả"], ["noi", "Lời khách nói"], ["ghi-chu", "Ghi chú"], ["don", "Mua hàng"], ["thu", "Email"], ["viec", "Việc"]].map(([k, t], i) => `<button type="button" class="chip ${i ? "" : "on"}" data-f="${k}">${t}</button>`).join("")}</div><div id="tl">Đang tải…</div></div>
+      </div>
       </div></div>`;
+    const showTab = (k) => { _ctab = { id: c.id, tab: k }; $$("#ctabs [data-t]").forEach((x) => { x.classList.toggle("on", x.dataset.t === k); x.setAttribute("aria-selected", String(x.dataset.t === k)); }); $$("[data-p]", main).forEach((x) => { x.hidden = x.dataset.p !== k; }); };
+    showTab(tab);
+    $("#ctabs").addEventListener("click", (e) => { if (e.target.dataset.t) showTab(e.target.dataset.t); });
+    $("#qnote").addEventListener("click", () => { showTab("gc"); $("#nf textarea").focus(); });
     const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind);
     const draw = (f) => { const rows = tl.filter((r) => !f || (f === "noi" ? r.kind === "khach-noi" || r.kind === "shop-noi" : r.kind === f)); $("#tl").innerHTML = rows.map(tlLine).join("") || '<p class="muted">Chưa có.</p>'; };
     draw("");
+    const only = (k) => tl.filter((r) => r.kind === k).map(tlLine).join("") || '<p class="muted">Chưa có.</p>';
+    $("#tl-gc").innerHTML = only("ghi-chu"); $("#tl-em").innerHTML = only("thu");
     $("#tf").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; $$("#tf .chip").forEach((x) => x.classList.toggle("on", x === b)); draw(b.dataset.f); });
     $("#cf").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1798,7 +1904,7 @@
 
   // ===== Mã giảm giá =====
   async function coupons() {
-    const main = shell("don", `<a href="#/don" class="muted">← Đơn hàng</a><div class="head"><h1>Mã giảm giá</h1><button class="btn primary" id="new">+ Mã mới</button></div>
+    const main = shell("ma-giam-gia", `<div class="head"><h1>Mã giảm giá</h1><button class="btn primary" id="new">+ Mã mới</button></div>
       <p class="muted">Khách gõ mã ở khung đặt hàng (bật "Cho nhập mã giảm giá" trong khối Đặt hàng). Mỗi đơn dùng một lượt.</p><div id="list">Đang tải…</div>`);
     const rows = await must(sb.from("td_coupons").select("*").eq("workspace_id", W()).is("deleted_at", null).order("created_at", { ascending: false }));
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Mã</th><th>Giảm</th><th>Đã dùng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
