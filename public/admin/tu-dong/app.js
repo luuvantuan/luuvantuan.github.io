@@ -1061,9 +1061,38 @@
     } else if (r.kind === "khach-noi" || r.kind === "shop-noi") text = `<span class="muted">${esc(r.title)}:</span> ${text}`;
     else if (r.kind === "viec") text = `${text} <span class="pill">${TASK_ST[r.title] || esc(r.title)}</span>`;
     else if (r.kind === "don") text = `${text} <span class="pill ${r.title === "da-thanh-toan" ? "ok" : ""}">${r.title === "da-thanh-toan" ? "đã trả" : r.title === "huy" ? "huỷ" : "chờ trả"}</span>`;
-    else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
+    else if (r.kind === "thu" && r.title === "thu-rieng") {
+      let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
+      text = `<details><summary>Thư riêng · <b>${esc(d.subject)}</b></summary><div class="pre">${esc(d.body)}</div></details>`;
+    } else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
     else if (r.kind === "ghi-chu") text = `${r.title === "ghim" ? "📌 " : ""}<span class="pre">${text}</span>${r.who ? ` <span class="muted">· ${esc(r.who)}</span>` : ""}`;
     return `<div class="tl ${r.kind}"><span class="tl-ic" title="${esc(lb)}">${ic}</span><div><span class="muted">${fmtDate(r.at)}</span> ${text}</div></div>`;
+  }
+
+  // Thư riêng gửi một khách: hàm máy chủ "gui-thu"
+  const canMail = (c) => (!c.email ? "Khách này chưa có email. Điền email ở khung Thông tin rồi bấm Lưu." : c.status === "da-huy" ? "Khách này đã chọn không nhận thư nữa." : "");
+  function mailForm(c) {
+    const why = canMail(c); if (why) return toast(why, true);
+    const nhap = "thu-nhap-" + c.id; let cu = {}; try { cu = JSON.parse(sessionStorage.getItem(nhap) || "{}"); } catch (_) { /* bỏ qua */ }
+    const m = modal(`Gửi email cho ${cname(c)}`, `<p class="muted">Tới: <b>${esc(c.email)}</b></p>
+      <label class="f">Tiêu đề<input name="subject" required maxlength="200" value="${esc(cu.subject || "")}"></label>
+      <label class="f">Nội dung (gõ {ten} để chèn tên khách)<textarea name="body" rows="10" required maxlength="20000">${esc(cu.body || `Chào ${c.name || "bạn"},\n\n`)}</textarea></label>
+      <p class="muted small">Gửi ngay cho một mình khách này. Cuối thư có sẵn dòng cho khách chọn không nhận nữa.</p>`,
+      async (m) => {
+        const v = (n) => $(`[name=${n}]`, m).value.trim();
+        try {
+          const { data: ss } = await sb.auth.getSession();
+          const res = await fetch(SB_URL + "/functions/v1/gui-thu", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (ss.session?.access_token || "") }, body: JSON.stringify({ contact_id: c.id, subject: v("subject"), body: v("body") }) });
+          const j = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(j.error || "Lỗi " + res.status);
+          sessionStorage.removeItem(nhap); _ctab = { id: c.id, tab: "em" };
+          toast(`Đã gửi tới ${j.to}`); route();
+        } catch (err) { toast(err.message === "Failed to fetch" ? "Mất mạng, thư chưa chắc đã gửi. Xem mục Thư đã gửi trước khi gửi lại." : err.message, true); return false; }
+      }, "Gửi thư");
+    $(".modal-box", m).classList.add("wide");
+    { const t = $("[name=body]", m); t.setSelectionRange(t.value.length, t.value.length); } // con trỏ nằm sau lời chào
+    // Giữ nháp trong tab này, lỡ đóng thì mở lại còn chữ
+    m.addEventListener("input", () => sessionStorage.setItem(nhap, JSON.stringify({ subject: $("[name=subject]", m).value, body: $("[name=body]", m).value })));
   }
 
   let _ctab = {};
@@ -1089,7 +1118,7 @@
     main.innerHTML = `<a href="#/khach" class="muted">← Danh sách khách</a>
       <div class="chead"><i class="av big">${esc(initials(cname(c)))}</i><div class="grow"><h1>${esc(cname(c))}</h1>
         <p class="muted">${pill(c.status)} ${c.score || 0} điểm · ${paid.length} đơn đã trả · tổng ${money(total)} · nguồn ${esc(c.source || "chưa rõ")} · từ ${fmtDate(c.created_at)}</p></div>
-        <div class="row"><button class="btn" id="qnote">Ghi chú</button><button class="btn" id="addtask">Giao việc</button><button class="btn" id="addq">Báo giá</button>
+        <div class="row"><button class="btn primary" id="mail1">Gửi email</button><button class="btn" id="qnote">Ghi chú</button><button class="btn" id="addtask">Giao việc</button><button class="btn" id="addq">Báo giá</button>
           ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">Nhắn Zalo</a>` : ""}</div></div>
       <div class="rec"><div>
       <form class="panel" id="cf"><h3>Thông tin</h3>
@@ -1123,7 +1152,7 @@
       </div>
       <div data-p="em">
       <div class="panel"><h3>Chuỗi email</h3>${en.length ? en.map((e) => `<p>${esc(e.td_sequences?.name)}: ${e.status === "dang-chay" ? `thư số ${e.next_position} lúc ${fmtDate(e.next_at)}` : e.status === "xong" ? "đã xong" : "đã dừng"}</p>`).join("") : '<p class="muted">Chưa vào chuỗi nào.</p>'}</div>
-      <div class="panel"><h3>Thư đã gửi</h3><div id="tl-em"></div></div></div>
+      <div class="panel"><div class="ph"><h3>Thư đã gửi</h3><button class="btn sm" id="mail2">+ Viết thư</button></div><div id="tl-em"></div></div></div>
       <div data-p="qh">
       <div class="panel"><h3>Quan hệ</h3>
         <p><b>Người giới thiệu:</b> ${ref ? `<a href="#/khach/${ref.id}">${esc(cname(ref))}</a> <button class="btn sm" id="unref">Bỏ</button>` : `<span class="muted">chưa có</span> <button class="btn sm" id="setref">Chọn</button>`}</p>
@@ -1135,8 +1164,9 @@
     const showTab = (k) => { _ctab = { id: c.id, tab: k }; $$("#ctabs [data-t]").forEach((x) => { x.classList.toggle("on", x.dataset.t === k); x.setAttribute("aria-selected", String(x.dataset.t === k)); }); $$("[data-p]", main).forEach((x) => { x.hidden = x.dataset.p !== k; }); };
     showTab(tab);
     $("#ctabs").addEventListener("click", (e) => { if (e.target.dataset.t) showTab(e.target.dataset.t); });
+    $("#mail1").addEventListener("click", () => mailForm(c)); $("#mail2").addEventListener("click", () => mailForm(c));
     $("#qnote").addEventListener("click", () => { showTab("gc"); $("#nf textarea").focus(); });
-    const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind);
+    const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind && !(r.kind === "thu" && r.title === "thu-rieng")).map((r) => (r.kind === "su-kien" && r.title === "thu-rieng" ? { ...r, kind: "thu" } : r));
     const draw = (f) => { const rows = tl.filter((r) => !f || (f === "noi" ? r.kind === "khach-noi" || r.kind === "shop-noi" : r.kind === f)); $("#tl").innerHTML = rows.map(tlLine).join("") || '<p class="muted">Chưa có.</p>'; };
     draw("");
     const only = (k) => tl.filter((r) => r.kind === k).map(tlLine).join("") || '<p class="muted">Chưa có.</p>';
