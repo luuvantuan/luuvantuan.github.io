@@ -1187,13 +1187,21 @@
     else if (r.kind === "thu" && r.title === "thu-rieng") {
       let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
       text = `<details><summary>Thư riêng · <b>${esc(d.subject)}</b></summary><div class="pre">${esc(d.body)}</div></details>`;
-    } else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
+    } else if (r.kind === "thu" && (r.title === "den" || r.title === "di")) text = `<details><summary><b>${r.title === "den" ? "Khách gửi" : "Mình gửi"}</b> · ${esc((r.body || "").replace(/\s+/g, " ").slice(0, 80))}</summary><div class="pre">${text}</div></details>`;
+    else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
     else if (r.kind === "ghi-chu") text = `${r.title === "ghim" ? "📌 " : ""}<span class="pre">${text}</span>${r.who ? ` <span class="muted">· ${esc(r.who)}</span>` : ""}`;
     return `<div class="tl ${r.kind}"><span class="tl-ic" title="${esc(lb)}">${ic}</span><div><span class="muted">${fmtDate(r.at)}</span> ${text}</div></div>`;
   }
 
   // Thư riêng gửi một khách: hàm máy chủ "gui-thu"
   const canMail = (c) => (!c.email ? "Khách này chưa có email. Điền email ở khung Thông tin rồi bấm Lưu." : c.status === "da-huy" ? "Khách này đã chọn không nhận thư nữa." : "");
+  async function guiThu(contact_id, subject, body) {
+    const { data: ss } = await sb.auth.getSession();
+    const res = await fetch(SB_URL + "/functions/v1/gui-thu", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (ss.session?.access_token || "") }, body: JSON.stringify({ contact_id, subject, body }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "Lỗi " + res.status);
+    return j;
+  }
   function mailForm(c) {
     const why = canMail(c); if (why) return toast(why, true);
     const nhap = "thu-nhap-" + c.id; let cu = {}; try { cu = JSON.parse(sessionStorage.getItem(nhap) || "{}"); } catch (_) { /* bỏ qua */ }
@@ -1204,10 +1212,7 @@
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         try {
-          const { data: ss } = await sb.auth.getSession();
-          const res = await fetch(SB_URL + "/functions/v1/gui-thu", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (ss.session?.access_token || "") }, body: JSON.stringify({ contact_id: c.id, subject: v("subject"), body: v("body") }) });
-          const j = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(j.error || "Lỗi " + res.status);
+          const j = await guiThu(c.id, v("subject"), v("body"));
           sessionStorage.removeItem(nhap); _ctab = { id: c.id, tab: "em" };
           toast(`Đã gửi tới ${j.to}`); route();
         } catch (err) { toast(err.message === "Failed to fetch" ? "Mất mạng, thư chưa chắc đã gửi. Xem mục Thư đã gửi trước khi gửi lại." : err.message, true); return false; }
@@ -1289,7 +1294,12 @@
     $("#ctabs").addEventListener("click", (e) => { if (e.target.dataset.t) showTab(e.target.dataset.t); });
     $("#mail1").addEventListener("click", () => mailForm(c)); $("#mail2").addEventListener("click", () => mailForm(c));
     $("#qnote").addEventListener("click", () => { showTab("gc"); $("#nf textarea").focus(); });
-    const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind && !(r.kind === "thu" && r.title === "thu-rieng")).map((r) => (r.kind === "su-kien" && r.title === "thu-rieng" ? { ...r, kind: "thu" } : r));
+    const tl = [].concat((await sb.rpc("td_contact_timeline", { p_contact: c.id, p_limit: 300 })).data || []).filter((r) => r && r.kind && !(r.kind === "thu" && r.title === "thu-rieng")).map((r) => (r.kind === "su-kien" && r.title === "thu-rieng" ? { ...r, kind: "thu" } : r))
+      .map((r, i, all) => { // email đến và đi (Gmail) xếp vào mục Email; thư riêng đã có dòng riêng thì không hiện hai lần
+        if (r.title !== "email" || (r.kind !== "khach-noi" && r.kind !== "shop-noi")) return r;
+        const trung = r.kind === "shop-noi" && all.some((x) => { if (x.title !== "thu-rieng") return false; try { return JSON.parse(x.body).body === r.body; } catch (_) { return false; } });
+        return trung ? null : { ...r, kind: "thu", title: r.kind === "khach-noi" ? "den" : "di" };
+      }).filter(Boolean);
     const draw = (f) => { const rows = tl.filter((r) => !f || (f === "noi" ? r.kind === "khach-noi" || r.kind === "shop-noi" : r.kind === f)); $("#tl").innerHTML = rows.map(tlLine).join("") || '<p class="muted">Chưa có.</p>'; };
     draw("");
     const only = (k) => tl.filter((r) => r.kind === k).map(tlLine).join("") || '<p class="muted">Chưa có.</p>';
@@ -2668,10 +2678,17 @@
         <b>${esc(cname(r))}</b>${r.unread ? `<span class="badge">${r.unread}</span>` : ""}
         <div class="muted">${KENH[r.channel] || esc(r.channel)} · ${fmtDate(r.last_at)}${r.assignee ? " · " + esc(pname(r.assignee)) : ""}</div>
         <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc((r.last_text || "").slice(0, 90))}</div></a>`).join("")
-        : `<p class="muted">${loc === "mo" ? "Chưa có tin nhắn nào. Khi khách nhắn Trang Facebook hoặc Zalo OA đã nối, tin sẽ hiện ở đây." : "Không có cuộc trò chuyện nào."}</p>`;
+        : `<p class="muted">${loc === "mo" ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : "Không có cuộc trò chuyện nào."}</p>`;
       return rows;
     }
     const rows = await drawList();
+    // Lấy thư Gmail mới ngay khi mở, khỏi chờ lượt 5 phút
+    let msgsLai = null;
+    if (state.ws?.plan === "chu-nen-tang") fetch(SB_URL + "/functions/v1/doc-gmail", { method: "POST", body: "{}" }).then((r) => r.json()).then(async (j) => {
+      if (!location.hash.startsWith("#/hop-thu")) return;
+      if (j.error === "dang-nhap") toast("Gmail không cho đăng nhập, thư mới chưa về được. Báo em kiểm tra.", true);
+      if (j.them) { await msgsLai?.(); drawList(); }
+    }).catch(() => { /* lượt tự động sẽ lấy */ });
     if (!cid) { _inboxTimer = setInterval(() => { if (location.hash.startsWith("#/hop-thu")) drawList(); else clearInterval(_inboxTimer); }, 20000); return; }
     const c = await must(sb.from("td_contacts").select("id, name, email, phone, tags, meta").eq("id", cid).single());
     const st = (await sb.from("td_inbox_state").select("assignee, status").eq("workspace_id", W()).eq("contact_id", cid).maybeSingle()).data || { status: "mo" };
@@ -2685,27 +2702,32 @@
       ${kenhs.length ? `<form id="ibForm" class="ib-form"><div class="row"><select name="kenh">${kenhs.map((k) => `<option value="${k}" ${k === pick ? "selected" : ""}>${KENH[k]}</option>`).join("")}</select>
         <input name="subject" placeholder="Tiêu đề email" style="display:${pick === "email" ? "" : "none"}" class="grow"></div>
         <textarea name="text" rows="3" placeholder="Nhập câu trả lời… (Ctrl+Enter để gửi)" required></textarea>
-        <div class="row"><span class="muted sm">Messenger chỉ trả lời được trong 24 giờ, Zalo 48 giờ kể từ lúc khách nhắn.</span><span class="grow"></span><button class="btn primary">Gửi</button></div></form>`
+        <div class="row"><span class="muted sm" id="ibNote"></span><span class="grow"></span><button class="btn primary">Gửi</button></div></form>`
         : `<p class="muted">Khách này chưa có kênh nào để trả lời (chưa nhắn Messenger, Zalo và chưa có email).</p>`}`;
     async function drawMsgs() {
-      const ms = await must(sb.from("td_bot_messages").select("channel, direction, text, created_at, sent_by").eq("workspace_id", W()).eq("contact_id", cid).order("created_at", { ascending: false }).limit(200));
+      const ms = await must(sb.from("td_bot_messages").select("channel, direction, subject, text, created_at, sent_by, ext_id").eq("workspace_id", W()).eq("contact_id", cid).order("created_at", { ascending: false }).limit(200));
       const el = $("#ibMsgs"); if (!el) return;
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-      el.innerHTML = ms.reverse().map((m) => `<div class="bub ${m.direction === "ra" ? "out" : ""}"><div>${esc(m.text || "").replace(/\n/g, "<br>")}</div>
-        <span class="muted">${KENH[m.channel] || esc(m.channel)} · ${fmtDate(m.created_at)}${m.direction === "ra" ? " · " + (m.sent_by ? esc(pname(m.sent_by)) : "🤖 bot") : ""}</span></div>`).join("") || `<p class="muted">Chưa có tin nhắn.</p>`;
+      el.innerHTML = ms.reverse().map((m) => `<div class="bub ${m.direction === "ra" ? "out" : ""}">${m.subject ? `<b>${esc(m.subject)}</b>` : ""}<div>${esc(m.text || "").replace(/\n/g, "<br>")}</div>
+        <span class="muted">${KENH[m.channel] || esc(m.channel)} · ${fmtDate(m.created_at)}${m.direction === "ra" ? " · " + (m.sent_by ? esc(pname(m.sent_by)) : m.ext_id ? "Gmail" : "🤖 bot") : ""}</span></div>`).join("") || `<p class="muted">Chưa có tin nhắn.</p>`;
+      const cu = [...ms].reverse().find((m) => m.subject), td = $("#ibForm [name=subject]"); // ms đã đảo: cũ trước, mới sau
+      if (cu && td && !td.value) td.value = /^re:/i.test(cu.subject) ? cu.subject : "Re: " + cu.subject;
       if (atBottom || !el.dataset.done) { el.scrollTop = el.scrollHeight; el.dataset.done = "1"; }
       await sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, read_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     }
-    await drawMsgs(); drawList();
+    msgsLai = drawMsgs; await drawMsgs(); drawList();
     _inboxTimer = setInterval(async () => { if (!location.hash.startsWith("#/hop-thu/" + cid)) return clearInterval(_inboxTimer); await drawMsgs(); drawList(); }, 20000);
     $("#ibAs").addEventListener("change", async (e) => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, assignee: e.target.value || null, updated_at: new Date().toISOString() })); toast("Đã giao"); drawList(); });
     $("#ibDone").addEventListener("click", async () => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, status: st.status === "xong" ? "mo" : "xong", updated_at: new Date().toISOString() })); route(); });
     const f = $("#ibForm"); if (!f) return;
-    f.kenh.addEventListener("change", () => { f.subject.style.display = f.kenh.value === "email" ? "" : "none"; });
+    const doiKenh = () => { const em = f.kenh.value === "email"; f.subject.style.display = em ? "" : "none"; $("#ibNote").textContent = em ? "Khách thấy thư đến từ địa chỉ của shop." : f.kenh.value === "zalo" ? "Zalo chỉ cho trả lời trong 48 giờ kể từ lúc khách nhắn." : "Messenger chỉ cho trả lời trong 24 giờ kể từ lúc khách nhắn."; };
+    f.kenh.addEventListener("change", doiKenh); doiKenh();
     f.text.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) f.requestSubmit(); });
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); const btn = $("button.primary", f); btn.disabled = true;
-      try { await fn("tra-loi", { contact_id: cid, kenh: f.kenh.value, text: f.text.value, subject: f.subject.value }); f.text.value = ""; toast("Đã gửi"); await drawMsgs(); drawList(); }
+      try {
+        if (f.kenh.value === "email") await guiThu(cid, f.subject.value.trim() || `${state.ws?.name || "Shop"} trả lời bạn`, f.text.value);
+        else await fn("tra-loi", { contact_id: cid, kenh: f.kenh.value, text: f.text.value, subject: f.subject.value }); f.text.value = ""; toast("Đã gửi"); await drawMsgs(); drawList(); }
       catch (err) { toast(err.message, true); }
       btn.disabled = false;
     });

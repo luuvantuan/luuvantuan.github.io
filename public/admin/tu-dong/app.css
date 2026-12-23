@@ -370,3 +370,9 @@ details.panel summary{cursor:pointer;font-weight:600}
 .subnav .grp .drop{left:0;right:auto;top:100%;width:max-content;min-width:150px;border-radius:0 0 6px 6px;padding:4px}
 .subnav .grp .drop a{padding:5px 10px;border:0;font-weight:400;color:var(--fg)}.subnav .grp .drop a.on{color:var(--pri);font-weight:600}
 @media (max-width:700px){.subnav .grp{position:static}.subnav .grp .drop{left:12px;right:12px;width:auto}}
+
+/* Khung trả lời trong Hộp thư */
+.ib-form select,.ib-form input,.ib-form textarea{font:inherit;color:var(--fg);background:#fff;border:1px solid #cfd8d2;border-radius:6px;padding:6px 9px}
+.ib-form textarea{width:100%;box-sizing:border-box;margin:6px 0;resize:vertical}.ib-form .row{gap:8px;align-items:center;margin:0}
+.ib-form :is(select,input,textarea):focus{outline:2px solid #2f9e55;outline-offset:-1px}
+.bub{overflow-wrap:anywhere}
