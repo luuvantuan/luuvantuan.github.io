@@ -354,3 +354,10 @@ details.panel summary{cursor:pointer;font-weight:600}
 .pick,.chip{font-family:inherit}.pick{font-size:13px;line-height:1.35}
 .who{display:inline-flex;align-items:center;gap:8px;color:var(--fg)}.book td{vertical-align:middle}
 .subnav .sep{width:1px;height:16px;background:var(--line);margin:0 6px}.subnav a:nth-child(-n+2){font-weight:600;color:#17602d}.pick:disabled{opacity:.55;cursor:default}
+
+/* Kéo mục giữa các cột menu */
+.mcols{display:contents}.mcol{border-radius:5px;padding-bottom:14px}.mcol.over{background:#e6f4ea;box-shadow:0 0 0 2px #7fbf94}
+.mi{display:flex;align-items:center}.mi a{flex:1;min-width:0;cursor:grab}.mi.sc a::before{content:"↗ ";color:#7aa88a;font-size:11px}
+.mi button{border:0;background:none;color:var(--mut);font:14px/1 system-ui;padding:4px 6px;cursor:pointer;border-radius:4px}.mi button:hover{background:#fbe4e2;color:var(--bad)}
+.mtip{font-size:12px;color:var(--mut);padding:3px 7px;margin-right:auto}@media (hover:none){.mtip{display:none}}
+.book .nv{max-width:170px}.book .nv a{color:var(--fg)}.book .nv a.late{color:var(--bad);font-weight:600}.book th,.book td{padding-left:7px;padding-right:7px}
