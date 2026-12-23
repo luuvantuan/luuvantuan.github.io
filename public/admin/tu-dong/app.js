@@ -205,7 +205,7 @@
   const NAV = [
     ["Của tôi", [["", "Trang chủ"], ["viec", "Việc"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
     ["CRM", [["khach", "Khách hàng"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
-    ["Marketing", [["tu-dong", "Chiến dịch"], ["hang-loat", "Gửi hàng loạt"], ["email", "Chuỗi email"], ["pheu", "Trang & phễu"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
+    ["Marketing", [["tu-dong", "Chiến dịch"], ["hang-loat", "Gửi hàng loạt"], ["email", "Chuỗi email"], ["pheu", "Phễu bán hàng"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
     ["Bán hàng", [["don", "Đơn hàng"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
     ["Quản trị", [["cai-dat", "Cài đặt shop"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
   ];
@@ -295,7 +295,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -339,16 +339,72 @@
   }
 
   // ===== Phễu =====
+  // Thang giá trị: khách đi từ món miễn phí lên món đắt dần. Mỗi bậc hợp với một công thức phễu.
+  const LADDER = [
+    ["qua", "🎁", "Bậc 1: Quà miễn phí", "Đổi món quà lấy email, số điện thoại"],
+    ["moi", "🪝", "Bậc 2: Món mồi", "Món nhỏ dễ mua, rồi mời mua thêm"],
+    ["ban", "🛒", "Bậc 3: Món chính", "Món đem lại lợi nhuận chính"],
+    ["cao", "💎", "Bậc 4: Món cao giá", "Khách để lại số, shop gọi tư vấn"],
+  ];
+  const isLadder = (k) => LADDER.some((x) => x[0] === k);
+  const orderBlocks = (p) => (p.blocks || []).filter((b) => b.type === "order");
+  // Phễu tạo từ công thức có ghi sẵn bậc; phễu cũ thì đoán: có khung đặt hàng là món chính, còn lại là quà / thu khách
+  const rungOf = (pages) => pages.map((p) => p.theme?.ct).find(isLadder) || (pages.some((p) => orderBlocks(p).length) ? "ban" : "qua");
   async function funnels() {
-    const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Tạo trang nhanh</button></div><div id="list">Đang tải…</div>`);
-    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views)").eq("workspace_id", W()).is("deleted_at", null).is("td_pages.deleted_at", null).order("created_at", { ascending: false }));
-    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Lượt xem</th><th></th></tr></thead><tbody>
-      ${rows.map((f) => `<tr><td><a href="#/pheu/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
+    const main = shell("pheu", `<div class="head"><h1>Phễu</h1><button class="btn primary" id="new">+ Tạo phễu</button></div>
+      <p class="muted">Khách đi từ trái sang phải: nhận quà, mua món nhỏ, rồi tới món chính. Bậc nào còn trống là chỗ khách chưa có gì để đi tiếp.</p><div id="ladder" class="ladder"></div><div id="list">Đang tải…</div>`);
+    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views, position, blocks, theme)").eq("workspace_id", W()).is("deleted_at", null).is("td_pages.deleted_at", null).order("created_at", { ascending: false }));
+    rows.forEach((f) => { f.rung = rungOf(f.td_pages || []); });
+    $("#ladder", main).innerHTML = LADDER.map(([k, ic, t, d], i) => { const fs = rows.filter((f) => f.rung === k); return `<div class="rung r${i + 1}"><b>${ic} ${t}</b><span class="muted small">${d}</span>
+      ${fs.map((f) => `<a href="#/so-do/${f.id}">${f.status === "chay" ? "🟢" : "⚪"} ${esc(f.name)}</a>`).join("")}<button class="btn sm" data-new="${k}">+ Tạo</button></div>`; }).join("");
+    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Số bước</th><th>Lượt xem</th><th></th></tr></thead><tbody>
+      ${rows.map((f) => `<tr><td><a href="#/so-do/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
         <td>${esc(f.product || "")}</td><td>${f.status === "chay" ? '<span class="pill ok">Đang chạy</span>' : '<span class="pill">Nháp</span>'}</td>
-        <td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
-        <td class="right"><a class="btn sm" href="#/pheu/${f.id}">Sửa</a> ${f.status === "chay" ? `<a class="btn sm" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Xem</a>` : ""}</td></tr>`).join("")}
-      </tbody></table>` : `<div class="empty">Chưa có phễu nào. Bấm "+ Tạo trang nhanh", trả lời vài câu là có trang.</div>`;
-    $("#new", main).addEventListener("click", newFunnel);
+        <td>${(f.td_pages || []).length}</td><td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
+        <td class="right"><a class="btn sm" href="#/so-do/${f.id}">Sơ đồ</a> <a class="btn sm" href="#/pheu/${f.id}">Sửa</a> ${f.status === "chay" ? `<a class="btn sm" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Xem</a>` : ""}</td></tr>`).join("")}
+      </tbody></table>` : `<div class="empty">Chưa có phễu nào. Bấm "+ Tạo phễu", chọn công thức, điền vài ô là có đủ các bước.</div>`;
+    $("#new", main).addEventListener("click", () => newFunnel());
+    $("#ladder", main).addEventListener("click", (e) => { const k = e.target.dataset.new; if (k) newFunnel(null, k); });
+  }
+
+  // ===== Sơ đồ phễu: từng bước, bao nhiêu khách đi tiếp, bước nào ra tiền =====
+  async function funnelMap(id) {
+    const main = shell("pheu", "Đang tải…");
+    const f = await must(sb.from("td_funnels").select("*").eq("id", id).single());
+    const LIM = 1000;
+    const [pages, orders, leads] = await Promise.all([
+      must(sb.from("td_pages").select("*").eq("funnel_id", id).is("deleted_at", null).order("position").order("id")),
+      must(sb.from("td_orders").select("id, product, amount, status, bump").eq("funnel_id", id).is("deleted_at", null).neq("status", "huy").order("created_at", { ascending: false }).limit(LIM)),
+      sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", f.workspace_id).is("deleted_at", null).contains("tags", ["pheu:" + f.slug]).then((r) => r.count ?? 0),
+    ]);
+    // Đơn không ghi bước, nên xếp theo tên sản phẩm của khung đặt hàng trên từng bước
+    const left = new Set(orders);
+    const st = pages.map((p) => {
+      const names = orderBlocks(p).map((b) => String(b.product || "").trim().slice(0, 120)).filter(Boolean);
+      const os = orders.filter((o) => left.has(o) && names.some((n) => o.product === n || o.product.startsWith(n + " + ")));
+      os.forEach((o) => left.delete(o));
+      const paid = os.filter((o) => o.status === "da-thanh-toan");
+      return { p, sell: names.length > 0, form: (p.blocks || []).some((b) => b.type === "form"), bump: orderBlocks(p).some((b) => Number(b.bump_price) > 0), n: os.length, nb: os.filter((o) => o.bump).length, paid: paid.length, thu: paid.reduce((a, o) => a + Number(o.amount), 0) };
+    });
+    const sum = (l) => l.reduce((a, o) => a + Number(o.amount), 0);
+    const V = pages[0]?.views || 0, dat = sum(orders), thu = sum(orders.filter((o) => o.status === "da-thanh-toan"));
+    const buyers = st.find((x) => x.sell)?.n || 0;
+    const pct = (a, b) => (b > 0 ? Math.min(100, Math.round((100 * a) / b)) + "%" : "–");
+    const card = (n, t) => `<div class="card"><b>${n}</b><span>${t}</span></div>`;
+    main.innerHTML = `<a href="#/pheu" class="muted">← Phễu</a><div class="head"><div><h1>${esc(f.name)}</h1><div class="muted">luuvantuan.com/go/?p=${esc(f.slug)} · ${f.status === "chay" ? "đang chạy" : "nháp, khách chưa xem được"}</div></div>
+        <div class="row"><a class="btn primary" href="#/pheu/${f.id}">Sửa các trang</a>${f.status === "chay" ? `<a class="btn" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Mở trang</a>` : ""}</div></div>
+      <div class="cards">${card(V, "lượt xem bước đầu")}${card(leads, "khách để lại thông tin")}${card(orders.length, "đơn đã đặt")}${card(money(thu), "đã thu")}
+        ${card(buyers ? money(dat / buyers) : "–", "mỗi người mua đặt trung bình")}${card(V ? money(thu / V) : "–", "thu được trên mỗi lượt xem")}</div>
+      <div class="fmap">${st.map((x, i) => `${i ? `<div class="fm-ar"><b>${pct(x.p.views, st[i - 1].p.views)}</b><span>→</span></div>` : ""}
+        <a class="fm-st" href="#/pheu/${f.id}/${x.p.id}"><small class="muted">Bước ${i + 1}</small><b>${esc(x.p.title || "Không tên")}</b><span>👁 ${x.p.views} lượt xem</span>
+          ${x.sell ? `<span>🧾 ${x.n} đơn (${pct(x.n, x.p.views)})</span><span>💵 ${money(x.thu)} đã thu, ${x.paid} đơn</span>` : ""}${x.sell && x.bump ? `<span>➕ ${pct(x.nb, x.n)} lấy món kèm</span>` : ""}${x.form ? `<span>📝 có form để lại thông tin</span>` : ""}</a>`).join("") || `<div class="empty">Phễu chưa có bước nào.</div>`}</div>
+      ${left.size ? `<p class="muted small">Có ${left.size} đơn không khớp tên sản phẩm nào đang đặt trên các bước (thường do đổi tên sản phẩm sau khi đã bán). Các đơn này vẫn tính ở hàng số phía trên.</p>` : ""}
+      ${orders.length >= LIM ? `<p class="muted small">Chỉ tính ${LIM} đơn mới nhất.</p>` : ""}
+      <div class="panel"><h3>Đọc các con số này</h3>
+        <p><b>Thu được trên mỗi lượt xem</b> là số quan trọng nhất khi chạy quảng cáo: tiền trả cho một lượt vào trang phải thấp hơn số này, sau khi đã trừ giá vốn và phí giao hàng.</p>
+        <p><b>Mỗi người mua đặt trung bình</b> tăng lên nhờ món kèm và ưu đãi thêm, không cần kéo thêm khách.</p>
+        ${V < 100 ? `<p class="muted">Mới có ${V} lượt xem bước đầu, còn ít nên các tỉ lệ có thể nhảy nhiều. Chờ khoảng vài trăm lượt rồi hãy sửa trang theo số.</p>` : ""}
+        <p class="muted small">Lượt xem tính cả khi khách tải lại trang và khi anh tự mở xem. Đơn tính cả đơn chờ thanh toán, "đã thu" chỉ tính đơn đã trả tiền.</p></div>`;
   }
 
   function modal(title, body, onOk, okLabel = "Lưu") {
@@ -369,7 +425,7 @@
   }
 
   // ===== Trình tạo nhanh: trả lời vài câu hỏi là ra trang landing hoàn chỉnh (không bịa chữ: ô nào để trống thì khối đó không có) =====
-  const GOALS = { thu: "Thu khách: để lại tên, email, số điện thoại", qua: "Tặng quà để lấy email (tài liệu, mã giảm giá…)", ban: "Bán hàng: khách đặt và chuyển khoản bằng mã QR", "dung-thu": "Dùng thử miễn phí 14 ngày (chỉ trang của chủ nền tảng)" };
+  const GOALS = { qua: "🎁 Tặng quà lấy khách: đổi quà lấy email, số điện thoại", moi: "🪝 Món mồi: món nhỏ → món kèm → ưu đãi thêm → ưu đãi nhẹ hơn", ban: "🛒 Bán món chính: đặt hàng, có thể mời mua thêm", cao: "💎 Món cao giá: khách để lại số, shop gọi tư vấn", thu: "Chỉ thu khách: để lại tên, email, số điện thoại", "dung-thu": "Dùng thử miễn phí 14 ngày (chỉ trang của chủ nền tảng)" };
   function quickPages(v) {
     const lines = (v.benefits || "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 8);
     const zalo = String(v.zalo || "").replace(/\D/g, "");
@@ -377,39 +433,71 @@
     if (v.desc) hero.push({ type: "text", text: v.desc, align: "center" });
     if (/^https?:\/\//i.test(v.image || "")) hero.push({ type: "image", url: v.image, alt: v.product || v.name });
     const body = [];
+    if (v.story) body.push({ type: "text", text: v.story, align: "left" });
     if (lines.length) { body.push({ type: "heading", size: 2, text: "Bạn nhận được", align: "center" }, { type: "features", items: lines }); }
     const qa = (v.faq || "").split("\n").map((x) => x.trim()).filter((x) => x.includes("|")).slice(0, 10);
     const faq = qa.length ? [{ type: "faq", title: "Câu hỏi thường gặp", items: qa }] : [];
+    const sell = v.goal === "ban" || v.goal === "moi";
+    const num = (x) => Math.max(0, Math.round(Number(x) || 0));
+    // Ưu đãi thêm (sau khi đặt) và ưu đãi nhẹ hơn (khi khách từ chối): chỉ có khi điền đủ tên và giá
+    const oto = sell && v.oto && num(v.oto_price) ? { product: v.oto, price: num(v.oto_price), desc: v.oto_desc } : null;
+    const down = oto && v.down && num(v.down_price) ? { product: v.down, price: num(v.down_price), desc: v.down_desc } : null;
+    const order = (o) => ({ type: "order", title: "Đặt hàng", old_price: 0, allow_qty: true, need_address: true, button: "Đặt hàng", ...o });
     const cta = v.goal === "dung-thu"
       ? { type: "trial", title: "Dùng thử miễn phí 14 ngày", button: "Bắt đầu dùng thử" }
-      : v.goal === "ban"
-      ? { type: "order", title: "Đặt hàng", product: v.product || v.name, price: Number(v.price) || 0, old_price: 0, allow_qty: true, need_address: true, button: "Đặt hàng" }
+      : sell
+      ? order({ product: v.product || v.name, price: num(v.price), ...(v.bump && num(v.bump_price) ? { bump_product: v.bump, bump_price: num(v.bump_price), bump_text: v.bump_text || "" } : {}), ...(oto ? { upsell_text: "Xem ưu đãi dành cho người vừa đặt hàng" } : {}) })
+      : v.goal === "cao"
+      ? { type: "form", title: "Để lại số, shop gọi tư vấn cho bạn", fields: ["name", "phone", "email"], button: "Đăng ký tư vấn", after: "next" }
       : { type: "form", title: "Để lại thông tin của bạn", fields: ["name", "email", "phone"], button: "Gửi", after: "next" };
     const tail = [...faq, ...(zalo ? [{ type: "sticky", zalo, label: "Nhắn Zalo", phone: "", call_label: "Gọi ngay" }] : [])];
     const gift = /^https?:\/\//i.test(v.gift || "") ? [{ type: "button", label: "Tải quà tặng của bạn", action: "link", link: v.gift, align: "center" }] : [];
-    const thanks = v.goal === "ban"
-      ? [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Shop đã nhận đơn của bạn và sẽ liên hệ sớm.", align: "center" }]
-      : [{ type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" }, { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" }, ...gift];
-    const theme = { look: v.look || "xanh" };
-    return [
-      { position: 1, title: v.goal === "ban" ? "Trang bán hàng" : v.goal === "dung-thu" ? "Dùng thử" : "Trang đăng ký", blocks: [...hero, ...body, cta, ...tail], theme },
-      { position: 2, title: "Cảm ơn", blocks: thanks, theme },
+    const hi = { type: "heading", size: 1, text: "Cảm ơn bạn!", align: "center" };
+    const thanks = sell
+      ? [hi, { type: "text", text: "Shop đã nhận đơn của bạn và sẽ liên hệ sớm.", align: "center" }]
+      : v.goal === "cao"
+      ? [hi, { type: "text", text: "Shop đã nhận thông tin và sẽ gọi lại cho bạn.", align: "center" }]
+      : [hi, { type: "text", text: "Mình vừa gửi một email xác nhận. Bạn mở hộp thư và bấm nút xác nhận nhé (xem cả mục Quảng cáo hoặc Spam).", align: "center" }, ...gift];
+    const theme = { look: v.look || "xanh", ...(isLadder(v.goal) ? { ct: v.goal } : {}) };
+    // Trang ưu đãi sau khi đặt: nhận thì sang trang cảm ơn, từ chối thì sang bước kế (ưu đãi nhẹ hơn nếu có)
+    const offer = (o, skip) => [
+      { type: "heading", size: 1, text: `Mời bạn thêm: ${o.product}`, align: "center" },
+      { type: "text", text: o.desc || "Đơn của bạn đã được ghi nhận. Đây là ưu đãi dành cho người vừa đặt hàng.", align: "center" },
+      order({ title: "Thêm món này", product: o.product, price: o.price, allow_qty: false, button: "Lấy thêm món này", upsell_text: "Xong, sang trang cảm ơn", ...(skip ? { upsell_skip: skip } : {}) }),
+      { type: "button", label: "Không, cảm ơn", action: "next", link: "", align: "center", color: "#6b7280" },
     ];
+    const first = { ban: "Trang bán hàng", moi: "Trang bán món mồi", qua: "Trang nhận quà", cao: "Trang giới thiệu", "dung-thu": "Dùng thử" }[v.goal] || "Trang đăng ký";
+    return [
+      { title: first, blocks: [...hero, ...body, cta, ...tail] },
+      ...(oto ? [{ title: "Ưu đãi thêm", blocks: offer(oto, down ? 1 : 0) }] : []),
+      ...(down ? [{ title: "Ưu đãi nhẹ hơn", blocks: offer(down, 0) }] : []),
+      { title: "Cảm ơn", blocks: thanks },
+    ].map((p, i) => ({ ...p, position: i + 1, theme }));
   }
 
-  function newFunnel(onCreated) {
-    modal("Tạo trang nhanh", `
-      <label class="f">Mục tiêu của trang<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || (state.isOwner && CHO_THUE)).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
+  function newFunnel(onCreated, goal) {
+    modal("Tạo phễu", `
+      <label class="f">Công thức phễu<select name="goal">${Object.entries(GOALS).filter(([k]) => k !== "dung-thu" || (state.isOwner && CHO_THUE)).map(([k, t]) => `<option value="${k}" ${k === goal ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="fpath" id="fpath"></div>
       <div class="row"><label class="f">Tên phễu (chỉ anh thấy)<input name="name" required maxlength="80" placeholder="vd. Chè xanh Thanh Chương tết 2027"></label>
       <label class="f">Đường dẫn<input name="slug" required pattern="[a-z0-9\\-]{2,60}" placeholder="che-xanh-tet"><small>luuvantuan.com/go/?p=<i>đường-dẫn</i></small></label></div>
       <label class="f">Sản phẩm / dịch vụ<input name="product" required maxlength="120" placeholder="vd. Chè xanh Thanh Chương"></label>
-      <label class="f">Tiêu đề lớn trên trang (để trống là dùng tên sản phẩm)<input name="headline" maxlength="160"></label>
+      <h4>Lời chào hàng</h4>
+      <label class="f">Câu móc: tiêu đề lớn khiến khách dừng lại (để trống là dùng tên sản phẩm)<input name="headline" maxlength="160"></label>
       <label class="f">Mô tả ngắn, một hai câu (tuỳ chọn)<textarea name="desc" rows="2" maxlength="400"></textarea></label>
-      <label class="f">Các lợi ích, mỗi dòng một ý (tuỳ chọn)<textarea name="benefits" rows="3" maxlength="800"></textarea></label>
+      <label class="f">Câu chuyện: vì sao có món này, chuyện thật của anh hoặc của khách (tuỳ chọn)<textarea name="story" rows="4" maxlength="2000"></textarea></label>
+      <label class="f">Lời đề nghị: khách nhận được gì, mỗi dòng một ý (tuỳ chọn)<textarea name="benefits" rows="3" maxlength="800"></textarea></label>
       <label class="f">Câu hỏi thường gặp, mỗi dòng: Câu hỏi | Trả lời (tuỳ chọn)<textarea name="faq" rows="3" maxlength="1500" placeholder="Giao hàng mất bao lâu? | 2 đến 4 ngày"></textarea></label>
-      <label class="f">Link quà tặng, hiện ở trang cảm ơn (chỉ khi tặng quà, tuỳ chọn)<input name="gift" maxlength="400" placeholder="https://…"></label>
+      <label class="f" data-for="qua">Link quà tặng, hiện ở trang cảm ơn (tuỳ chọn)<input name="gift" maxlength="400" placeholder="https://…"></label>
       <div class="row"><label class="f">Link ảnh (tuỳ chọn)<input name="image" maxlength="400" placeholder="https://…"></label>
-      <label class="f">Giá bán, đồng (chỉ khi bán hàng)<input name="price" type="number" min="0" step="1000"></label></div>
+      <label class="f" data-for="ban moi">Giá bán, đồng<input name="price" type="number" min="0" step="1000"></label></div>
+      <div data-for="ban moi"><h4>Bán thêm (để trống là không có)</h4>
+        <div class="row"><label class="f">Món kèm, tích thêm ngay trên khung đặt hàng<input name="bump" maxlength="80"></label><label class="f">Giá món kèm<input name="bump_price" type="number" min="0" step="1000"></label></div>
+        <label class="f">Một câu mời món kèm<input name="bump_text" maxlength="200"></label>
+        <div class="row"><label class="f">Ưu đãi thêm, hiện sau khi đặt<input name="oto" maxlength="110"></label><label class="f">Giá ưu đãi thêm<input name="oto_price" type="number" min="0" step="1000"></label></div>
+        <label class="f">Mô tả ưu đãi thêm<input name="oto_desc" maxlength="400"></label>
+        <div class="row"><label class="f">Ưu đãi nhẹ hơn, hiện khi khách từ chối<input name="down" maxlength="110"></label><label class="f">Giá ưu đãi nhẹ hơn<input name="down_price" type="number" min="0" step="1000"></label></div>
+        <label class="f">Mô tả ưu đãi nhẹ hơn<input name="down_desc" maxlength="400"></label></div>
       <div class="row"><label class="f">Số Zalo của shop (tuỳ chọn)<input name="zalo" maxlength="20" placeholder="09…"></label>
       <label class="f">Kiểu giao diện<select name="look"><option value="xanh">Xanh chè, sáng sủa</option><option value="am">Ấm áp, màu đất</option><option value="toi">Nền tối, nổi bật</option></select></label></div>
       <label class="f">Nhãn gắn cho khách (tuỳ chọn)<input name="tag" maxlength="120" placeholder="vd. che-xanh"></label>
@@ -418,14 +506,29 @@
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         const slug = slugify(v("slug"));
         if (!slug) { toast("Đường dẫn chưa đúng", true); return false; }
-        if (v("goal") === "ban" && !(Number(v("price")) > 0)) { toast("Bán hàng thì cần điền giá bán", true); return false; }
+        const sell = ["ban", "moi"].includes(v("goal"));
+        if (sell && !(Number(v("price")) > 0)) { toast("Bán hàng thì cần điền giá bán", true); return false; }
+        for (const [n, t] of sell ? [["bump", "món kèm"], ["oto", "ưu đãi thêm"], ["down", "ưu đãi nhẹ hơn"]] : []) if (!!v(n) !== Number(v(n + "_price")) > 0) { toast(`Phần ${t} cần điền cả tên và giá`, true); return false; }
+        if (sell && v("down") && !v("oto")) { toast("Có ưu đãi thêm rồi mới có ưu đãi nhẹ hơn", true); return false; }
+        const names = sell ? [v("product"), v("oto"), v("down")].filter(Boolean) : [];
+        if (new Set(names).size < names.length) { toast("Các món cần đặt tên khác nhau để tính đúng số đơn từng bước", true); return false; }
         const f = await must(sb.from("td_funnels").insert({ workspace_id: W(), name: v("name"), slug, product: v("product") || null, tag: v("tag") || null }).select("id").single());
-        const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look"), faq: $("[name=faq]", m).value, gift: v("gift") });
+        const pages = quickPages({ goal: v("goal"), name: v("name"), product: v("product"), headline: v("headline"), desc: v("desc"), benefits: $("[name=benefits]", m).value, image: v("image"), price: v("price"), zalo: v("zalo"), look: v("look"), faq: $("[name=faq]", m).value, gift: v("gift"), story: v("story"), ...Object.fromEntries(["bump", "bump_price", "bump_text", "oto", "oto_price", "oto_desc", "down", "down_price", "down_desc"].map((k) => [k, v(k)])) });
         await must(sb.from("td_pages").insert(pages.map((p) => ({ ...p, funnel_id: f.id, workspace_id: W() }))));
         if (typeof onCreated === "function") { await onCreated({ id: f.id, slug, name: v("name") }); return; }
-        location.hash = `#/pheu/${f.id}`;
-      }, "Tạo trang");
+        location.hash = `#/so-do/${f.id}`;
+      }, "Tạo phễu");
     const m = $(".modal");
+    $(".modal-box", m).classList.add("wide");
+    // Chỉ hiện ô hợp với công thức đang chọn, và vẽ trước các bước khách sẽ đi qua
+    const sync = () => {
+      const v = (n) => $(`[name=${n}]`, m).value.trim(), g = v("goal"), sell = g === "ban" || g === "moi";
+      $$("[data-for]", m).forEach((el) => { el.hidden = !el.dataset.for.split(" ").includes(g); });
+      const path = sell ? [`Trang bán${v("bump") ? " + món kèm" : ""}`, ...(v("oto") ? ["Ưu đãi thêm"] : []), ...(v("oto") && v("down") ? ["Ưu đãi nhẹ hơn (nếu từ chối)"] : []), "Cảm ơn"]
+        : [{ qua: "Trang nhận quà", cao: "Trang giới thiệu", "dung-thu": "Dùng thử" }[g] || "Trang đăng ký", g === "qua" ? "Cảm ơn + quà" : "Cảm ơn"];
+      $("#fpath", m).innerHTML = path.map((x) => `<span>${esc(x)}</span>`).join("<i>→</i>");
+    };
+    m.addEventListener("input", sync); sync();
     $("[name=name]", m).addEventListener("input", (e) => { const s = $("[name=slug]", m); if (!s.dataset.touched) s.value = slugify(e.target.value); });
     $("[name=slug]", m).addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
   }
@@ -472,7 +575,7 @@
         inp("button", "Chữ trên nút") + inp("consent", "Câu đồng ý nhận email", `placeholder="Tôi đồng ý nhận email từ ${esc(state.ws?.name || "shop")} (có thể huỷ bất cứ lúc nào)."`) + inp("message", "Lời nhắn thêm sau khi đặt (tuỳ chọn)") +
         `<h4>Bán thêm</h4><div class="row">${inp("bump_product", "Món kèm (tích thêm khi đặt, tuỳ chọn)")}${inp("bump_price", "Giá món kèm (đồng)", 'type="number" min="0" step="1000" data-num')}</div>` + inp("bump_text", "Một câu mời mua món kèm") +
         `<div class="f"><label class="chk"><input type="checkbox" data-bool="allow_coupon" ${b.allow_coupon ? "checked" : ""}> Cho nhập mã giảm giá (tạo mã ở mục Đơn hàng)</label></div>` +
-        inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") +
+        inp("upsell_text", "Nút mời ưu đãi tiếp theo sau khi đặt (dẫn sang bước kế của phễu, để trống là không có)") + inp("upsell_skip", "Nút đó bỏ qua mấy bước (0 là sang bước ngay sau)", 'type="number" min="0" max="5" data-num') +
         (CHO_THUE && state.isOwner && state.ws?.plan === "chu-nen-tang" ? `<div class="row"><label class="f">Bán gói tài khoản app<select data-k="provision"><option value="">Không (bán hàng thường)</option>${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${b.provision === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>${inp("provision_days", "Số ngày dùng", 'type="number" min="1" max="3650" data-num placeholder="30"')}</div><p class="muted">Khách trả tiền xong (SePay báo hoặc anh bấm "Đã nhận tiền") thì app tự tạo tài khoản và gửi thư đặt mật khẩu tới email khách.</p>` : "") +
         `<p class="muted">Khách đặt xong sẽ thấy mã QR chuyển khoản đúng số tiền, nội dung là mã đơn. Tài khoản nhận tiền đặt ở mục Cài đặt. Đơn hiện ở mục Đơn hàng.</p>`; break;
       case "features": body = `<label class="f">Mỗi dòng một thẻ: Icon | Tiêu đề | Mô tả (icon là một emoji, có thể bỏ)<textarea data-k="items" data-lines rows="5">${esc((b.items || []).join("\n"))}</textarea></label><p class="muted">Ví dụ: 🍃 | Chè sạch | Hái và sao thủ công. Chỉ ghi điều đúng sự thật.</p>`; break;
@@ -498,7 +601,7 @@
     let page = pages.find((p) => String(p.id) === String(pageId)) || pages[0];
     let dirty = false;
 
-    main.innerHTML = `${page ? '<div class="vbx-top">' : ""}<div class="head"><div><a href="#/pheu" class="muted">← Phễu</a><h1>${esc(f.name)}</h1>
+    main.innerHTML = `${page ? '<div class="vbx-top">' : ""}<div class="head"><div><a href="#/so-do/${f.id}" class="muted">← Sơ đồ phễu</a><h1>${esc(f.name)}</h1>
         <div class="muted">luuvantuan.com/go/?p=${esc(f.slug)} · ${f.status === "chay" ? "đang chạy" : "nháp, khách chưa xem được"}</div></div>
       <div class="row"><button class="btn" id="fad">Link quảng cáo</button><button class="btn" id="fset">Cài đặt phễu</button>
         <button class="btn ${f.status === "chay" ? "" : "primary"}" id="pub">${f.status === "chay" ? "Tạm dừng" : "Cho chạy"}</button>

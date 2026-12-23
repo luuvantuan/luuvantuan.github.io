@@ -74,7 +74,7 @@
       case "price":
         return `<div class="fb-price" style="text-align:${a}">${b.old ? `<s>${esc(b.old)}</s>` : ""}<b>${esc(b.now)}</b>${b.note ? `<small>${esc(b.note)}</small>` : ""}</div>`;
       case "button": {
-        const href = b.action === "next" ? ctx.nextUrl : safeUrl(b.link);
+        const href = b.action === "next" ? ctx.stepUrl(1 + skipN(b.skip)) : safeUrl(b.link);
         const bg = color(b.color, ctx.accent);
         return `<div class="fb-btnwrap" style="text-align:${a}"><a class="fb-btn" href="${esc(href || "#")}" ${b.action !== "next" && /^https?:/i.test(href || "") ? 'target="_blank" rel="noopener"' : ""} style="background:${bg}">${esc(b.label || "Bấm vào đây")}</a></div>`;
       }
@@ -131,7 +131,7 @@
       case "order": {
         const price = Math.round(Number(b.price) || 0);
         const bump = Math.round(Number(b.bump_price) || 0);
-        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-bump="${bump}" data-msg="${esc(b.message || "")}" data-upsell="${esc(b.upsell_text || "")}">
+        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-bump="${bump}" data-msg="${esc(b.message || "")}" data-upsell="${esc(b.upsell_text || "")}" data-skip="${skipN(b.upsell_skip)}">
           ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
           <div class="fb-order-item"><span>${esc(b.product || "Sản phẩm")}</span><span>${b.old_price ? `<s>${esc(vnd(b.old_price))}</s> ` : ""}<b>${vnd(price)}</b></span></div>
           ${b.allow_qty ? `<label class="fb-field fb-qty"><span>Số lượng</span><input name="qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>` : ""}
@@ -190,6 +190,15 @@
 
   // Chế độ trình dựng (chỉ trong /admin): mỗi khối bọc trong .fb-blk để chọn và thả được; thanh dính đáy chỉ hiện chỗ giữ chỗ
   const stickyPh = (blocks) => blocks.map((b, i) => (b.type === "sticky" ? `<div class="fb-blk" data-bi="${i}"><div class="fb-empty">📌 Thanh Zalo / gọi điện dính đáy màn hình (hiện ở cuối trang khách xem)</div></div>` : "")).join("");
+  // Đi tới n bước nữa trong phễu (không vượt quá bước cuối). skip: số bước bỏ qua, vd. khách đã nhận ưu đãi thì bỏ qua trang ưu đãi nhẹ hơn
+  const skipN = (v) => Math.max(0, Math.min(5, Math.round(Number(v) || 0)));
+  const stepUrl = (data, n) => (data.step < data.total ? `?p=${encodeURIComponent(data.funnel)}&b=${Math.min(data.total, Number(data.step) + n)}` : "#");
+  // Khách điền một lần, các bước sau của cùng phễu điền sẵn (chỉ trong tab đang mở, đóng tab là hết)
+  const KH = ["name", "phone", "email", "address"];
+  function keepWho(slug, p) { try { const o = {}; KH.forEach((k) => { if (p[k]) o[k] = p[k]; }); sessionStorage.setItem("td-kh-" + slug, JSON.stringify(o)); } catch (_) { /* không nhớ được thì khách tự điền */ } }
+  function fillWho(slug, root) {
+    try { const o = JSON.parse(sessionStorage.getItem("td-kh-" + slug) || "{}"); root.querySelectorAll(".fb-form").forEach((f) => KH.forEach((k) => { const el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; })); } catch (_) { /* bỏ qua */ }
+  }
   function render(data, root, opts = {}) {
     const wrapB = (h, i) => (opts.builder ? `<div class="fb-blk" data-bi="${i}">${h}</div>` : h);
     if (!opts.preview && data && data.funnel) { refCode(data.funnel); adSource(data.funnel); if (data.pixels) loadPixels(data.pixels); }
@@ -200,7 +209,8 @@
       preview: !!opts.preview,
       accent,
       consent: `Tôi đồng ý nhận email từ ${data.shop || "shop"} (có thể huỷ bất cứ lúc nào).`,
-      nextUrl: data.step < data.total ? `?p=${encodeURIComponent(data.funnel)}&b=${data.step + 1}` : "#",
+      nextUrl: stepUrl(data, 1),
+      stepUrl: (n) => stepUrl(data, n),
     };
     root.style.setProperty("--fb-bg", L.bg);
     root.style.setProperty("--fb-fg", L.fg);
@@ -214,6 +224,7 @@
     bindCountdowns(root);
     bindForms(root, data, opts);
     bindOrders(root, data, opts);
+    if (!opts.preview) fillWho(data.funnel, root);
     // nút ở bảng giá (action "trial") cuộn tới ô dùng thử cuối trang
     const tr = [...root.querySelectorAll(".fb-trial")].pop(); if (tr) tr.id = "dung-thu";
     bindTrials(root, opts);
@@ -328,6 +339,7 @@
           const r = await fetch(FN + "/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Chưa gửi được, bạn thử lại nhé.");
+          keepWho(data.funnel, payload);
           await trackLead(data, payload);
           if (form.dataset.after === "next" && data.step < data.total) {
             location.href = `?p=${encodeURIComponent(data.funnel)}&b=${data.step + 1}`;
@@ -370,8 +382,9 @@
           const r = await fetch(FN + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
           if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
+          keepWho(data.funnel, payload);
           trackLead(data, payload, j);
-          const next = form.dataset.upsell ? `?p=${encodeURIComponent(data.funnel)}&b=${Number(data.step) + 1}` : "";
+          const next = form.dataset.upsell && data.step < data.total ? stepUrl(data, 1 + skipN(form.dataset.skip)) : "";
           form.outerHTML = payBox(j, form.dataset.msg, next ? `<a class="fb-btn fb-upsell" href="${next}">${esc(form.dataset.upsell)}</a>` : "");
         } catch (err) {
           msg.textContent = err.message; msg.classList.add("err");
