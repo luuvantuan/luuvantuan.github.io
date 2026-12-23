@@ -353,7 +353,7 @@ details.panel summary{cursor:pointer;font-weight:600}
 @media (max-width:700px){.todo{grid-template-columns:repeat(2,minmax(0,1fr))}.filters #s{flex-basis:100%}}
 .pick,.chip{font-family:inherit}.pick{font-size:13px;line-height:1.35}
 .who{display:inline-flex;align-items:center;gap:8px;color:var(--fg)}.book td{vertical-align:middle}
-.subnav .sep{width:1px;height:16px;background:var(--line);margin:0 6px}.subnav a:nth-child(-n+2){font-weight:600;color:#17602d}.pick:disabled{opacity:.55;cursor:default}
+.pick:disabled{opacity:.55;cursor:default}
 
 /* Kéo mục giữa các cột menu */
 .mcols{display:contents}.mcol{border-radius:5px;padding-bottom:14px}.mcol.over{background:#e6f4ea;box-shadow:0 0 0 2px #7fbf94}
@@ -361,3 +361,12 @@ details.panel summary{cursor:pointer;font-weight:600}
 .mi button{border:0;background:none;color:var(--mut);font:14px/1 system-ui;padding:4px 6px;cursor:pointer;border-radius:4px}.mi button:hover{background:#fbe4e2;color:var(--bad)}
 .mtip{font-size:12px;color:var(--mut);padding:3px 7px;margin-right:auto}@media (hover:none){.mtip{display:none}}
 .book .nv{max-width:170px}.book .nv a{color:var(--fg)}.book .nv a.late{color:var(--bad);font-weight:600}.book th,.book td{padding-left:7px;padding-right:7px}
+
+/* Năm nhóm chính luôn hiện trên thanh mục */
+.subnav{position:relative;z-index:30}.grp{position:relative}
+.grp>button{display:flex;align-items:center;gap:3px;border:0;border-bottom:2px solid transparent;background:none;font:inherit;color:#3f4a44;padding:8px 9px 6px;cursor:pointer}
+.grp>button:hover,.grp>button[aria-expanded=true]{color:var(--fg);background:#f3f8f4}.grp>button.on{color:var(--fg);font-weight:600;border-bottom-color:var(--pri)}.grp .ic{width:13px;height:13px;color:var(--mut)}
+.grp>button:focus-visible{outline:2px solid #2f9e55;outline-offset:-2px}
+.subnav .grp .drop{left:0;right:auto;top:100%;width:max-content;min-width:150px;border-radius:0 0 6px 6px;padding:4px}
+.subnav .grp .drop a{padding:5px 10px;border:0;font-weight:400;color:var(--fg)}.subnav .grp .drop a.on{color:var(--pri);font-weight:600}
+@media (max-width:700px){.subnav .grp{position:static}.subnav .grp .drop{left:12px;right:12px;width:auto}}

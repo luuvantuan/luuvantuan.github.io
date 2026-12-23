@@ -206,16 +206,15 @@
   const ICON = { find: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>', plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M6 9l6 6 6-6"/>' };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const NAV = [
-    ["Của tôi", [["khach", "Danh bạ"], ["tu-dong", "Chiến dịch"], ["", "Hôm nay"], ["viec", "Nhiệm vụ"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
-    ["CRM", [["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
-    ["Marketing", [["hang-loat", "Gửi hàng loạt"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
+    ["Của tôi", [["", "Hôm nay"], ["viec", "Nhiệm vụ"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
+    ["CRM", [["khach", "Danh bạ"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
+    ["Marketing", [["tu-dong", "Chiến dịch"], ["hang-loat", "Gửi hàng loạt"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
     ["Bán hàng", [["pheu", "Trang bán hàng"], ["don", "Đơn hàng"], ["san-pham", "Sản phẩm"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
     ["Quản trị", [["cai-dat", "Cài đặt shop"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
   ];
   // Anh thôi cho thuê phần mềm (24/12/2026): ẩn mọi thứ dành cho khách thuê. Đổi thành true là hiện lại.
   const CHO_THUE = false;
   const OWNER_NAV = [["nen-tang", "Khách thuê"], ["ho-tro", "Hỗ trợ khách"]];
-  const CHINH = [["khach", "Danh bạ"], ["tu-dong", "Chiến dịch"]]; // hai mục gốc, hiện ở mọi trang
   const navGoc = () => (state.isOwner && CHO_THUE ? NAV.map((g) => (g[0] === "Quản trị" ? [g[0], [...g[1], ...OWNER_NAV]] : g)) : NAV);
   // Lối tắt anh tự kéo trong menu: { "Của tôi": ["don"], ... }. Mục gốc luôn ở yên cột của nó, lối tắt chỉ là thêm chỗ bấm.
   // Lưu theo tài khoản (user_metadata.menu) nên máy nào đăng nhập cũng thấy như nhau.
@@ -234,9 +233,9 @@
     const cols = () => navItems().map(([g, l]) => `<div class="mcol" data-g="${g}"><h4>${g}</h4>${l.map((x) => `<span class="mi ${x[2] ? "sc" : ""}" data-h="${x[0]}">${link(x).replace("<a ", '<a draggable="true" ')}${x[2] ? `<button type="button" data-rm aria-label="Bỏ lối tắt ${x[1]}" title="Bỏ lối tắt">×</button>` : ""}</span>`).join("")}</div>`).join("");
     const sub = () => {
       const has = (g) => g && g[1].some(([h]) => h === active), all = navItems();
-      // vào từ cột nào thì hiện các mục của cột đó; không thì theo cột gốc
+      // vào từ nhóm nào thì nhóm đó sáng; không thì theo nhóm gốc
       const goc = navGoc().find(has), cur = [all.find((g) => g[0] === state.grp)].find(has) || all.find((g) => g[0] === goc?.[0]) || all[0];
-      return `${CHINH.map(link).join("")}<i class="sep"></i>${cur[1].filter(([h]) => !CHINH.some((x) => x[0] === h)).map(link).join("")}`;
+      return `${all.map((g) => `<span class="grp"><button type="button" aria-expanded="false" class="${g === cur ? "on" : ""}">${g[0]}${ic("down")}</button><span class="drop" data-g="${g[0]}" hidden>${g[1].map(link).join("")}</span></span>`).join("")}`;
     };
     app.innerHTML = `<div class="layout"><header class="topbar">
         <div class="mm"><button type="button" class="mbtn" id="mmBtn" aria-expanded="false" aria-controls="mmBox">Menu${ic("down")}</button>
@@ -268,6 +267,17 @@
       try { const { error } = await sb.auth.updateUser({ data: { menu: state.tat } }); if (error) throw error; }
       catch (_) { toast("Chưa lưu được menu, thử lại sau", true); }
     };
+    // Năm nhóm chính nằm sẵn trên thanh mục, bấm là xổ
+    const sn = $(".subnav"), dong = (tru) => $$(".grp", sn).forEach((x) => { if (x === tru) return; $(".drop", x).hidden = true; $("button", x).setAttribute("aria-expanded", "false"); });
+    sn.addEventListener("click", (e) => {
+      const b = e.target.closest(".grp>button"), a = e.target.closest(".drop a");
+      if (a) { state.grp = a.parentElement.dataset.g; dong(); return; }
+      if (!b) return;
+      const g = b.parentElement, d = $(".drop", g); dong(g);
+      d.hidden = !d.hidden; b.setAttribute("aria-expanded", String(!d.hidden));
+    });
+    sn.addEventListener("keydown", (e) => { if (e.key === "Escape") { const g = e.target.closest(".grp"); dong(); $("button", g || sn)?.focus(); } });
+    state.dongNhom = dong;
     let keo = null;
     mx.addEventListener("dragstart", (e) => {
       const m = e.target.closest?.(".mi"); if (!m) return;
@@ -337,6 +347,7 @@
     $(".topbar").addEventListener("keydown", (e) => { if (e.key === "Escape") { box.hidden = true; if (!mx.hidden) { openMega(false); mb.focus(); } if (!menu.hidden) { openMenu(false); btn.focus(); } } });
   }
   document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".subnav .grp")) state.dongNhom?.();
     if (!e.target.closest?.(".gs") && $("#gsr")) $("#gsr").hidden = true;
     if (!e.target.closest?.(".mm") && $("#mmBox")) { $("#mmBox").hidden = true; $("#mmBtn").setAttribute("aria-expanded", "false"); }
     if (!e.target.closest?.(".qa") && $("#qaMenu")) { $("#qaMenu").hidden = true; $("#qaBtn").setAttribute("aria-expanded", "false"); }
