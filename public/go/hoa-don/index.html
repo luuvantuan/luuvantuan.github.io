@@ -5,23 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hoá đơn bán hàng</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="/go/f.css?v=7">
+<link rel="stylesheet" href="/go/f.css?v=8">
 <link rel="stylesheet" href="/go/phieu.css?v=1">
 </head>
 <body>
 <div class="ph" id="ph"><p>Đang tải…</p></div>
-<script src="/go/phieu.js?v=1"></script>
+<script src="/go/phieu.js?v=2"></script>
 <script>
 (async () => {
   const { call, esc, money, itemsTable, qrBox, box } = window.PHIEU;
-  const j = await call("hoa-don");
+  const j = await call("hoa-don", "", {}, "don-hang");
   if (j.error) return box(`<h2>Hoá đơn</h2><p>${esc(j.error)}</p>`);
   const paid = j.status === "da-thanh-toan";
-  const items = [{ name: j.product, qty: 1, price: Number(j.amount) + Number(j.discount || 0) }];
+  const fee = Number(j.ship_fee) || 0, cod = j.pay_method === "cod";
+  const items = [...((j.items || []).length ? j.items : [{ name: j.product, qty: 1, price: Number(j.amount) + Number(j.discount || 0) - fee }]), ...(fee ? [{ name: "Phí giao hàng", qty: 1, price: fee }] : [])];
+  const GIAO = { cho: "Shop đã nhận đơn", "chuan-bi": "Đang đóng gói", "dang-giao": "Đang giao", "da-giao": "Đã giao xong", hoan: "Hàng đã hoàn về shop" };
   box(`<div class="ph-head"><div><div class="ph-shop">${esc(j.shop)}</div><h1>Hoá đơn bán hàng</h1><p>Mã đơn <b>${esc(j.code)}</b> · ngày ${new Date(j.created_at).toLocaleDateString("vi-VN")}</p></div>
     <div class="ph-meta">Khách: <b>${esc(j.name || "")}</b>${j.phone ? "<br>" + esc(j.phone) : ""}${j.address ? "<br>" + esc(j.address) : ""}</div></div>
     ${itemsTable(items, j.discount, j.amount)}
-    <p class="${paid ? "ph-ok" : ""}">${paid ? `✓ Đã thanh toán ${j.paid_at ? "ngày " + new Date(j.paid_at).toLocaleDateString("vi-VN") : ""}` : j.status === "huy" ? "Đơn đã huỷ." : "Chưa thanh toán."}</p>
+    <p class="${paid ? "ph-ok" : ""}">${paid ? `✓ Đã thanh toán ${j.paid_at ? "ngày " + new Date(j.paid_at).toLocaleDateString("vi-VN") : ""}` : j.status === "huy" ? "Đơn đã huỷ." : cod ? `Trả ${money(j.amount)} khi nhận hàng.` : "Chưa thanh toán."}</p>
+    ${j.status !== "huy" && GIAO[j.ship_status] ? `<p>Giao hàng: <b>${GIAO[j.ship_status]}</b>${j.carrier ? " · " + esc(j.carrier) : ""}${j.tracking ? ` · mã vận đơn <b>${esc(j.tracking)}</b>` : ""}</p>` : ""}
     ${!paid && j.pay ? `<div class="noprint">${qrBox(j.pay, j.amount, j.code)}</div>` : ""}
     <p class="muted small">Phiếu bán hàng để khách lưu, không phải hoá đơn điện tử VAT.</p>
     <p class="noprint"><button class="fb-btn" onclick="print()">In hoặc lưu PDF</button></p>`);

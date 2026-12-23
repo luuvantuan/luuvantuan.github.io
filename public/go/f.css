@@ -109,3 +109,11 @@ h3.fb-h{font-size:20px}
 .fb-dark .fb-sticky{background:rgba(15,21,18,.92)}
 .fb-sticky .fb-btn{flex:1;max-width:260px;text-align:center;font-size:16px;padding:13px 16px;background:var(--fb-accent)}
 .fb-btn-alt{background:#1c1c1c !important}
+/* Bán hàng vật lý: cách trả tiền, phí giao, cộng vào đơn vừa đặt */
+.fb-form [hidden]{display:none!important}
+.fb-pm{display:grid;gap:8px;margin:4px 0 12px}.fb-pm label{display:flex;gap:10px;align-items:center;border:1.5px solid rgba(0,0,0,.18);border-radius:12px;padding:12px 14px;cursor:pointer}
+.fb-pm label:has(input:checked){border-color:var(--fb-accent);background:color-mix(in srgb,var(--fb-accent) 8%,transparent)}.fb-pm input{width:18px;height:18px;accent-color:var(--fb-accent);flex:none}
+.fb-dark .fb-pm label{border-color:rgba(255,255,255,.25)}
+.fb-ship{display:flex;justify-content:space-between;margin:10px 0 4px;opacity:.85}
+.fb-gop{background:color-mix(in srgb,var(--fb-accent) 10%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.fb-don{text-align:center;font-size:15px;padding:0 16px 28px}.fb-don a{color:inherit}

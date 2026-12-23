@@ -4,10 +4,10 @@ window.PHIEU = (() => {
   const t = new URLSearchParams(location.search).get("t") || "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const money = (n) => Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
-  async function call(path, extra = "", body = {}) {
+  async function call(path, extra = "", body = {}, ham = "tu-dong") {
     if (!/^[0-9a-f-]{36}$/i.test(t)) return { error: "Link không đúng." };
     try {
-      const r = await fetch(FN + path + "?t=" + encodeURIComponent(t) + extra, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch(FN.replace("tu-dong", ham) + path + "?t=" + encodeURIComponent(t) + extra, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       return await r.json();
     } catch (_) { return { error: "Mạng đang chậm, bạn tải lại trang nhé." }; }
   }

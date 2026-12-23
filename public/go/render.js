@@ -17,6 +17,7 @@
   const SB_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
   const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw"; // khoá công khai, quyền do RLS giữ
   const FN = SB_URL + "/functions/v1/tu-dong";
+  const FN_DON = SB_URL + "/functions/v1/don-hang"; // nhận đơn hàng vật lý
   const FN_TRIAL = SB_URL + "/functions/v1/dung-thu";
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -131,20 +132,28 @@
       case "order": {
         const price = Math.round(Number(b.price) || 0);
         const bump = Math.round(Number(b.bump_price) || 0);
-        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-bump="${bump}" data-msg="${esc(b.message || "")}" data-upsell="${esc(b.upsell_text || "")}" data-skip="${skipN(b.upsell_skip)}">
+        const fee = Math.max(0, Math.round(Number(b.ship_fee) || 0));
+        return `<form class="fb-form fb-order" novalidate ${b.provision ? 'data-need-email="1"' : ""} data-block="${idx}" data-price="${price}" data-bump="${bump}" data-fee="${fee}" data-msg="${esc(b.message || "")}" data-upsell="${esc(b.upsell_text || "")}" data-skip="${skipN(b.upsell_skip)}">
           ${b.title ? `<div class="fb-form-title">${esc(b.title)}</div>` : ""}
           <div class="fb-order-item"><span>${esc(b.product || "Sản phẩm")}</span><span>${b.old_price ? `<s>${esc(vnd(b.old_price))}</s> ` : ""}<b>${vnd(price)}</b></span></div>
           ${b.allow_qty ? `<label class="fb-field fb-qty"><span>Số lượng</span><input name="qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>` : ""}
+          <div class="fb-gop" hidden></div>
+          <div class="fb-who">
           <label class="fb-field"><span>Họ tên</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
           <label class="fb-field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel"></label>
           <label class="fb-field"><span>${b.provision ? "Email (để nhận tài khoản)" : "Email (không bắt buộc)"}</span><input name="email" type="email" autocomplete="email"></label>
-          ${b.need_address ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
+          ${b.need_address || b.cod ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
           <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
+          </div>
           ${bump > 0 ? `<label class="fb-bump"><input type="checkbox" name="bump"> <span><b>Thêm ${esc(b.bump_product || "món kèm")} (${vnd(bump)})</b>${b.bump_text ? ` ${esc(b.bump_text)}` : ""}</span></label>` : ""}
+          <div class="fb-who">
           ${b.allow_coupon ? `<label class="fb-field"><span>Mã giảm giá (nếu có)</span><input name="coupon" type="text" maxlength="40" autocomplete="off"></label>` : ""}
+          ${b.cod && !b.provision ? `<div class="fb-pm" role="radiogroup" aria-label="Cách trả tiền"><label><input type="radio" name="pay" value="ck" checked> <span>Chuyển khoản, quét mã QR</span></label><label><input type="radio" name="pay" value="cod"> <span>Trả tiền khi nhận hàng</span></label></div>` : ""}
           <label class="fb-consent"><input type="checkbox" name="consent" checked> <span>${esc(b.consent || ctx.consent)}</span></label>
+          ${fee ? `<div class="fb-ship"><span>Phí giao hàng</span><span>${vnd(fee)}</span></div>` : ""}
+          </div>
           <input class="fb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="fb-order-total">Tổng: <b>${vnd(price)}</b></div>
+          <div class="fb-order-total"><span>Tổng:</span> <b>${vnd(price + fee)}</b></div>
           <button type="submit" class="fb-btn" style="background:${color(b.color, ctx.accent)}">${esc(b.button || "Đặt hàng")}</button>
           <div class="fb-form-msg" role="status"></div>
         </form>`;
@@ -199,6 +208,10 @@
   function fillWho(slug, root) {
     try { const o = JSON.parse(sessionStorage.getItem("td-kh-" + slug) || "{}"); root.querySelectorAll(".fb-form").forEach((f) => KH.forEach((k) => { const el = f.elements[k]; if (el && !el.value && o[k]) el.value = o[k]; })); } catch (_) { /* bỏ qua */ }
   }
+  // Đơn vừa đặt trong tab này: bước sau nhận ưu đãi thì cộng vào đơn đó, không điền lại; và luôn có đường xem lại mã thanh toán
+  const DON = "td-don-";
+  function keepDon(slug, j, step) { try { const o = getDon(slug); sessionStorage.setItem(DON + slug, JSON.stringify({ t: j.token, code: j.code, step: Math.min(step, o?.t === j.token ? o.step : step) })); } catch (_) { /* không nhớ được thì khách điền lại */ } }
+  function getDon(slug) { try { const o = JSON.parse(sessionStorage.getItem(DON + slug) || "null"); return o && o.t ? o : null; } catch (_) { return null; } }
   function render(data, root, opts = {}) {
     const wrapB = (h, i) => (opts.builder ? `<div class="fb-blk" data-bi="${i}">${h}</div>` : h);
     if (!opts.preview && data && data.funnel) { refCode(data.funnel); adSource(data.funnel); if (data.pixels) loadPixels(data.pixels); }
@@ -225,6 +238,8 @@
     bindForms(root, data, opts);
     bindOrders(root, data, opts);
     if (!opts.preview) fillWho(data.funnel, root);
+    const don = opts.preview ? null : getDon(data.funnel);
+    if (don && Number(data.step) > don.step) root.querySelector(".fb-main")?.insertAdjacentHTML("beforeend", `<p class="fb-don"><a href="/go/hoa-don/?t=${encodeURIComponent(don.t)}" target="_blank" rel="noopener">Đơn ${esc(don.code)}: xem lại đơn và cách trả tiền</a></p>`);
     // nút ở bảng giá (action "trial") cuộn tới ô dùng thử cuối trang
     const tr = [...root.querySelectorAll(".fb-trial")].pop(); if (tr) tr.id = "dung-thu";
     bindTrials(root, opts);
@@ -359,7 +374,19 @@
       const price = Number(form.dataset.price) || 0;
       const totalEl = form.querySelector(".fb-order-total b");
       const qtyEl = form.elements.qty, bumpEl = form.elements.bump, bump = Number(form.dataset.bump) || 0;
-      const upd = () => { totalEl.textContent = vnd(price * (qtyEl ? Math.max(1, Math.min(99, parseInt(qtyEl.value, 10) || 1)) : 1) + (bumpEl?.checked ? bump : 0)); };
+      const fee = Number(form.dataset.fee) || 0;
+      let don = opts.preview || form.dataset.needEmail ? null : getDon(data.funnel);
+      if (don && Number(data.step) <= don.step) don = null;
+      const upd = () => { totalEl.textContent = vnd(price * (qtyEl ? Math.max(1, Math.min(99, parseInt(qtyEl.value, 10) || 1)) : 1) + (bumpEl?.checked && !don ? bump : 0) + (don ? 0 : fee)); };
+      const gop = () => {
+        form.querySelectorAll(".fb-who").forEach((x) => { x.hidden = !!don; });
+        const bl = form.querySelector(".fb-bump"); if (bl) bl.hidden = !!don;
+        const g0 = form.querySelector(".fb-gop"); g0.hidden = !don;
+        if (don) g0.innerHTML = `Món này cộng vào đơn <b>${esc(don.code)}</b> bạn vừa đặt, giao cùng một lần. Bạn không phải điền lại thông tin.`;
+        form.querySelector(".fb-order-total span").textContent = don ? "Thêm vào đơn:" : "Tổng:";
+        upd();
+      };
+      gop();
       qtyEl?.addEventListener("input", upd); bumpEl?.addEventListener("change", upd);
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -371,19 +398,22 @@
           qty: qtyEl ? parseInt(qtyEl.value, 10) || 1 : 1,
           name: val("name"), phone: val("phone"), email: val("email"), address: val("address"), note: val("note"),
           website: val("website"), consent: !!form.elements.consent?.checked, bump: !!bumpEl?.checked, coupon: val("coupon"),
+          pay: val("pay") || "ck", ...(don ? { don: don.t } : {}),
         };
         msg.className = "fb-form-msg";
         if (opts.preview) { msg.textContent = "Đây là bản xem trước, đơn không gửi đi."; return; }
-        if (!payload.name || payload.phone.replace(/\D/g, "").length < 9) { msg.textContent = "Bạn điền họ tên và số điện thoại nhé."; msg.classList.add("err"); return; }
+        if (!don && (!payload.name || payload.phone.replace(/\D/g, "").length < 9)) { msg.textContent = "Bạn điền họ tên và số điện thoại nhé."; msg.classList.add("err"); return; }
         if (form.dataset.needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(payload.email)) { msg.textContent = "Bạn điền email để nhận tài khoản nhé."; msg.classList.add("err"); return; }
-        if (form.elements.address && !payload.address) { msg.textContent = "Bạn điền địa chỉ nhận hàng nhé."; msg.classList.add("err"); return; }
+        if (!don && form.elements.address && !payload.address) { msg.textContent = "Bạn điền địa chỉ nhận hàng nhé."; msg.classList.add("err"); return; }
         btn.disabled = true;
         try {
-          const r = await fetch(FN + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          const r = await fetch((form.dataset.needEmail ? FN : FN_DON) + "/dat-hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
           const j = await r.json().catch(() => ({}));
+          if (j.dien_lai) { don = null; gop(); }
           if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
-          keepWho(data.funnel, payload);
-          trackLead(data, payload, j);
+          if (!don) keepWho(data.funnel, payload);
+          if (j.token) keepDon(data.funnel, j, Number(data.step));
+          if (j.cong === undefined || j.cong > 0) trackLead(data, payload, j.cong ? { ...j, amount: j.cong } : j);
           const next = form.dataset.upsell && data.step < data.total ? stepUrl(data, 1 + skipN(form.dataset.skip)) : "";
           form.outerHTML = payBox(j, form.dataset.msg, next ? `<a class="fb-btn fb-upsell" href="${next}">${esc(form.dataset.upsell)}</a>` : "");
         } catch (err) {
@@ -404,19 +434,24 @@
     const qr = p ? qrUrl(p, j.amount, j.code) : "";
     const row = (k, v, copy) => `<div class="fb-pay-row"><span>${k}</span><b>${esc(v)}</b>${copy ? `<button type="button" class="fb-copy" data-copy="${esc(copy)}">Chép</button>` : ""}</div>`;
     return `<div class="fb-form fb-pay">
-      <div class="fb-form-title">Đặt hàng xong, mã đơn ${esc(j.code)}</div>
-      ${p ? `<p>Bạn mở app ngân hàng, quét mã dưới đây để chuyển khoản. Số tiền và nội dung đã điền sẵn.</p>
+      <div class="fb-form-title">${j.gop ? `Đã thêm vào đơn ${esc(j.code)}` : `Đặt hàng xong, mã đơn ${esc(j.code)}`}</div>
+      ${j.gop ? `<p>Đơn gồm: ${esc(j.product)}.</p>` : ""}
+      ${j.cod ? `<p>Bạn trả <b>${esc(vnd(j.amount))}</b> cho người giao khi nhận hàng. Shop sẽ gọi số điện thoại của bạn nếu cần xác nhận.</p>`
+      : p ? `<p>Bạn mở app ngân hàng, quét mã dưới đây để chuyển khoản. Số tiền và nội dung đã điền sẵn.${j.gop ? " Mã này tính cho cả đơn, thay mã trước." : ""}</p>
       ${qr ? `<div class="fb-qr"><img src="${esc(qr)}" alt="Mã QR chuyển khoản ${esc(vnd(j.amount))}" width="280" height="280"></div>` : ""}
       ${row("Số tiền", vnd(j.amount), String(Math.round(j.amount)))}
       ${row("Nội dung", j.code, j.code)}
       ${row("Số tài khoản", p.account, p.account)}
       ${row("Ngân hàng", p.bank_id)}
       ${p.holder ? row("Chủ tài khoản", p.holder) : ""}
+      ${j.gop && j.cong ? `<p class="fb-pay-note">Nếu bạn vừa chuyển tiền theo mã trước rồi thì chỉ chuyển thêm <b>${esc(vnd(j.cong))}</b>, vẫn ghi nội dung ${esc(j.code)}.</p>` : ""}
       <p class="fb-pay-note">Nhớ giữ đúng nội dung <b>${esc(j.code)}</b> để shop nhận ra đơn của bạn. Shop xác nhận khi nhận được tiền.</p>`
       : `<p>Tổng tiền: <b>${esc(vnd(j.amount))}</b>. Shop sẽ liên hệ với bạn qua số điện thoại để xác nhận đơn.</p>`}
       ${extra ? `<p>${esc(extra)}</p>` : ""}
-      ${j.discount ? `<p class="fb-pay-note">Đã giảm ${esc(vnd(j.discount))} nhờ mã giảm giá.</p>` : ""}
+      ${Number(j.ship_fee) ? `<p class="fb-pay-note">Đã gồm phí giao hàng ${esc(vnd(j.ship_fee))}.</p>` : ""}
+      ${Number(j.discount) ? `<p class="fb-pay-note">Đã giảm ${esc(vnd(j.discount))} nhờ mã giảm giá.</p>` : ""}
       ${j.confirm ? `<p class="fb-pay-note">Kiểm tra hộp thư để xác nhận nhận email nhé.</p>` : ""}
+      ${j.token ? `<p class="fb-pay-note"><a href="/go/hoa-don/?t=${encodeURIComponent(j.token)}" target="_blank" rel="noopener">Xem đơn và tình trạng giao hàng</a> (nên lưu link này)</p>` : ""}
       ${upsell}
     </div>`;
   }
