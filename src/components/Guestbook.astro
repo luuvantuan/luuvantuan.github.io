@@ -62,14 +62,11 @@ const s = TX[lang];
     const K = window.kiemLoiNhan;
     const say = (code, n) => (rules[code] || box.dataset.error).replace("{n}", String(n ?? ""));
     const count = box.querySelector(".gb-count");
-    // Báo còn thiếu bao nhiêu ký tự thì gửi được (anh dặn 24/12/2026). Đủ số chữ mà còn vướng luật khác thì nói luôn lý do.
+    // Dòng đếm chỉ để báo còn bao nhiêu ký tự thì gửi được (anh dặn 24/12/2026); spam thì báo lúc bấm Gửi.
     const showCount = () => {
-      const n = K.len(area.value);
-      const loi = n < K.MIN ? "" : K.kiem(area.value);
-      const code = n < K.MIN ? "dem" : loi || "du";
-      const con = n < K.MIN ? K.MIN - n : area.maxLength - area.value.length;
-      count.textContent = say(code, n).replace("{con}", String(con));
-      count.classList.toggle("ok", code === "du");
+      const con = Math.max(0, K.MIN - K.len(area.value));
+      count.textContent = say(con ? "dem" : "du").replace("{con}", String(con));
+      count.classList.toggle("ok", !con);
     };
     area.addEventListener("input", showCount);
     showCount();
