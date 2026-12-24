@@ -52,16 +52,6 @@
       }
     },
     {
-      "label": "Cửa hàng",
-      "url": "https://shop.luuvantuan.com",
-      "i18n": {
-        "en": "Shop",
-        "zh-hans": "商店",
-        "zh-hant": "商店",
-        "es": "Tienda"
-      }
-    },
-    {
       "label": "Lưu bút",
       "url": "/#luu-but",
       "i18n": {
@@ -89,6 +79,16 @@
         "zh-hans": "母校",
         "zh-hant": "母校",
         "es": "Mis escuelas"
+      }
+    },
+    {
+      "label": "Cửa hàng",
+      "url": "https://shop.luuvantuan.com",
+      "i18n": {
+        "en": "Shop",
+        "zh-hans": "商店",
+        "zh-hant": "商店",
+        "es": "Tienda"
       }
     }
   ],
@@ -105,16 +105,6 @@
       }
     },
     {
-      "label": "Cửa hàng",
-      "url": "https://shop.luuvantuan.com",
-      "i18n": {
-        "en": "Shop",
-        "zh-hans": "商店",
-        "zh-hant": "商店",
-        "es": "Tienda"
-      }
-    },
-    {
       "label": "Lưu bút",
       "url": "/#luu-but",
       "i18n": {
@@ -142,6 +132,16 @@
         "zh-hans": "母校",
         "zh-hant": "母校",
         "es": "Mis escuelas"
+      }
+    },
+    {
+      "label": "Cửa hàng",
+      "url": "https://shop.luuvantuan.com",
+      "i18n": {
+        "en": "Shop",
+        "zh-hans": "商店",
+        "zh-hant": "商店",
+        "es": "Tienda"
       }
     }
   ],
