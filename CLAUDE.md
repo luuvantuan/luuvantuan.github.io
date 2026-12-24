@@ -42,6 +42,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Chưa thử: gọi 2 hàm từ trình duyệt thật (máy đám mây không vào được supabase.co); đã chạy thử trên máy đám mây bằng Deno (kiểm kiểu, CORS, chặn khi chưa đăng nhập).
 
 ### Đã làm và đang chạy
+- **Quản trị → Học viên (24/12, anh bảo "quản trị học cũng cho vào trang chủ quản trị luôn"):** `#/hoc-vien` (`renderStudents` trong `public/admin/admin.js`): ai đang học khoá nào, bài nào. Bảng `public.hoc_tien_do` (không ai đọc ghi thẳng), trang học ghi qua `hoc_ghi_bai(slug)`, admin đủ 2 lớp đọc qua `hoc_xem_hoc_vien()`. Migration `hoc_tien_do` đã chạy. Mã phía trang học ở repo membership-site, `tinh/components/LessonBody.tsx`.
 - **Chính sách quyền riêng tư và Điều khoản (24/12, anh dặn):** `public/chinh-sach-quyen-rieng/` và `public/dieu-khoan/` chia theo nơi (blog, trang học, shop; riêng quyền riêng tư có thêm mục nhắn tin của app Tự động): blog, shop, app Tự động. Thêm/bỏ dịch vụ thu thập dữ liệu (mã đo, nhúng, form, đơn hàng) thì sửa trang này và ngày cập nhật.
 - **Cửa hàng trên menu (24/12, anh dặn):** mục "Cửa hàng" trong `menu` và `footerLinks` (chân trang) của `src/data/settings.json`, trỏ tới `https://shop.luuvantuan.com` (mã ở repo `luuvantuan/shop`).
 - **Icon Blog (22/12):** trang chủ dùng hình quyển vở và bút chì (`notebook` trong `src/retro.ts`) cho Blog và cửa sổ Bài viết; đĩa mềm (`floppy`) còn cho Phần mềm (nút đã gỡ 24/12/2026: app chỉ dùng nội bộ; sau này đặt nút Cửa hàng vào chỗ đó).

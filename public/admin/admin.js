@@ -599,6 +599,7 @@
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
           <a class="nav ${active === "luubut" ? "active" : ""}" href="#/luu-but">${ICONS.book}Lưu bút<span class="nav-badge" id="lb-count" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></a>
+          ${nav("hocvien", "#/hoc-vien", ICONS.book, "Học viên")}
           <a class="nav" href="/admin/tu-dong/">${ICONS.zap}Tự động hoá</a>
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
           ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
@@ -2628,7 +2629,57 @@
     if (h === "/security") return renderSecurity();
     if (h === "/settings") return renderSettings();
     if (h === "/luu-but") return renderGuestbook();
+    if (h === "/hoc-vien") return renderStudents();
     return renderDashboard();
+  }
+
+  // ===== Học viên (web học hoc.luuvantuan.com): ai đang học khoá nào, bài nào. Supabase chỉ trả cho admin đã đủ 2 lớp. =====
+  async function renderStudents() {
+    editor = null;
+    app.innerHTML = shell(
+      "hocvien",
+      `
+      <div class="page-head"><h1>Học viên</h1><a class="btn" href="https://hoc.luuvantuan.com" target="_blank" rel="noopener">Mở trang học</a></div>
+      <p class="hint">Ai đang học khoá nào, bài nào trên hoc.luuvantuan.com. Ghi từ ngày 24/12/2026: mỗi lần học viên đã đăng nhập mở một bài. Bấm vào tên để xem các bài.</p>
+      <div id="hv-list"><p class="hint">Đang tải…</p></div>`,
+    );
+    bindShell();
+    const { data, error } = await sb.rpc("hoc_xem_hoc_vien");
+    const box = $("#hv-list");
+    if (!box) return;
+    if (error) { box.innerHTML = `<p class="hint">Không đọc được: ${esc(error.message)}</p>`; return; }
+    if (!data.length) { box.innerHTML = '<div class="empty">Chưa có dữ liệu. Tài khoản này cần quyền quản trị và đã nhập mã Authenticator.</div>'; return; }
+    const at = (iso) => new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+    // Tên bài dạng "Khoá 12 · Tên khoá · Bài 3: Tên bài"
+    const split = (r) => {
+      const a = String(r.title || r.slug).split(" · ");
+      return a.length >= 3 ? { course: a[1], lesson: a.slice(2).join(" · ") } : { course: "Khác", lesson: r.title || r.slug };
+    };
+    const users = new Map();
+    for (const r of data) {
+      if (!users.has(r.user_id)) users.set(r.user_id, { ...r, rows: [] });
+      if (r.slug) users.get(r.user_id).rows.push({ ...r, ...split(r) });
+    }
+    const list = [...users.values()];
+    const week = Date.now() - 7 * 864e5;
+    const active = list.filter((u) => u.rows[0] && Date.parse(u.rows[0].last_at) > week).length;
+    box.innerHTML = `<p><b>${list.length}</b> tài khoản · <b>${active}</b> người có học trong 7 ngày qua</p>` + list
+      .map((u) => {
+        const courses = new Map();
+        for (const r of u.rows) courses.set(r.course, [...(courses.get(r.course) || []), r]);
+        const last = u.rows[0];
+        return `
+        <details class="card lb-item">
+          <summary class="lb-top"><b>${esc(u.full_name || u.email || "(chưa có tên)")}</b>${u.is_admin ? '<span class="lb-tag">Quản trị</span>' : ""}<span class="hint">${last ? `${esc(last.course)} · ${esc(last.lesson)} · ${esc(at(last.last_at))}` : "Chưa mở bài nào"}</span></summary>
+          <p class="lb-contact">${esc(u.email || "")} · đăng ký ${esc(at(u.joined_at))} · ${u.rows.length} bài đã mở</p>
+          ${[...courses]
+            .map(([name, rows]) => `<h3>${esc(name)} (${rows.length} bài)</h3><ul class="mini-list">${rows
+              .map((r) => `<li><a href="https://hoc.luuvantuan.com/posts/${encodeURIComponent(r.slug)}/" target="_blank" rel="noopener">${esc(r.lesson)}</a><span>${esc(at(r.last_at))}${r.times > 1 ? ` · ${r.times} lần` : ""}</span></li>`)
+              .join("")}</ul>`)
+            .join("")}
+        </details>`;
+      })
+      .join("");
   }
 
   // ===== Lưu bút (bảng luu_but; quyền duyệt do Supabase kiểm bằng is_admin()) =====
