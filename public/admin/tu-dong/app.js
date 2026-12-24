@@ -2666,6 +2666,8 @@
   const BANKS = [["VCB", "Vietcombank"], ["MB", "MB Bank"], ["TCB", "Techcombank"], ["ACB", "ACB"], ["BIDV", "BIDV"], ["ICB", "VietinBank"], ["VBA", "Agribank"], ["VPB", "VPBank"], ["TPB", "TPBank"], ["STB", "Sacombank"], ["VIB", "VIB"], ["HDB", "HDBank"], ["SHB", "SHB"], ["MSB", "MSB"], ["OCB", "OCB"], ["SEAB", "SeABank"], ["EIB", "Eximbank"], ["LPB", "LPBank"], ["NAB", "Nam A Bank"], ["BAB", "Bac A Bank"], ["CAKE", "CAKE by VPBank"], ["TIMO", "Timo"]];
   async function settings() {
     const main = shell("cai-dat", `<h1>Cài đặt</h1><div class="panel" id="bank">Đang tải…</div>
+      <form class="panel" id="omf"><h3>Báo đơn qua email</h3><p class="muted">Khách đặt hàng hoặc chuyển khoản xong thì có thư báo về địa chỉ này, trong khoảng một phút. Đơn tự lên trong app không báo. Để trống là tắt.</p>
+        <label class="f">Email<input name="o" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>
       <form class="panel" id="rf"><h3>Email nhận thư trả lời</h3><p class="muted">Khách bấm "Trả lời" trên thư của shop thì thư về địa chỉ này. Để trống thì khách không trả lời được.</p>
         <label class="f">Email<input name="r" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>
       <form class="panel" id="pxf"><h3>Đo quảng cáo</h3><p class="muted">Dán mã pixel để Facebook, TikTok, Zalo biết quảng cáo nào ra khách. Chỉ dán <b>mã số</b>, không dán cả đoạn script. Bỏ trống ô nào thì không dùng nền tảng đó. Mã chạy trên mọi trang bán hàng của shop.</p>
@@ -2682,6 +2684,14 @@
       const { error } = await sb.rpc("td_set_pixels", { p_ws: W(), p_fb: v("fb"), p_tt: v("tt").toUpperCase(), p_zl: v("zl") });
       if (error) return toast(error.message, true);
       toast("Đã lưu mã đo quảng cáo");
+    });
+    sb.from("td_workspaces").select("order_mail").eq("id", W()).maybeSingle().then(({ data }) => { if (data?.order_mail) $("#omf [name=o]").value = data.order_mail; });
+    $("#omf", main).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = $("[name=o]", e.target).value.trim();
+      const { error } = await sb.rpc("td_set_order_mail", { p_ws: W(), p_email: v });
+      if (error) return toast(error.message, true);
+      toast(v ? "Đã lưu, có đơn sẽ báo về " + v : "Đã tắt báo đơn qua email");
     });
     sb.from("td_workspaces").select("reply_to").eq("id", W()).maybeSingle().then(({ data }) => { if (data?.reply_to) $("#rf [name=r]").value = data.reply_to; });
     $("#rf", main).addEventListener("submit", async (e) => {
