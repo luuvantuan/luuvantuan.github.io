@@ -1,0 +1,13 @@
+---
+// Logo trang: ảnh chọn ở Quản trị → Cài đặt (settings.icon). Chưa chọn ảnh thì dùng đèn dầu pixel.
+import Pixel from "./Pixel.astro";
+import { ICONS } from "../retro";
+import { SITE } from "../site";
+
+interface Props { size: number }
+const { size } = Astro.props;
+const custom = SITE.icon && !SITE.icon.endsWith("/favicon.svg");
+---
+{custom
+  ? <img class="logo98" src={SITE.icon} width={size} height={size} alt="" />
+  : <Pixel art={ICONS.lamp} size={size} />}

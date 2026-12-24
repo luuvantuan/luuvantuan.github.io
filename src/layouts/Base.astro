@@ -4,6 +4,7 @@ import "../styles/global.css";
 import { SITE, SHOW } from "../site";
 import { LANGS, LANG_INFO, DEFAULT_LANG, T, localize, splitPath, type Lang } from "../i18n";
 import Pixel from "../components/Pixel.astro";
+import Logo from "../components/Logo.astro";
 import { ICONS, RETRO } from "../retro";
 import { SUPABASE_URL, SUPABASE_KEY } from "../truongxua";
 
@@ -128,7 +129,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href={home}><Pixel art={ICONS.lamp} size={22} /><span>{SITE.title}</span></a>
+        <a class="brand" href={home}><Logo size={28} /><span>{SITE.title}</span></a>
         <nav class="nav" aria-label={t.nav.main}>
           {menu.map((m) => (
             <a class={m.highlight ? "btn small" : undefined} href={m.href} aria-current={m.now} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
@@ -162,7 +163,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     </main>
     <footer class="site-footer taskbar">
       <div class="wrap">
-        <a class="start" href={home} target="_self"><Pixel art={ICONS.lamp} size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
+        <a class="start" href={home} target="_self"><Logo size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
         <div class="task-links">
           {footerLinks.map((m) => (
             <a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>

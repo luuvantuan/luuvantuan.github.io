@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { existsSync } from "node:fs";
+import logo from "./scripts/logo.mjs";
 
 // Trang bài ở ngôn ngữ khác chỉ vào sitemap khi đã có bản dịch (src/content/dich/<ngôn ngữ>/<bài>.md).
 const untranslated = (page) => {
@@ -12,6 +13,7 @@ const untranslated = (page) => {
 export default defineConfig({
   site: "https://luuvantuan.com",
   integrations: [
+    logo(),
     sitemap({
       // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch, trang duyệt lưu bút của admin.
       filter: (page) => !/\/404\/?$/.test(page) && !untranslated(page),
