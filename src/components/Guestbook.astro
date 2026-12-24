@@ -28,7 +28,7 @@ const s = TX[lang];
 </div>
 
 <script is:inline src="/mat-cuoi.js?v=3"></script>
-<script is:inline src="/kiem-loi-nhan.js?v=1"></script>
+<script is:inline src="/kiem-loi-nhan.js?v=2"></script>
 
 <script is:inline>
   document.querySelectorAll(".gb").forEach((box) => {
@@ -62,11 +62,13 @@ const s = TX[lang];
     const K = window.kiemLoiNhan;
     const say = (code, n) => (rules[code] || box.dataset.error).replace("{n}", String(n ?? ""));
     const count = box.querySelector(".gb-count");
-    // Dòng đếm chỉ để báo còn bao nhiêu ký tự thì gửi được (anh dặn 24/12/2026); spam thì báo lúc bấm Gửi.
+    // Dòng dưới ô lời nhắn (anh dặn 24/12/2026): spam thì báo ngay khi đang gõ, không thì báo còn bao nhiêu ký tự thì gửi được.
     const showCount = () => {
       const con = Math.max(0, K.MIN - K.len(area.value));
-      count.textContent = say(con ? "dem" : "du").replace("{con}", String(con));
-      count.classList.toggle("ok", !con);
+      const loi = K.kiem(area.value, con > 0);
+      count.textContent = say(loi || (con ? "dem" : "du")).replace("{con}", String(con));
+      count.classList.toggle("loi", !!loi);
+      count.classList.toggle("ok", !loi && !con);
     };
     area.addEventListener("input", showCount);
     showCount();

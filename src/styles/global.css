@@ -428,6 +428,7 @@ a:hover { color: var(--brand-dark); }
 .gb-status { margin: 0; min-height: 1.4em; color: var(--link); }
 .gb-count { margin: -6px 0 0; font-size: 14px; color: var(--muted); text-align: right; }
 .gb-count.ok { color: var(--link); font-weight: bold; }
+.gb-count.loi { color: #e5484d; font-weight: bold; }
 .gb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .gb-list li { padding: 10px 12px; background: var(--paper); border-left: 4px solid var(--link);
   background-image: repeating-linear-gradient(transparent 0 26px, rgba(26, 63, 176, .12) 26px 27px); }

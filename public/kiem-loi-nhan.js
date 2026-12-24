@@ -18,23 +18,24 @@
     return noIcon.replace(EMOJI, "").replace(/\s+/g, " ").trim();
   };
 
-  function kiem(text) {
+  // dangGo = true: khách đang gõ, chỉ báo những lỗi đã thấy rõ (chưa xét độ dài và số từ).
+  function kiem(text, dangGo) {
     const t = clean(text);
-    if ([...t].length < MIN) return "ngan";
+    if (!dangGo && [...t].length < MIN) return "ngan";
     if (LINK.test(t)) return "link";
     const low = t.toLowerCase();
     if (SPAM.test(plain(low))) return "spam";
     if (/([\p{L}\p{N}])\1{4,}/u.test(low) || /(\S)\1{11,}/u.test(t)) return "lap";
     const letters = count(t, /\p{L}/gu);
-    if (letters < 0.6 * count(t, /\S/gu)) return "chu";
+    if ([...t].length >= 20 && letters < 0.6 * count(t, /\S/gu)) return "chu";
     const up = count(t, /\p{Lu}/gu), lo = count(t, /\p{Ll}/gu);
     if (up + lo >= 30 && up > 0.7 * (up + lo)) return "hoa";
     if (count(t, CJK) >= 0.3 * letters) {
       // Chữ Trung, Nhật, Hàn không cách từ: chỉ cần đủ chữ khác nhau.
-      return new Set(low.match(/\p{L}/gu)).size < 20 ? "tu" : "";
+      return !dangGo && new Set(low.match(/\p{L}/gu)).size < 20 ? "tu" : "";
     }
     const words = low.split(/\P{L}+/u).filter(Boolean);
-    if (words.length < 12 || new Set(words).size < 0.4 * words.length) return "tu";
+    if (!dangGo && (words.length < 12 || new Set(words).size < 0.4 * words.length)) return "tu";
     for (const w of words) {
       if ([...w].length > 25) return "chu";
       const p = plain(w);
