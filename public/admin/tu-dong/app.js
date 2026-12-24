@@ -2870,7 +2870,7 @@
 
   // ===== Chatbot =====
   async function bot() {
-    const main = shell("bot", `<div class="head"><h1>Chatbot</h1><a class="btn" href="#/hop-thu?loc=nhan-tin">Xem tin nhắn</a></div><div id="stt" class="panel">Đang kiểm tra…</div>
+    const main = shell("bot", `<div class="head"><h1>Chatbot</h1><a class="btn" href="#/hop-thu?kenh=messenger">Xem tin nhắn</a></div><div id="stt" class="panel">Đang kiểm tra…</div>
       <div class="head"><h2>Câu trả lời tự động</h2><button class="btn primary" id="add">+ Thêm câu trả lời</button></div>
       <p class="muted">Tin nhắn có chứa một trong các từ khoá (không cần dấu) thì bot trả lời. Để trống từ khoá = câu trả lời khi không khớp gì. Bot chỉ trả lời khi khách nhắn trước.</p>
       <div id="rules">Đang tải…</div>
@@ -2939,22 +2939,27 @@
   async function inbox(cid) {
     clearInterval(_inboxTimer);
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
-    const loc = q.get("loc") || "mo";
+    const cu = q.get("loc") === "nhan-tin"; // link cũ
+    const kenh = cu ? "messenger" : KENH[q.get("kenh")] ? q.get("kenh") : "";
+    // Vào một kênh thì hiện hết cuộc của kênh đó; mọi kênh thì hiện cuộc đang mở
+    const mac = (k) => (k ? "tat-ca" : "mo"), loc = (!cu && q.get("loc")) || mac(kenh);
+    const duoi = (k, l) => { const s = [k && "kenh=" + k, l !== mac(k) && "loc=" + l].filter(Boolean).join("&"); return s ? "?" + s : ""; };
     cid = Number(String(cid || "").split("?")[0]) || 0;
-    const qs = loc === "mo" ? "" : "?loc=" + loc;
+    const qs = duoi(kenh, loc);
     const main = shell("hop-thu", `<div class="row"><h1>Hộp thư</h1></div>
-      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ["nhan-tin", "Facebook, Zalo"], ["cua-toi", "Của tôi"], ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${k === "mo" ? "" : "?loc=" + k}">${t}</a>`).join("")}</div>
+      <div class="tabs ib-kenh">${[["", "Tất cả kênh"], ["email", KENH.email], ["messenger", KENH.messenger], ["zalo", KENH.zalo]].map(([k, t]) => `<a class="${kenh === k ? "on" : ""}" href="#/hop-thu${duoi(k, mac(k))}">${t}</a>`).join("")}</div>
+      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ["cua-toi", "Của tôi"], ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${duoi(kenh, k)}">${t}</a>`).join("")}</div>
       <div class="inbox"><div class="ib-list" id="ibList">Đang tải…</div><div class="ib-chat" id="ibChat">${cid ? "Đang tải…" : `<p class="muted">Chọn một cuộc trò chuyện bên trái.</p>`}</div></div>`);
     const ppl = await people();
     const pname = (u) => ppl.find((p) => p.user_id === u)?.name || "";
     async function drawList() {
-      const rows = [].concat((await sb.rpc("td_inbox", { p_ws: W(), p_loc: loc, p_limit: 150 })).data || []);
+      const rows = [].concat((await sb.rpc("td_inbox", { p_ws: W(), p_loc: kenh ? kenh + ":" + loc : loc, p_limit: 150 })).data || []);
       const el = $("#ibList"); if (!el) return [];
       el.innerHTML = rows.length ? rows.map((r) => `<a class="ib-item ${r.contact_id === cid ? "on" : ""} ${r.unread ? "new" : ""}" href="#/hop-thu/${r.contact_id}${qs}">
         <b>${esc(cname(r))}</b>${r.unread ? `<span class="badge">${r.unread}</span>` : ""}
         <div class="muted">${KENH[r.channel] || esc(r.channel)} · ${fmtDate(r.last_at)}${r.assignee ? " · " + esc(pname(r.assignee)) : ""}</div>
         <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc(cheKhoa(r.last_text).slice(0, 90))}</div></a>`).join("")
-        : `<p class="muted">${loc === "mo" ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : loc === "nhan-tin" ? "Chưa có ai nhắn qua Facebook hay Zalo." : "Không có cuộc trò chuyện nào."}</p>`;
+        : `<p class="muted">${kenh && loc === "tat-ca" ? { email: "Chưa có email nào của người trong danh bạ.", messenger: "Chưa có ai nhắn Trang Facebook.", zalo: `Chưa có tin Zalo. Nếu chưa nối Zalo OA thì vào <a href="#/ket-noi">Kết nối</a>.` }[kenh] : loc === "mo" && !kenh ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : "Không có cuộc trò chuyện nào."}</p>`;
       return rows;
     }
     const rows = await drawList();
