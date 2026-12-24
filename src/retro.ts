@@ -123,6 +123,28 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
+  // Cửa hàng: giống icon "Shop LVT" ở trang học và logo shop.luuvantuan.com
+  shop: {
+    colors: { G: "#1f5a3a", W: "#ffffff" },
+    rows: [
+      ".GGGGGGGGGGGGGG.",
+      "GGGGGGGGGGGGGGGG",
+      "GGWWWWWWWWWWWWGG",
+      "GWWWWWWWWWWWWWWG",
+      "GWWWWWWWWWWWWWWG",
+      "GWWGGWWGGWWGGWWG",
+      "GGGGGGGGGGGGGGGG",
+      "GGGGGGGGGGGGGGGG",
+      "GWGGGWGGGGWGWWWG",
+      "GWGGGWGGGGWGGWGG",
+      "GWGGGGWGGWGGGWGG",
+      "GWGGGGWGGWGGGWGG",
+      "GWWWGGGWWGGGGWGG",
+      "GGGGGGGGGGGGGGGG",
+      "GGGGGGGGGGGGGGGG",
+      ".GGGGGGGGGGGGGG.",
+    ],
+  },
   // Phong thư: nhắn tin, mạng xã hội
   letter: {
     colors: { B: "#3b5ba5", W: "#fffdf0", R: "#d33333" },
@@ -245,7 +267,7 @@ export function iconFor(url: string): string {
   if (url === "/" || url.startsWith("/blog")) return "notebook";
   if (url.startsWith("/")) return "floppy";
   if (/youtube|youtu\.be/i.test(url)) return "cassette";
-  if (/shop|shopee/i.test(url)) return "bag";
+  if (/shop|shopee/i.test(url)) return "shop";
   if (/tiktok/i.test(url)) return "note";
   if (/instagram/i.test(url)) return "camera";
   return "letter";
