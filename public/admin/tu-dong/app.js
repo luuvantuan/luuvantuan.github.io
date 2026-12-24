@@ -2411,7 +2411,7 @@
     let sh = {};
     if (goc) {
       sh = (await must(sb.from("td_workspaces").select("shop").eq("id", W()).maybeSingle()))?.shop || {};
-      $("#shopst", main).innerHTML = sh.bat ? `<span class="pill ok">Cửa hàng đang mở</span> ${rows.filter((x) => x.sell).length} món đang bày. <a href="/shop/" target="_blank">Xem cửa hàng</a>` : `<span class="pill">Cửa hàng chưa mở</span> Thêm món, tích "Bày ở cửa hàng", rồi bấm Cài đặt cửa hàng.`;
+      $("#shopst", main).innerHTML = sh.bat ? `<span class="pill ok">Cửa hàng đang mở</span> ${rows.filter((x) => x.sell).length} món đang bày. <a href="https://shop.luuvantuan.com/" target="_blank" rel="noopener">Xem cửa hàng</a>` : `<span class="pill">Cửa hàng chưa mở</span> Thêm món, tích "Bày ở cửa hàng", rồi bấm Cài đặt cửa hàng.`;
     }
     const ton = (n) => (n === null ? `<span class="muted">Không theo dõi</span>` : n < 0 ? `<span class="pill bad">Thiếu ${-n}</span>` : n === 0 ? `<span class="pill bad">Hết hàng</span>` : n <= 5 ? `<span class="pill warn">Còn ${n}</span>` : `Còn ${n}`);
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Giá bán</th><th>Giá vốn</th><th>Lãi mỗi món</th><th>Tồn kho</th><th></th></tr></thead><tbody>
@@ -2448,8 +2448,8 @@
       <label class="f">Tên cửa hàng<input name="ten" maxlength="60" value="${esc(sh.ten || "")}"></label><label class="f">Lời giới thiệu ngắn<textarea name="gioi_thieu" rows="2" maxlength="300">${esc(sh.gioi_thieu || "")}</textarea></label>
       <div class="row"><label class="f">Phí giao, đồng (0 là miễn phí)<input name="ship_fee" type="number" min="0" value="${esc(sh.ship_fee ?? "")}"></label><label class="f">Miễn phí giao cho đơn từ, đồng<input name="free_from" type="number" min="0" value="${esc(sh.free_from ?? "")}"></label></div>
       <label class="chk"><input type="checkbox" name="cod" ${sh.cod ? "checked" : ""}> Cho khách trả tiền khi nhận hàng</label><p class="muted">Khách chuyển khoản được khi đã nhập tài khoản ngân hàng ở mục Cài đặt.</p>
-      <label class="f">Số Zalo để khách hỏi<input name="zalo" inputmode="tel" value="${esc(sh.zalo || "")}"></label><label class="f">Link gian hàng Shopee<input name="shopee" maxlength="300" value="${esc(sh.shopee || "")}" placeholder="https://…"></label>`, async (m) => {
-      const p = Object.fromEntries(["ten", "gioi_thieu", "ship_fee", "free_from", "zalo", "shopee"].map((k) => [k, $(`[name=${k}]`, m).value.trim()]));
+      <label class="f">Số Zalo để khách hỏi<input name="zalo" inputmode="tel" value="${esc(sh.zalo || "")}"></label>`, async (m) => {
+      const p = Object.fromEntries(["ten", "gioi_thieu", "ship_fee", "free_from", "zalo"].map((k) => [k, $(`[name=${k}]`, m).value.trim()]));
       for (const k of ["bat", "cod"]) p[k] = $(`[name=${k}]`, m).checked;
       const { error } = await sb.rpc("td_shop_luu", { p_ws: W(), p });
       if (error) { toast(error.message.replace(/^.*THIEU:/, ""), true); return false; }

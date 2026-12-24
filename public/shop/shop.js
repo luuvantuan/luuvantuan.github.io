@@ -43,7 +43,7 @@
   }
 
   function dongCua() {
-    const lh = [S.zalo && `<a class="nut" href="https://zalo.me/${esc(S.zalo)}">Nhắn Zalo cho shop</a>`, S.shopee && `<a class="nut vien" href="${esc(S.shopee)}">Xem gian hàng Shopee</a>`].filter(Boolean).join("");
+    const lh = [S.zalo && `<a class="nut" href="https://zalo.me/${esc(S.zalo)}">Nhắn Zalo cho shop</a>`].filter(Boolean).join("");
     m.innerHTML = `<h1>Cửa hàng đang chuẩn bị</h1><p class="gt">Shop chưa nhận đơn trên trang này. Bạn quay lại sau nhé.</p>${lh ? `<div class="hang">${lh}</div>` : ""}`;
   }
   function trangChu() {
@@ -113,6 +113,6 @@
     S = await goi("td_shop_xem");
     if (S.loi) { S = null; m.innerHTML = `<h1>Chưa mở được cửa hàng</h1><p>Mạng đang chậm hoặc máy chủ bận. <a href="">Tải lại trang</a></p>`; return; }
     S.ten = S.ten || "Cửa hàng"; $("#ten").textContent = S.ten; luuGio();
-    $("#lh").innerHTML = [S.zalo && `Zalo <a href="https://zalo.me/${esc(S.zalo)}">${esc(S.zalo)}</a>`, S.shopee && `<a href="${esc(S.shopee)}">Gian hàng Shopee</a>`].filter(Boolean).join(" · "); ve();
+    $("#lh").innerHTML = [S.zalo && `Zalo <a href="https://zalo.me/${esc(S.zalo)}">${esc(S.zalo)}</a>`].filter(Boolean).join(""); ve();
   })();
 })();

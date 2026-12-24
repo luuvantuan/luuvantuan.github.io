@@ -62,11 +62,6 @@ type Dict = {
     ytTitle: string;
     ytText: string;
     ytLink: string;
-    shopKicker: string;
-    shopTitle: string;
-    shopText: string;
-    shopLink: string;
-    disclosure: string;
     latest: string;
     allPosts: string;
     writeAbout: string;
@@ -120,11 +115,6 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
       ytTitle: "Video trên YouTube",
       ytText: "Video về những gì mình đang học và luyện tập mỗi ngày.",
       ytLink: "Xem kênh ↗",
-      shopKicker: "Sản phẩm liên kết",
-      shopTitle: "Những thứ mình giới thiệu",
-      shopText: "Bộ sưu tập sản phẩm chọn lọc, gom về một chỗ.",
-      shopLink: "Ghé shop.luuvantuan.com ↗",
-      disclosure: "Link liên kết: nếu bạn mua qua các link này, mình có thể nhận một khoản hoa hồng nhỏ, bạn không phải trả thêm đồng nào.",
       latest: "Bài mới nhất",
       allPosts: "Tất cả bài viết →",
       writeAbout: "Mình viết về",
@@ -194,11 +184,6 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
       ytTitle: "Videos on YouTube",
       ytText: "Videos about what I'm learning and practising every day.",
       ytLink: "Watch the channel ↗",
-      shopKicker: "Affiliate products",
-      shopTitle: "Things I recommend",
-      shopText: "A hand-picked collection of products, all in one place.",
-      shopLink: "Visit shop.luuvantuan.com ↗",
-      disclosure: "Affiliate links: if you buy through them, I may earn a small commission at no extra cost to you.",
       latest: "Latest posts",
       allPosts: "All posts →",
       writeAbout: "What I write about",
@@ -268,11 +253,6 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
       ytTitle: "YouTube 视频",
       ytText: "记录我每天正在学习和练习的内容。",
       ytLink: "观看频道 ↗",
-      shopKicker: "联盟推广商品",
-      shopTitle: "我推荐的好物",
-      shopText: "精选商品合集，都在一个地方。",
-      shopLink: "逛逛 shop.luuvantuan.com ↗",
-      disclosure: "联盟链接：如果你通过这些链接购买，我可能会获得一小笔佣金，你无需支付任何额外费用。",
       latest: "最新文章",
       allPosts: "全部文章 →",
       writeAbout: "我写的主题",
@@ -342,11 +322,6 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
       ytTitle: "YouTube 影片",
       ytText: "記錄我每天正在學習和練習的內容。",
       ytLink: "觀看頻道 ↗",
-      shopKicker: "聯盟推廣商品",
-      shopTitle: "我推薦的好物",
-      shopText: "精選商品合集，都在一個地方。",
-      shopLink: "逛逛 shop.luuvantuan.com ↗",
-      disclosure: "聯盟連結：如果你透過這些連結購買，我可能會獲得一小筆佣金，你無需支付任何額外費用。",
       latest: "最新文章",
       allPosts: "全部文章 →",
       writeAbout: "我寫的主題",
@@ -416,11 +391,6 @@ const DICT: Record<Lang, Omit<Dict, "topics">> = {
       ytTitle: "Videos en YouTube",
       ytText: "Videos sobre lo que estoy aprendiendo y practicando cada día.",
       ytLink: "Ver el canal ↗",
-      shopKicker: "Productos afiliados",
-      shopTitle: "Lo que recomiendo",
-      shopText: "Una colección de productos seleccionados, todo en un solo lugar.",
-      shopLink: "Visita shop.luuvantuan.com ↗",
-      disclosure: "Enlaces de afiliado: si compras a través de ellos, puedo recibir una pequeña comisión sin costo adicional para ti.",
       latest: "Últimas entradas",
       allPosts: "Todas las entradas →",
       writeAbout: "Sobre qué escribo",
