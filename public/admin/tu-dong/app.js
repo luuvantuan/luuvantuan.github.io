@@ -21,6 +21,8 @@
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  // Link đặt mật khẩu, xác nhận tài khoản nằm trong email: không bày khoá ra màn hình
+  const cheKhoa = (s) => String(s ?? "").replace(/((?:kich-hoat\?t|[?&#](?:token|token_hash|code|access_token|refresh_token))=)[\w.~%-]{8,}/gi, "$1…");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const app = $("#app");
   // Tên sản phẩm: tên chính + dòng "bởi luuvantuan.com" viết nhỏ, nghiêng, màu khác (css .bn/.by)
@@ -385,7 +387,7 @@
   function canLam(inbox, orders, gioDo) {
     const gio = (t) => (Date.now() - new Date(t)) / 36e5, lau = (t) => { const h = gio(t); return h < 1 ? "vừa xong" : h < 24 ? `${Math.floor(h)} giờ` : `${Math.floor(h / 24)} ngày`; };
     const L = [], ten = (o) => `${o.name || o.phone || "Khách"}, ${money(o.amount)}`;
-    for (const m of inbox || []) if (m.last_dir === "vao" && m.status === "mo") L.push({ h: 0, t: m.last_at, a: `Trả lời ${cname(m)}`, b: m.last_text || "", nut: "Trả lời", href: `#/hop-thu/${m.contact_id}` });
+    for (const m of inbox || []) if (m.last_dir === "vao" && m.status === "mo") L.push({ h: 0, t: m.last_at, a: `Trả lời ${cname(m)}`, b: cheKhoa(m.last_text), nut: "Trả lời", href: `#/hop-thu/${m.contact_id}` });
     for (const o of orders || []) {
       const cho = o.status === "cho-thanh-toan", don = `#/don?s=${encodeURIComponent(o.code)}`;
       if (["cho", "chuan-bi"].includes(o.ship_status) && (!cho || o.pay_method === "cod")) L.push({ h: 1, t: o.paid_at || o.created_at, a: `Gửi hàng cho ${ten(o)}`, b: o.product, nut: "Mở đơn", href: don });
@@ -1245,7 +1247,7 @@
   const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
   function tlLine(r) {
     const [ic, lb] = TL[r.kind] || ["•", r.kind];
-    let text = esc(r.body || "");
+    let text = esc(cheKhoa(r.body));
     if (r.kind === "su-kien") {
       let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
       text = `<b>${esc(EV[r.title] || r.title)}</b>${d.src ? " " + esc(AD_SRC[d.src] || d.src) + (d.camp ? " · " + esc(d.camp) : "") + (d.ad ? " · " + esc(d.ad) : "") : ""}${d.funnel ? " · funnel " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}`;
@@ -1255,7 +1257,7 @@
     else if (r.kind === "thu" && r.title === "thu-rieng") {
       let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
       text = `<details><summary>Thư riêng · <b>${esc(d.subject)}</b></summary><div class="pre">${esc(d.body)}</div></details>`;
-    } else if (r.kind === "thu" && (r.title === "den" || r.title === "di")) text = `<details><summary><b>${r.title === "den" ? "Khách gửi" : "Mình gửi"}</b> · ${esc((r.body || "").replace(/\s+/g, " ").slice(0, 80))}</summary><div class="pre">${text}</div></details>`;
+    } else if (r.kind === "thu" && (r.title === "den" || r.title === "di")) text = `<details><summary><b>${r.title === "den" ? "Khách gửi" : "Mình gửi"}</b> · ${esc(cheKhoa(r.body).replace(/\s+/g, " ").slice(0, 80))}</summary><div class="pre">${text}</div></details>`;
     else if (r.kind === "thu") text = `${esc(r.title === "xac-nhan" ? "Thư xác nhận" : r.title === "hang-loat" ? "Thư gửi hàng loạt" : "Thư tự động")} · ${text}`;
     else if (r.kind === "ghi-chu") text = `${r.title === "ghim" ? "📌 " : ""}<span class="pre">${text}</span>${r.who ? ` <span class="muted">· ${esc(r.who)}</span>` : ""}`;
     return `<div class="tl ${r.kind}"><span class="tl-ic" title="${esc(lb)}">${ic}</span><div><span class="muted">${fmtDate(r.at)}</span> ${text}</div></div>`;
@@ -2865,7 +2867,7 @@
 
   // ===== Chatbot =====
   async function bot() {
-    const main = shell("bot", `<h1>Chatbot</h1><div id="stt" class="panel">Đang kiểm tra…</div>
+    const main = shell("bot", `<div class="head"><h1>Chatbot</h1><a class="btn" href="#/hop-thu?loc=nhan-tin">Xem tin nhắn</a></div><div id="stt" class="panel">Đang kiểm tra…</div>
       <div class="head"><h2>Câu trả lời tự động</h2><button class="btn primary" id="add">+ Thêm câu trả lời</button></div>
       <p class="muted">Tin nhắn có chứa một trong các từ khoá (không cần dấu) thì bot trả lời. Để trống từ khoá = câu trả lời khi không khớp gì. Bot chỉ trả lời khi khách nhắn trước.</p>
       <div id="rules">Đang tải…</div>
@@ -2873,8 +2875,7 @@
       <p class="muted">Khách bình luận bài viết của Trang (có từ khoá, ví dụ "giá", "ib") thì bot nhắn riêng cho họ, mỗi bình luận một lần, và có thể trả lời công khai dưới bình luận.</p><div id="crules">Đang tải…</div>
       <form class="panel" id="bcf"><h3>Gửi tin cho người vừa nhắn</h3><p class="muted">Facebook chỉ cho nhắn người đã nhắn Trang trong 24 giờ qua; Zalo trong 48 giờ. App chỉ gửi cho những người đó.</p>
         <div class="row"><label class="f">Kênh<select name="k"><option value="messenger">Messenger</option><option value="zalo">Zalo</option></select></label></div>
-        <label class="f">Nội dung<textarea name="t" rows="3" required></textarea></label><button class="btn primary">Gửi</button></form>
-      <h2>Tin nhắn gần đây</h2><div id="msgs">Đang tải…</div>`);
+        <label class="f">Nội dung<textarea name="t" rows="3" required></textarea></label><button class="btn primary">Gửi</button></form>`);
     const crules = await must(sb.from("td_comment_rules").select("*").eq("workspace_id", W()).is("deleted_at", null).order("position").order("id"));
     $("#crules").innerHTML = crules.length ? crules.map((r) => `<form class="panel crule" data-id="${r.id}">
       <div class="row"><label class="f grow">Từ khoá trong bình luận (để trống = mọi bình luận)<input name="kw" value="${esc((r.keywords || []).join(", "))}"></label>
@@ -2926,8 +2927,7 @@
       if (!confirm("Bỏ câu trả lời này vào thùng rác?")) return;
       await must(sb.from("td_bot_rules").update({ deleted_at: new Date().toISOString() }).eq("id", e.target.closest(".rule").dataset.id)); route();
     });
-    const msgs = await must(sb.from("td_bot_messages").select("channel, sender_id, contact_id, direction, text, created_at").eq("workspace_id", W()).order("created_at", { ascending: false }).limit(50));
-    $("#msgs").innerHTML = msgs.length ? msgs.map((m) => `<p class="${m.direction === "ra" ? "out" : ""}"><span class="muted">${fmtDate(m.created_at)}</span> ${m.direction === "ra" ? "🤖" : `<a href="#/khach/${m.contact_id}">👤</a>`} ${esc(m.text)}</p>`).join("") : `<p class="muted">Chưa có tin nhắn.</p>`;
+
   }
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====
@@ -2940,7 +2940,7 @@
     cid = Number(String(cid || "").split("?")[0]) || 0;
     const qs = loc === "mo" ? "" : "?loc=" + loc;
     const main = shell("hop-thu", `<div class="row"><h1>Hộp thư</h1></div>
-      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ["cua-toi", "Của tôi"], ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${k === "mo" ? "" : "?loc=" + k}">${t}</a>`).join("")}</div>
+      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ["nhan-tin", "Facebook, Zalo"], ["cua-toi", "Của tôi"], ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${k === "mo" ? "" : "?loc=" + k}">${t}</a>`).join("")}</div>
       <div class="inbox"><div class="ib-list" id="ibList">Đang tải…</div><div class="ib-chat" id="ibChat">${cid ? "Đang tải…" : `<p class="muted">Chọn một cuộc trò chuyện bên trái.</p>`}</div></div>`);
     const ppl = await people();
     const pname = (u) => ppl.find((p) => p.user_id === u)?.name || "";
@@ -2950,8 +2950,8 @@
       el.innerHTML = rows.length ? rows.map((r) => `<a class="ib-item ${r.contact_id === cid ? "on" : ""} ${r.unread ? "new" : ""}" href="#/hop-thu/${r.contact_id}${qs}">
         <b>${esc(cname(r))}</b>${r.unread ? `<span class="badge">${r.unread}</span>` : ""}
         <div class="muted">${KENH[r.channel] || esc(r.channel)} · ${fmtDate(r.last_at)}${r.assignee ? " · " + esc(pname(r.assignee)) : ""}</div>
-        <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc((r.last_text || "").slice(0, 90))}</div></a>`).join("")
-        : `<p class="muted">${loc === "mo" ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : "Không có cuộc trò chuyện nào."}</p>`;
+        <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc(cheKhoa(r.last_text).slice(0, 90))}</div></a>`).join("")
+        : `<p class="muted">${loc === "mo" ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : loc === "nhan-tin" ? "Chưa có ai nhắn qua Facebook hay Zalo." : "Không có cuộc trò chuyện nào."}</p>`;
       return rows;
     }
     const rows = await drawList();
@@ -2981,7 +2981,7 @@
       const ms = await must(sb.from("td_bot_messages").select("channel, direction, subject, text, created_at, sent_by, ext_id").eq("workspace_id", W()).eq("contact_id", cid).order("created_at", { ascending: false }).limit(200));
       const el = $("#ibMsgs"); if (!el) return;
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-      el.innerHTML = ms.reverse().map((m) => `<div class="bub ${m.direction === "ra" ? "out" : ""}">${m.subject ? `<b>${esc(m.subject)}</b>` : ""}<div>${esc(m.text || "").replace(/\n/g, "<br>")}</div>
+      el.innerHTML = ms.reverse().map((m) => `<div class="bub ${m.direction === "ra" ? "out" : ""}">${m.subject ? `<b>${esc(m.subject)}</b>` : ""}<div>${esc(cheKhoa(m.text)).replace(/\n/g, "<br>")}</div>
         <span class="muted">${KENH[m.channel] || esc(m.channel)} · ${fmtDate(m.created_at)}${m.direction === "ra" ? " · " + (m.sent_by ? esc(pname(m.sent_by)) : m.ext_id ? "Gmail" : "🤖 bot") : ""}</span></div>`).join("") || `<p class="muted">Chưa có tin nhắn.</p>`;
       const cu = [...ms].reverse().find((m) => m.subject), td = $("#ibForm [name=subject]"); // ms đã đảo: cũ trước, mới sau
       if (cu && td && !td.value) td.value = /^re:/i.test(cu.subject) ? cu.subject : "Re: " + cu.subject;
