@@ -10,7 +10,7 @@ export const SITE = {
   author: settings.title,
   lang: "vi",
   youtube: "https://www.youtube.com/@luuvantuandotcom?sub_confirmation=1",
-  shop: "https://shop.luuvantuan.com", // trang bán hàng của anh Tuấn (public/shop/)
+  shop: "https://shop.luuvantuan.com", // trang bán hàng của anh Tuấn (repo luuvantuan/shop)
 };
 
 // Ẩn / hiện các phần của trang.
