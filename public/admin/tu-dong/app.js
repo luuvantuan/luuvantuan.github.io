@@ -2938,19 +2938,19 @@
   let _inboxTimer = null;
   async function inbox(cid) {
     clearInterval(_inboxTimer);
+    const ppl = await people(), nhom = ppl.length > 1; // một mình thì ẩn "Của tôi" và "Phụ trách"
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
     const cu = q.get("loc") === "nhan-tin"; // link cũ
     const kenh = cu ? "messenger" : KENH[q.get("kenh")] ? q.get("kenh") : "";
     // Vào một kênh thì hiện hết cuộc của kênh đó; mọi kênh thì hiện cuộc đang mở
-    const mac = (k) => (k ? "tat-ca" : "mo"), loc = (!cu && q.get("loc")) || mac(kenh);
+    const mac = (k) => (k ? "tat-ca" : "mo"), loc = (!cu && (nhom || q.get("loc") !== "cua-toi") && q.get("loc")) || mac(kenh);
     const duoi = (k, l) => { const s = [k && "kenh=" + k, l !== mac(k) && "loc=" + l].filter(Boolean).join("&"); return s ? "?" + s : ""; };
     cid = Number(String(cid || "").split("?")[0]) || 0;
     const qs = duoi(kenh, loc);
     const main = shell("hop-thu", `<div class="row"><h1>Hộp thư</h1></div>
       <div class="tabs ib-kenh">${[["", "Tất cả kênh"], ["email", KENH.email], ["messenger", KENH.messenger], ["zalo", KENH.zalo]].map(([k, t]) => `<a class="${kenh === k ? "on" : ""}" href="#/hop-thu${duoi(k, mac(k))}">${t}</a>`).join("")}</div>
-      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ["cua-toi", "Của tôi"], ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${duoi(kenh, k)}">${t}</a>`).join("")}</div>
+      <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ...(nhom ? [["cua-toi", "Của tôi"]] : []), ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${duoi(kenh, k)}">${t}</a>`).join("")}</div>
       <div class="inbox"><div class="ib-list" id="ibList">Đang tải…</div><div class="ib-chat" id="ibChat">${cid ? "Đang tải…" : `<p class="muted">Chọn một cuộc trò chuyện bên trái.</p>`}</div></div>`);
-    const ppl = await people();
     const pname = (u) => ppl.find((p) => p.user_id === u)?.name || "";
     async function drawList() {
       const rows = [].concat((await sb.rpc("td_inbox", { p_ws: W(), p_loc: kenh ? kenh + ":" + loc : loc, p_limit: 150 })).data || []);
@@ -2978,7 +2978,7 @@
     const kenhs = [c.meta?.psid && "messenger", c.meta?.zalo_id && "zalo", c.email && "email"].filter(Boolean);
     const pick = row && kenhs.includes(row.channel) ? row.channel : (kenhs.includes("messenger") ? "messenger" : kenhs[0] || "");
     $("#ibChat").innerHTML = `<div class="row ib-head"><b><a href="#/khach/${c.id}">${esc(cname(c))}</a></b><span class="muted">${esc([c.phone, c.email].filter(Boolean).join(" · "))}</span><span class="grow"></span>
-        <label class="f sm">Phụ trách <select id="ibAs"><option value="">(chưa ai)</option>${ppl.map((p) => `<option value="${p.user_id}" ${st.assignee === p.user_id ? "selected" : ""} ${!isBoss() && p.user_id !== state.uid && st.assignee !== p.user_id ? "disabled" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+        ${nhom ? `<label class="f sm">Phụ trách <select id="ibAs"><option value="">(chưa ai)</option>${ppl.map((p) => `<option value="${p.user_id}" ${st.assignee === p.user_id ? "selected" : ""} ${!isBoss() && p.user_id !== state.uid && st.assignee !== p.user_id ? "disabled" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
         <button class="btn sm" id="ibDon" title="Lấy tên, số điện thoại, địa chỉ, món từ tin khách nhắn">Lên đơn</button><button class="btn sm" id="ibDone">${st.status === "xong" ? "Mở lại" : "Xong"}</button></div>
       <div class="ib-msgs" id="ibMsgs"></div>
       ${kenhs.length ? `<form id="ibForm" class="ib-form"><div class="row"><select name="kenh">${kenhs.map((k) => `<option value="${k}" ${k === pick ? "selected" : ""}>${KENH[k]}</option>`).join("")}</select>
@@ -3005,7 +3005,7 @@
     });
     msgsLai = drawMsgs; await drawMsgs(); drawList();
     _inboxTimer = setInterval(async () => { if (!location.hash.startsWith("#/hop-thu/" + cid)) return clearInterval(_inboxTimer); await drawMsgs(); drawList(); }, 20000);
-    $("#ibAs").addEventListener("change", async (e) => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, assignee: e.target.value || null, updated_at: new Date().toISOString() })); toast("Đã giao"); drawList(); });
+    $("#ibAs")?.addEventListener("change", async (e) => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, assignee: e.target.value || null, updated_at: new Date().toISOString() })); toast("Đã giao"); drawList(); });
     $("#ibDone").addEventListener("click", async () => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, status: st.status === "xong" ? "mo" : "xong", updated_at: new Date().toISOString() })); route(); });
     const f = $("#ibForm"); if (!f) return;
     const doiKenh = () => { const em = f.kenh.value === "email"; f.subject.style.display = em ? "" : "none"; $("#ibNote").textContent = em ? "Khách thấy thư đến từ địa chỉ của shop." : f.kenh.value === "zalo" ? "Zalo chỉ cho trả lời trong 48 giờ kể từ lúc khách nhắn." : "Messenger chỉ cho trả lời trong 24 giờ kể từ lúc khách nhắn."; };
