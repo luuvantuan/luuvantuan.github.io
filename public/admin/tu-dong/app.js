@@ -380,14 +380,33 @@
     ["Cho máy tự chăm khách", "Tự gửi thư, tự nhắc trả tiền", () => newCampaign()],
     ["Xem đơn hàng", "Đóng gói, giao, thu tiền", () => { location.hash = "#/don"; }],
   ];
+  // "Cần làm ngay": gom khách và đơn đang đợi anh vào một chỗ, mỗi dòng một nút. Chỉ đọc dữ liệu có sẵn, làm xong thì dòng tự mất.
+  // Khách hỏi thăm sau khi giao không nằm ở đây: chiến dịch đã đưa việc đó vào Nhiệm vụ.
+  function canLam(inbox, orders) {
+    const gio = (t) => (Date.now() - new Date(t)) / 36e5, lau = (t) => { const h = gio(t); return h < 1 ? "vừa xong" : h < 24 ? `${Math.floor(h)} giờ` : `${Math.floor(h / 24)} ngày`; };
+    const L = [], ten = (o) => `${o.name || o.phone || "Khách"}, ${money(o.amount)}`;
+    for (const m of inbox || []) if (m.last_dir === "vao" && m.status === "mo") L.push({ h: 0, t: m.last_at, a: `Trả lời ${cname(m)}`, b: m.last_text || "", nut: "Trả lời", href: `#/hop-thu/${m.contact_id}` });
+    for (const o of orders || []) {
+      const cho = o.status === "cho-thanh-toan", don = `#/don?s=${encodeURIComponent(o.code)}`;
+      if (["cho", "chuan-bi"].includes(o.ship_status) && (!cho || o.pay_method === "cod")) L.push({ h: 1, t: o.paid_at || o.created_at, a: `Gửi hàng cho ${ten(o)}`, b: o.product, nut: "Mở đơn", href: don });
+      else if (cho && o.pay_method !== "cod" && gio(o.created_at) >= 2 && gio(o.created_at) < 168) L.push({ h: 2, t: o.created_at, a: `Nhắc chuyển khoản: ${ten(o)}`, b: o.product, nut: "Nhắc", o });
+      else if (o.ship_status === "dang-giao" && o.shipped_at && gio(o.shipped_at) >= 168) L.push({ h: 3, t: o.shipped_at, a: `Hỏi bên giao đơn của ${ten(o)}`, b: "Gửi hơn 7 ngày chưa báo đã giao", nut: "Mở đơn", href: don });
+    }
+    return L.sort((a, b) => a.h - b.h || new Date(a.t) - new Date(b.t)).map((x) => ({ ...x, lau: lau(x.t), tre: gio(x.t) >= 24 }));
+  }
+  function veCanLam(box, L, het = false) {
+    box.hidden = !L.length; if (!L.length) return;
+    box.innerHTML = `<div class="ph"><h3>Cần làm ngay (${L.length})</h3></div>` + (het ? L : L.slice(0, 6)).map((x, i) => `<div class="li"><span class="grow">${esc(x.a)}<small>${esc(String(x.b).slice(0, 80))}</small></span><small class="${x.tre ? "late" : ""}">${x.lau}</small>${x.href ? `<a class="btn sm" href="${x.href}">${x.nut}</a>` : `<button type="button" class="btn sm" data-i="${i}">${x.nut}</button>`}</div>`).join("") + (!het && L.length > 6 ? `<button type="button" class="btn sm" data-het>Xem thêm ${L.length - 6} việc</button>` : "");
+    box.onclick = (e) => { if (e.target.dataset.i) nhanForm(L[e.target.dataset.i].o); else if ("het" in e.target.dataset) veCanLam(box, L, true); };
+  }
   async function overview() {
     const ws = state.ws || {}, id = W();
     const main = shell("", `<div class="head"><div><h1>Bạn muốn làm gì?</h1>${MODE === "app" ? `<p class="muted">Gói ${esc(ws.plan)} · ${ws.max_contacts} khách · ${ws.max_funnels} funnel${ws.expires_at ? " · hết hạn " + fmtDate(ws.expires_at) : ""}${ws.role === "chu" && ws.plan !== "chu-nen-tang" ? ' · <a href="#/gia-han">Gia hạn</a>' : ""}</p>` : ""}</div></div>
-      <div class="todo" id="todo">${TODO.map(([t, d], i) => `<button type="button" data-do="${i}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
+      <div class="panel" id="d-gap" hidden></div><div class="todo" id="todo">${TODO.map(([t, d], i) => `<button type="button" data-do="${i}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
       <div class="kpis" id="cards">Đang tải…</div><div class="dash"><div><div class="panel" id="d-viec" hidden></div><div class="panel" id="d-lich" hidden></div><div class="panel" id="d-khach"></div></div><div><div id="d-bd"></div><details class="panel" id="d-so"></details></div></div>`);
     $("#todo").addEventListener("click", (e) => { const b = e.target.closest("[data-do]"); if (b) Promise.resolve(TODO[b.dataset.do][2]()).catch((err) => console.error(err)); });
     const soft = async (p) => { const { data, error } = await p; return error ? null : data; };
-    const [d0, tk, bk, ct, cp, pg, chs, wi, st] = await Promise.all([
+    const [d0, tk, bk, ct, cp, pg, chs, wi, st, ib, od] = await Promise.all([
       soft(sb.rpc("td_tong_quan", { p_ws: id })),
       soft(sb.from("td_tasks").select("id, title, status, due_at, td_contacts(id, name, email, phone)").eq("workspace_id", id).eq("assignee", state.uid).is("deleted_at", null).neq("status", "xong").order("due_at", { ascending: true, nullsFirst: false }).limit(6)),
       soft(sb.from("td_bookings").select("id, start_at, name, contact_id").eq("workspace_id", id).eq("status", "dat").gte("start_at", new Date().toISOString()).order("start_at").limit(5)),
@@ -397,8 +416,11 @@
       soft(sb.rpc("td_channels_list", { p_ws: id })),
       soft(sb.from("td_workspaces").select("bank_account").eq("id", id).maybeSingle()),
       fn("status").catch(() => null),
+      soft(sb.rpc("td_inbox", { p_ws: id, p_loc: "mo" })),
+      soft(sb.from("td_orders").select("*").eq("workspace_id", id).is("deleted_at", null).neq("status", "huy").gte("created_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(300)),
     ]);
     if (!main.isConnected) return; // đã sang trang khác
+    veCanLam($("#d-gap"), canLam(ib, od));
     const d = d0 || {}, no = (x, t, f) => (x === null ? '<p class="muted">Chưa tải được, bấm tải lại trang.</p>' : x.length ? x.map(f).join("") : `<p class="muted">${t}</p>`);
     const kpi = (n, t, href) => `<a class="kpi" href="${href}"><span>${t}</span><b>${n ?? "–"}</b></a>`;
     $("#cards").innerHTML = kpi(d.moi_7_ngay, "Khách mới 7 ngày", "#/khach") + kpi(d0 ? money(d.doanh_thu_30_ngay) : null, "Đã thu 30 ngày", "#/don?st=da-thanh-toan") + kpi(d.don_cho, "Đơn chờ thanh toán", "#/don") + kpi(d.dang_nhan, "Đang nhận email", "#/khach?st=dang-nhan");
@@ -436,17 +458,24 @@
   async function funnels() {
     const main = shell("pheu", `<div class="head"><h1>Funnel</h1><button class="btn primary" id="new">+ Tạo funnel</button></div>
       <p class="muted">Khách đi từ trái sang phải: nhận quà, mua món nhỏ, rồi tới món chính. Bậc nào còn trống là chỗ khách chưa có gì để đi tiếp.</p><div id="ladder" class="ladder"></div><div id="list">Đang tải…</div>`);
-    const rows = await must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views, position, blocks, theme)").eq("workspace_id", W()).is("deleted_at", null).is("td_pages.deleted_at", null).order("created_at", { ascending: false }));
+    const [rows, cps] = await Promise.all([must(sb.from("td_funnels").select("id, slug, name, product, tag, status, created_at, td_pages(views, position, blocks, theme)").eq("workspace_id", W()).is("deleted_at", null).is("td_pages.deleted_at", null).order("created_at", { ascending: false })), must(sb.from("td_campaigns").select("id, name, active, graph").eq("workspace_id", W()).is("deleted_at", null))]);
+    // Chiến dịch đi kèm: chiến dịch có khối "Khách đăng ký ở trang" chọn đúng funnel này, hoặc nhận mọi funnel
+    const kem = (f) => cps.filter((c) => Object.values(c.graph?.drawflow?.Home?.data || {}).some((n) => n.name === "nguon-pheu" && (!n.data?.match || n.data.match === f.slug)));
     rows.forEach((f) => { f.rung = rungOf(f.td_pages || []); });
     $("#ladder", main).innerHTML = LADDER.map(([k, ic, t, d], i) => { const fs = rows.filter((f) => f.rung === k); return `<div class="rung r${i + 1}"><b>${ic} ${t}</b><span class="muted small">${d}</span>
       ${fs.map((f) => `<a href="#/so-do/${f.id}">${f.status === "chay" ? "🟢" : "⚪"} ${esc(f.name)}</a>`).join("")}<button class="btn sm" data-new="${k}">+ Tạo</button></div>`; }).join("");
-    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Số bước</th><th>Lượt xem</th><th></th></tr></thead><tbody>
+    $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Sản phẩm</th><th>Trạng thái</th><th>Chiến dịch đi kèm</th><th>Lượt xem</th><th></th></tr></thead><tbody>
       ${rows.map((f) => `<tr><td><a href="#/so-do/${f.id}"><b>${esc(f.name)}</b></a><div class="muted">/go/?p=${esc(f.slug)}</div></td>
         <td>${esc(f.product || "")}</td><td>${f.status === "chay" ? '<span class="pill ok">Đang chạy</span>' : '<span class="pill">Nháp</span>'}</td>
-        <td>${(f.td_pages || []).length}</td><td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
+        <td>${kem(f).map((c) => `<a href="#/tu-dong/${c.id}">${c.active ? "🟢" : "⚪"} ${esc(c.name)}</a>`).join("<br>") || `<button class="btn sm" data-cd="${f.id}">+ Tạo chiến dịch</button>`}</td><td>${(f.td_pages || []).reduce((a, p) => a + (p.views || 0), 0)}</td>
         <td class="right"><a class="btn sm" href="#/so-do/${f.id}">Sơ đồ</a> <a class="btn sm" href="#/pheu/${f.id}">Sửa</a> ${f.status === "chay" ? `<a class="btn sm" target="_blank" href="${SITE}/go/?p=${esc(f.slug)}">Xem</a>` : ""}</td></tr>`).join("")}
       </tbody></table>` : `<div class="empty">Chưa có funnel nào. Bấm "+ Tạo funnel", chọn công thức, điền vài ô là có đủ các bước.</div>`;
     $("#new", main).addEventListener("click", () => newFunnel());
+    $("#list", main).addEventListener("click", async (e) => {
+      const f = rows.find((x) => String(x.id) === e.target.dataset.cd); if (!f) return; e.target.disabled = true;
+      try { const c = await must(sb.from("td_campaigns").insert({ workspace_id: W(), name: `Chăm khách: ${f.name}`.slice(0, 80), graph: CAMP_TPL["thu-khach"].build(f.slug) }).select("id").single()); toast("Đã tạo, đang tắt. Viết thư xong thì bật."); location.hash = `#/tu-dong/${c.id}`; }
+      catch (err) { e.target.disabled = false; toast(err.message, true); }
+    });
     $("#ladder", main).addEventListener("click", (e) => { const k = e.target.dataset.new; if (k) newFunnel(null, k); });
   }
 
