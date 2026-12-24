@@ -531,3 +531,7 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
 @media (prefers-reduced-motion: reduce) { .tape-on .toy.tape .reel { animation: none; } }
 .tape-body.blank { cursor: default; filter: grayscale(.6); opacity: .85; }
 .tape-body.blank .tape-label { background: #fff3d6; }
+
+/* Link chính sách ngay trên thanh taskbar */
+.phap-ly { text-align: center; font-size: .85rem; margin: 1rem 1rem .75rem; opacity: .85; }
+.phap-ly a { color: inherit; }

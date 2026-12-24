@@ -161,6 +161,11 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
         <slot />
       </div>
     </main>
+    <p class="phap-ly">
+      <a href="/chinh-sach-quyen-rieng/" target="_self">{({ vi: "Quyền riêng tư", en: "Privacy", "zh-hans": "隐私政策", "zh-hant": "隱私政策", es: "Privacidad" })[lang]}</a> ·
+      <a href="/dieu-khoan/" target="_self">{({ vi: "Điều khoản", en: "Terms", "zh-hans": "使用条款", "zh-hant": "使用條款", es: "Términos" })[lang]}</a> ·
+      <a href="/xoa-du-lieu/" target="_self">{({ vi: "Xoá dữ liệu", en: "Delete data", "zh-hans": "删除数据", "zh-hant": "刪除資料", es: "Borrar datos" })[lang]}</a>
+    </p>
     <footer class="site-footer taskbar">
       <div class="wrap">
         <a class="start" href={home} target="_self"><Logo size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
