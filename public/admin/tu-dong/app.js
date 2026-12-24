@@ -2392,30 +2392,72 @@
   }
 
   // ===== Sản phẩm và tồn kho =====
+  // Ảnh sản phẩm: thu nhỏ rồi cất ở GitHub Pages qua hàm blog-admin (như thư viện ảnh của blog), không để trên Supabase
+  async function taiAnh(f, ten) {
+    let bmp; try { bmp = await createImageBitmap(f); } catch { throw new Error("Không đọc được ảnh này, anh chọn ảnh JPG hoặc PNG"); }
+    const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL("image/jpeg", 0.82).split(",")[1], file = `sp-${slugify(ten).slice(0, 40) || "mon"}-${Date.now().toString(36)}.jpg`;
+    const { data: s } = await sb.auth.getSession(); let res;
+    try { res = await fetch(`${SB_URL}/functions/v1/blog-admin/repos/luuvantuan/luuvantuan.github.io/contents/public/images/${file}`, { method: "PUT", headers: { Authorization: `Bearer ${s.session?.access_token || ""}`, apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ message: `Ảnh sản phẩm: ${file}`, content: b64, branch: "main" }) }); } catch { throw new Error("Mạng chậm, chưa tải được ảnh"); }
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Chưa tải được ảnh");
+    toast("Đã tải ảnh lên, khoảng 2 phút nữa khách thấy"); return `/images/${file}`;
+  }
   async function products() {
-    const main = shell("san-pham", `<div class="head"><h1>Sản phẩm</h1><button class="btn primary" id="new">+ Thêm sản phẩm</button></div>
-      <p class="muted">Nối sản phẩm vào khung đặt hàng thì mỗi đơn tự trừ tồn kho. Đơn huỷ hoặc hoàn về thì tự cộng lại. Hết hàng thì khách không đặt được.</p><div id="list">Đang tải…</div>`);
+    const goc = MODE !== "app" && state.ws?.plan === "chu-nen-tang"; // cửa hàng công khai chỉ lấy hàng của không gian gốc
+    const main = shell("san-pham", `<div class="head"><h1>Sản phẩm</h1><span class="row"><button class="btn" id="shop" ${goc ? "" : "hidden"}>Cài đặt cửa hàng</button><button class="btn primary" id="new">+ Thêm sản phẩm</button></span></div>
+      <p class="muted">Nối sản phẩm vào khung đặt hàng thì mỗi đơn tự trừ tồn kho. Đơn huỷ hoặc hoàn về thì tự cộng lại. Hết hàng thì khách không đặt được.</p><p id="shopst" class="muted"></p><div id="list">Đang tải…</div>`);
     const rows = await loadProducts();
+    let sh = {};
+    if (goc) {
+      sh = (await must(sb.from("td_workspaces").select("shop").eq("id", W()).maybeSingle()))?.shop || {};
+      $("#shopst", main).innerHTML = sh.bat ? `<span class="pill ok">Cửa hàng đang mở</span> ${rows.filter((x) => x.sell).length} món đang bày. <a href="/shop/" target="_blank">Xem cửa hàng</a>` : `<span class="pill">Cửa hàng chưa mở</span> Thêm món, tích "Bày ở cửa hàng", rồi bấm Cài đặt cửa hàng.`;
+    }
     const ton = (n) => (n === null ? `<span class="muted">Không theo dõi</span>` : n < 0 ? `<span class="pill bad">Thiếu ${-n}</span>` : n === 0 ? `<span class="pill bad">Hết hàng</span>` : n <= 5 ? `<span class="pill warn">Còn ${n}</span>` : `Còn ${n}`);
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Tên</th><th>Giá bán</th><th>Giá vốn</th><th>Lãi mỗi món</th><th>Tồn kho</th><th></th></tr></thead><tbody>
-      ${rows.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${money(r.price)}</td><td>${Number(r.cost) ? money(r.cost) : "–"}</td><td>${Number(r.cost) ? `${money(r.price - r.cost)}` : "–"}</td><td>${ton(r.stock)}</td>
+      ${rows.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.sell ? ` <span class="pill ok">Đang bày</span>` : ""}</td><td>${money(r.price)}</td><td>${Number(r.cost) ? money(r.cost) : "–"}</td><td>${Number(r.cost) ? `${money(r.price - r.cost)}` : "–"}</td><td>${ton(r.stock)}</td>
         <td class="right"><button class="btn sm" data-nhap="${r.id}">Nhập thêm</button> <button class="btn sm" data-sua="${r.id}">Sửa</button> <button class="btn sm danger" data-xoa="${r.id}">Xoá</button></td></tr>`).join("")}</tbody></table>
       <p class="muted small">Lãi mỗi món là giá bán trừ giá vốn, chưa trừ phí giao, quảng cáo và hàng hoàn.</p>` : `<div class="empty">Chưa có sản phẩm nào. Thêm món anh định bán, rồi chọn món đó khi tạo trang bán hàng.</div>`;
     const form = (r) => modal(r ? "Sửa sản phẩm" : "Thêm sản phẩm", `<label class="f">Tên sản phẩm<input name="name" required maxlength="110" value="${esc(r?.name || "")}"></label>
       <div class="row"><label class="f">Giá bán, đồng<input name="price" type="number" min="0" required value="${r ? Number(r.price) : ""}"></label><label class="f">Giá vốn, đồng (chỉ anh thấy)<input name="cost" type="number" min="0" value="${Number(r?.cost) || ""}"></label></div>
-      <label class="f">Số hàng đang có (để trống là không theo dõi)<input name="stock" type="number" step="1" value="${r?.stock ?? ""}"></label>${r ? `<p class="muted">Đổi giá ở đây không tự đổi giá trên các trang đang bán. Mở trang đó, chọn lại sản phẩm rồi lưu.</p>` : ""}`,
+      <label class="f">Số hàng đang có (để trống là không theo dõi)<input name="stock" type="number" step="1" value="${r?.stock ?? ""}"></label>
+      <label class="f">Mô tả cho khách đọc<textarea name="descr" rows="4" maxlength="3000">${esc(r?.descr || "")}</textarea></label>
+      <label class="f">Ảnh (chọn từ máy, hoặc dán link https://)<input name="image" maxlength="400" value="${esc(r?.image || "")}" placeholder="https://…"></label>
+      ${MODE === "app" ? "" : `<input type="file" name="tep" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh từ máy">`}<div data-xem></div>
+      <label class="chk"><input type="checkbox" name="sell" ${r?.sell ? "checked" : ""}> Bày ở cửa hàng</label>${r ? `<p class="muted">Giá ở cửa hàng đổi theo ngay. Trang bán hàng tạo riêng thì không tự đổi giá. Mở trang đó, chọn lại sản phẩm rồi lưu.</p>` : ""}`,
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim(), d = { name: v("name"), price: Math.round(Number(v("price"))), cost: Math.round(Number(v("cost")) || 0) };
         const ss = v("stock") === "" ? null : Math.round(Number(v("stock")));
+        d.descr = v("descr") || null; d.image = v("image") || null; d.sell = $("[name=sell]", m).checked;
+        if (d.image && !/^(https:\/\/|\/images\/)\S+$/.test(d.image)) { toast("Link ảnh phải bắt đầu bằng https://", true); return false; }
+        if (d.sell && !(d.price > 0)) { toast("Món bày ở cửa hàng phải có giá", true); return false; }
+        if (!r?.slug) { const g = slugify(d.name) || "mon"; let k = g, i = 2; while (rows.some((x) => x.slug === k)) k = `${g}-${i++}`; d.slug = k; } // link giữ nguyên khi đổi tên
+        const tep = $("[name=tep]", m)?.files[0]; if (tep) { try { d.image = await taiAnh(tep, d.name); $("[name=image]", m).value = d.image; $("[name=tep]", m).value = ""; } catch (e) { toast(e.message, true); return false; } }
         if (rows.some((x) => x.id !== r?.id && x.name.toLowerCase() === d.name.toLowerCase())) { toast("Đã có sản phẩm tên này", true); return false; }
         if (!r || ss !== r.stock) d.stock = ss; // không đụng tồn kho thì không ghi, khỏi đè lên đơn vừa trừ
         await must(r ? sb.from("td_products").update(d).eq("id", r.id) : sb.from("td_products").insert({ ...d, workspace_id: W() }));
         route();
       });
-    $("#new", main).addEventListener("click", () => form());
+    const moForm = (r) => {
+      const m = form(r), xem = (u) => { $("[data-xem]", m).innerHTML = u ? `<img src="${esc(u)}" alt="Ảnh sản phẩm" style="max-width:120px;max-height:120px;border-radius:6px;margin:4px 0">` : ""; };
+      xem(r?.image); $("[name=image]", m).addEventListener("change", (e) => xem(/^(https:\/\/|\/images\/)/.test(e.target.value) ? e.target.value : ""));
+      $("[name=tep]", m)?.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) xem(URL.createObjectURL(f)); });
+    };
+    $("#new", main).addEventListener("click", () => moForm());
+    $("#shop", main).addEventListener("click", () => modal("Cài đặt cửa hàng", `<label class="chk"><input type="checkbox" name="bat" ${sh.bat ? "checked" : ""}> Mở cửa hàng, cho khách đặt</label>
+      <label class="f">Tên cửa hàng<input name="ten" maxlength="60" value="${esc(sh.ten || "")}"></label><label class="f">Lời giới thiệu ngắn<textarea name="gioi_thieu" rows="2" maxlength="300">${esc(sh.gioi_thieu || "")}</textarea></label>
+      <div class="row"><label class="f">Phí giao, đồng (0 là miễn phí)<input name="ship_fee" type="number" min="0" value="${esc(sh.ship_fee ?? "")}"></label><label class="f">Miễn phí giao cho đơn từ, đồng<input name="free_from" type="number" min="0" value="${esc(sh.free_from ?? "")}"></label></div>
+      <label class="chk"><input type="checkbox" name="cod" ${sh.cod ? "checked" : ""}> Cho khách trả tiền khi nhận hàng</label><p class="muted">Khách chuyển khoản được khi đã nhập tài khoản ngân hàng ở mục Cài đặt.</p>
+      <label class="f">Số Zalo để khách hỏi<input name="zalo" inputmode="tel" value="${esc(sh.zalo || "")}"></label><label class="f">Link gian hàng Shopee<input name="shopee" maxlength="300" value="${esc(sh.shopee || "")}" placeholder="https://…"></label>`, async (m) => {
+      const p = Object.fromEntries(["ten", "gioi_thieu", "ship_fee", "free_from", "zalo", "shopee"].map((k) => [k, $(`[name=${k}]`, m).value.trim()]));
+      for (const k of ["bat", "cod"]) p[k] = $(`[name=${k}]`, m).checked;
+      const { error } = await sb.rpc("td_shop_luu", { p_ws: W(), p });
+      if (error) { toast(error.message.replace(/^.*THIEU:/, ""), true); return false; }
+      toast("Đã lưu cửa hàng"); route();
+    }));
     $("#list", main).addEventListener("click", async (e) => {
       const d = e.target.dataset, r = rows.find((x) => String(x.id) === (d.nhap || d.sua || d.xoa)); if (!r) return;
-      if (d.sua) form(r);
+      if (d.sua) moForm(r);
       if (d.nhap) modal(`Nhập thêm: ${r.name}`, `<label class="f">Số lượng nhập thêm (số âm là bớt đi)<input name="n" type="number" step="1" required></label>`, async (m) => {
         const n = Math.round(Number($("[name=n]", m).value)), cur = (await must(sb.from("td_products").select("stock").eq("id", r.id).single())).stock;
         let u = sb.from("td_products").update({ stock: (cur || 0) + n }).eq("id", r.id); u = cur === null ? u.is("stock", null) : u.eq("stock", cur);
