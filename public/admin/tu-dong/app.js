@@ -310,6 +310,7 @@
 
   // Thanh trên: tìm khách ở mọi trang và nút "Thêm" nhanh
   const QUICK = [
+    ["Đơn hàng", () => orderForm()],
     ["Khách hàng", () => addContact()],
     ["Ghi chú cho khách", async () => { const c = await pickContact("Ghi chú cho khách nào?"); if (c) noteForm(c); }],
     ["Nhiệm vụ", () => taskForm()],
@@ -374,6 +375,7 @@
     ["Gửi email cho một khách", "Chọn khách rồi viết thư", async () => { const p = await pickContact("Gửi email cho ai?"); if (p) mailForm(await must(sb.from("td_contacts").select("*").eq("id", p.id).single())); }],
     ["Gửi email cho nhiều khách", "Một thư gửi cả nhóm đã đồng ý nhận", () => { location.hash = "#/hang-loat"; }],
     ["Thêm khách", "Lưu tên, số điện thoại, email", () => addContact()],
+    ["Lên đơn cho khách", "Dán tin nhắn chốt đơn, máy tự điền", () => orderForm()],
     ["Bán một món hàng", "Tạo trang có nút đặt hàng", () => newFunnel(null, "ban")],
     ["Cho máy tự chăm khách", "Tự gửi thư, tự nhắc trả tiền", () => newCampaign()],
     ["Xem đơn hàng", "Đóng gói, giao, thu tiền", () => { location.hash = "#/don"; }],
@@ -1173,7 +1175,7 @@
     "khach-noi": ["💬", "Khách nói"], "shop-noi": ["🤖", "Shop trả lời"], "ghi-chu": ["📝", "Ghi chú"], viec: ["✅", "Việc"],
     don: ["🧾", "Đơn hàng"], thu: ["✉️", "Email"], "su-kien": ["•", ""],
   };
-  const EV = { "dang-ky": "Điền form", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
+  const EV = { "dang-ky": "Điền form", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "dat-hang": "Đặt hàng", "da-giao": "Đã giao hàng", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
   const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
   function tlLine(r) {
     const [ic, lb] = TL[r.kind] || ["•", r.kind];
@@ -1246,7 +1248,7 @@
     main.innerHTML = `<a href="#/khach" class="muted">← Danh sách khách</a>
       <div class="chead"><i class="av big">${esc(initials(cname(c)))}</i><div class="grow"><h1>${esc(cname(c))}</h1>
         <p class="muted">${pill(c.status)} ${c.score || 0} điểm · ${paid.length} đơn đã trả · tổng ${money(total)} · nguồn ${esc(c.source || "chưa rõ")} · từ ${fmtDate(c.created_at)}</p></div>
-        <div class="row"><button class="btn primary" id="mail1">Gửi email</button><button class="btn" id="qnote">Ghi chú</button><button class="btn" id="addtask">+ Nhiệm vụ</button><button class="btn" id="addq">Báo giá</button>
+        <div class="row"><button class="btn primary" id="mail1">Gửi email</button><button class="btn" id="qnote">Ghi chú</button><button class="btn" id="addtask">+ Nhiệm vụ</button><button class="btn" id="addo">Lên đơn</button><button class="btn" id="addq">Báo giá</button>
           ${c.phone ? `<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}">Nhắn Zalo</a>` : ""}</div></div>
       <div class="rec"><div>
       <form class="panel" id="cf"><h3>Thông tin</h3>
@@ -1354,6 +1356,7 @@
     }
     $("#addtask").addEventListener("click", () => taskForm({ contact: c }));
     $("#addq").addEventListener("click", () => newQuote({ contact: c }));
+    $("#addo").addEventListener("click", () => orderForm({ contact: c }));
     $("#resend")?.addEventListener("click", async () => { try { await fn("resend-confirm", { contact_id: c.id }); toast("Đã gửi lại"); } catch (err) { toast(err.message, true); } });
     $("#del").addEventListener("click", async () => {
       if (!confirm("Bỏ khách này vào thùng rác? Chuỗi email đang chạy sẽ dừng. Lấy lại được ở mục Thùng rác.")) return;
@@ -1407,12 +1410,18 @@
         return `<tr><td><b>${esc(t.title)}</b>${t.note ? `<div class="muted pre">${esc(t.note)}</div>` : ""}${t.td_contacts ? `<div class="muted">Khách: <a href="#/khach/${t.td_contacts.id}">${esc(cname(t.td_contacts))}</a></div>` : ""}</td>
           <td>${pname(t.assignee)}</td><td class="${late ? "late" : ""}">${t.due_at ? fmtDate(t.due_at) : ""}${late ? " · trễ" : ""}</td>
           <td><select data-st="${t.id}">${Object.entries(TASK_ST).map(([k, v]) => `<option value="${k}" ${t.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
-          <td>${isBoss() || t.created_by === state.uid ? `<button class="btn sm" data-edit="${t.id}">Sửa</button> <button class="btn sm danger" data-del="${t.id}">Xoá</button>` : ""}</td></tr>`;
+          <td>${t.td_contacts?.phone && t.note ? `<button class="btn sm primary" data-zalo="${t.id}">Chép và mở Zalo</button> ` : ""}${isBoss() || t.created_by === state.uid ? `<button class="btn sm" data-edit="${t.id}">Sửa</button> <button class="btn sm danger" data-del="${t.id}">Xoá</button>` : ""}</td></tr>`;
       }).join("")}</table>` : `<p class="muted">${showDone ? "Chưa có việc nào xong." : "Không có việc nào đang mở."}</p>`}`;
     $("#add").addEventListener("click", () => taskForm());
     main.addEventListener("change", async (e) => { const id = e.target.dataset.st; if (id) { await must(sb.from("td_tasks").update({ status: e.target.value }).eq("id", id)); toast("Đã cập nhật"); } });
     main.addEventListener("click", async (e) => {
       const t = e.target.dataset;
+      if (t.zalo) {
+        const r = rows.find((x) => x.id === Number(t.zalo)), w = window.open("about:blank", "_blank"); if (w) w.opener = null;
+        let ok = true; try { await navigator.clipboard.writeText(r.note); } catch (_) { ok = false; }
+        if (w) w.location.href = linkZalo(r.td_contacts.phone);
+        return toast(ok ? "Đã chép lời nhắn, dán vào Zalo rồi gửi" : "Máy không cho chép, anh chép tay lời nhắn", !ok);
+      }
       if (t.edit) taskForm({ task: rows.find((r) => r.id === Number(t.edit)), contact: rows.find((r) => r.id === Number(t.edit))?.td_contacts });
       if (t.del && confirm("Bỏ việc này vào thùng rác? Lấy lại được ở Thùng rác.")) { await must(sb.from("td_tasks").update({ deleted_at: new Date().toISOString() }).eq("id", t.del)); route(); }
     });
@@ -1757,6 +1766,7 @@
     "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
     "nguon-dat-hang": { g: "src", icon: "🛒", label: "Khách đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-thanh-toan": { g: "src", icon: "💰", label: "Khách thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
+    "nguon-da-giao": { g: "src", icon: "📦", label: "Đã giao hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-diem": { g: "src", icon: "⭐", label: "Đạt điểm", out: 1, fields: [["match", "Khi điểm đạt từ", "num"]] },
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
     "nguon-dat-lich": { g: "src", icon: "📅", label: "Đặt lịch hẹn", out: 1, fields: [["match", "Tên loại lịch (trống = mọi)", "text"]] },
@@ -1769,6 +1779,7 @@
     "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "text", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"]] },
     "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
+    "giao-viec": { g: "act", icon: "📝", label: "Nhắc tôi nhắn khách", in: 1, out: 1, fields: [["title", "Việc cần làm", "text"], ["text", "Lời nhắn soạn sẵn (gõ {ten} để chèn tên)", "area"]] },
     "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
   };
   // "3 thư · trong 5 ngày" (bỏ thư đã vào thùng rác)
@@ -1782,7 +1793,7 @@
       case "nguon-pheu": return d.match ? "Trang bán hàng " + d.match : "Mọi trang bán hàng";
       case "nguon-diem": return d.match ? `Từ ${d.match} điểm` : "Chưa đặt mức điểm";
       case "nguon-nhan": return d.match ? "Nhãn " + d.match : "Chưa chọn nhãn";
-      case "nguon-dat-hang": case "nguon-thanh-toan": return d.match || "Mọi sản phẩm";
+      case "nguon-dat-hang": case "nguon-thanh-toan": case "nguon-da-giao": return d.match || "Mọi sản phẩm";
       case "nguon-dat-lich": return d.match || "Mọi loại lịch";
       case "gui-email": return d.subject || "Chưa có tiêu đề";
       case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
@@ -1790,6 +1801,7 @@
       case "re-nhanh": if (d.by === "mo-thu") return "Đã mở thư?"; if (d.by === "bam-link") return "Đã bấm link trong thư?";
         if (d.by === "diem") return d.min ? `Đủ ${d.min} điểm?` : "Chưa đặt mức điểm";
         return d.tag ? `Có nhãn ${d.tag}?` : "Chưa chọn nhãn";
+      case "giao-viec": return d.title || "Chưa ghi việc cần làm";
       case "gan-nhan": case "bo-nhan": return d.tag || "Chưa chọn nhãn";
       case "vao-chuoi": {
         const q = ctx.seqs.find((x) => String(x.id) === String(d.sequence_id));
@@ -1868,6 +1880,11 @@
       ["Gửi link trả tiền, chưa trả thì nhắc", "Khách để lại email thì nhận thư giới thiệu và link trả tiền", () => newFromTemplate("ban-hang")],
       ["Cảm ơn khách sau khi trả tiền", "Đơn báo đã trả thì khách nhận thư cảm ơn", () => make("Cảm ơn sau khi mua", dfGraph([
         [1, "nguon-thanh-toan", { match: "" }, 30, 60], [2, "gui-email", { subject: "[Tiêu đề thư cảm ơn]", body: "Chào {ten},\n\nCảm ơn bạn đã mua hàng.\n\n[Lời dặn cho khách]\n\n[Tên của bạn]" }, 270, 60]], [[1, 2]]))],
+      ["Hỏi thăm khách sau khi giao hàng", "Giao xong 3 ngày thì nhắc anh nhắn hỏi thăm, 27 ngày sau nhắc mời mua lại. Dùng được cho khách chỉ có số điện thoại", () => make("Hỏi thăm sau khi giao", dfGraph([
+        [1, "nguon-da-giao", { match: "" }, 30, 60], [2, "cho", { days: "3", hours: "0" }, 270, 60],
+        [3, "giao-viec", { title: "Hỏi thăm khách sau khi nhận hàng", text: "Chào {ten}, bạn nhận hàng dùng có ổn không? Có gì chưa vừa ý thì cứ nhắn mình nhé." }, 510, 60],
+        [4, "cho", { days: "27", hours: "0" }, 750, 60],
+        [5, "giao-viec", { title: "Mời khách mua lại", text: "Chào {ten}, [lời mời mua lại, vd. hàng mới về hoặc sắp dùng hết]" }, 990, 60], [6, "ket-thuc", {}, 1230, 60]], [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]))],
       ["Tự vẽ từ đầu", "Bảng trống, tự chọn từng bước", () => make("Chiến dịch mới")],
     ];
     const m = modal("Bạn muốn máy tự làm gì?", L.map(([t, d], i) => `<button type="button" class="pick" data-i="${i}"><b>${t}</b><br><span class="muted">${d}</span></button>`).join(""), async () => {}, "Đóng");
@@ -2076,10 +2093,12 @@
             <p class="muted small">Cả loạt thư nằm trong một khối. Khách vào chuỗi rồi đi tiếp ngay sang khối kế, thư vẫn gửi dần theo lịch. Muốn khối kế đợi gửi xong thì đặt thêm Đồng hồ chờ. Mỗi khách chỉ nhận một chuỗi một lần.</p>`;
         })() : ""}
         ${n.name === "re-nhanh" ? `<p class="muted small"><b>Ra trên</b> = đúng, <b>ra dưới</b> = không.${d.by === "mo-thu" || d.by === "bam-link" ? " Tính mọi thư khách nhận từ lúc vào chiến dịch này. Đặt Đồng hồ chờ trước khối này để khách kịp đọc thư." : ""}${d.by === "mo-thu" ? " Số mở thư chỉ gần đúng vì có ứng dụng tự tải ảnh hoặc chặn ảnh; bấm link chắc hơn." : ""}</p>` : ""}
+        ${n.name === "giao-viec" ? `<p class="muted small">Tới lúc, mục Nhiệm vụ có một dòng kèm lời nhắn này và nút mở Zalo của khách. Dùng được cho khách chỉ có số điện thoại, không có email.</p>` : ""}
+        ${n.name === "nguon-da-giao" ? `<p class="muted small">Chạy khi anh bấm "Đã giao" ở mục Đơn hàng. Mỗi đơn chỉ chạy một lần.</p>` : ""}
         ${n.name === "gui-email" ? `${linkPick(links)}<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>${lateChat(ed.export().drawflow.Home.data, n) ? `<p class="small" style="color:var(--bad)">Khối này chạy sau ít nhất ${waitHours(ed.export().drawflow.Home.data, nid)} giờ, quá khung cho phép, nên chỉ tới được khách vừa nhắn lại. Nên đổi sang khối Gửi email.</p>` : ""}` : ""}`;
       const fo = freeOut(nid), haiRa = (v.out ?? 1) > 1;
-      if (fo.length) $("#props").insertAdjacentHTML("beforeend", `<div class="next">${fo.map((o) => `<h4>${haiRa ? (n.name === "thanh-toan" ? (o === "output_1" ? "Khách đã trả thì…" : "Chưa trả thì…") : o === "output_1" ? "Nếu đúng thì…" : "Nếu không thì…") : "Rồi làm gì tiếp?"}</h4><div class="chips">${[["gui-email", "Gửi email"], ["cho", "Chờ"], ["gan-nhan", "Gắn nhãn"], ["thanh-toan", "Gửi link trả tiền"], ["re-nhanh", "Rẽ nhánh"], ["ket-thuc", "Kết thúc"]].map(([k, t]) => `<button type="button" class="chip" data-nx="${k}" data-o="${o}">${t}</button>`).join("")}</div>`).join("")}</div>`);
+      if (fo.length) $("#props").insertAdjacentHTML("beforeend", `<div class="next">${fo.map((o) => `<h4>${haiRa ? (n.name === "thanh-toan" ? (o === "output_1" ? "Khách đã trả thì…" : "Chưa trả thì…") : o === "output_1" ? "Nếu đúng thì…" : "Nếu không thì…") : "Rồi làm gì tiếp?"}</h4><div class="chips">${[["gui-email", "Gửi email"], ["cho", "Chờ"], ["giao-viec", "Nhắc tôi nhắn khách"], ["gan-nhan", "Gắn nhãn"], ["thanh-toan", "Gửi link trả tiền"], ["re-nhanh", "Rẽ nhánh"], ["ket-thuc", "Kết thúc"]].map(([k, t]) => `<button type="button" class="chip" data-nx="${k}" data-o="${o}">${t}</button>`).join("")}</div>`).join("")}</div>`);
       $$("#props [data-nx]").forEach((b) => b.addEventListener("click", () => addAfter(b.dataset.nx, nid, b.dataset.o)));
       $("#pg-new")?.addEventListener("click", () => newFunnel(async (nf) => {
         const cur = ed.getNodeFromId(nid); if (!cur) return;
@@ -2133,6 +2152,7 @@
           if (!q || !(q.td_steps || []).some((x) => !x.deleted_at)) return toast("Có khối Gửi loạt thư chưa soạn thư", true);
           if (!q.active) return toast(`Chuỗi "${q.name}" đang tắt. Bấm vào khối Gửi loạt thư rồi mở chuỗi để bật trước`, true);
         }
+        if (Object.values(data).some((x) => x.name === "giao-viec" && (!x.data?.title || /\[[^\]]+\]/.test(x.data?.text || "")))) return toast("Có khối Nhắc tôi nhắn khách chưa viết xong, còn chỗ trong ngoặc [ ]", true);
         const late = Object.values(data).filter((x) => lateChat(data, x));
         if (late.length && !confirm(`Có ${late.length} khối nhắn Zalo / Messenger đặt sau thời gian chờ quá dài. Zalo chỉ cho nhắn trong 48 giờ, Messenger trong 24 giờ kể từ lúc khách nhắn, nên phần lớn khách sẽ không nhận được. Vẫn bật?`)) return;
         if (!confirm("Bật chiến dịch? Từ giờ khách mới vào khối nguồn sẽ chạy theo sơ đồ. Email chỉ gửi cho người đã xác nhận nhận thư.")) return;
@@ -2162,11 +2182,120 @@
   // ===== Đơn hàng =====
   const OSTATUS = { "cho-thanh-toan": ["Chờ thanh toán", "warn"], "da-thanh-toan": ["Đã thanh toán", "ok"], huy: ["Đã huỷ", "bad"] };
   const SHIP = { cho: ["Chờ đóng gói", "warn"], "chuan-bi": ["Đang đóng gói", "warn"], "dang-giao": ["Đang giao", ""], "da-giao": ["Đã giao", "ok"], hoan: ["Hoàn về", "bad"] };
+  // ===== Lên đơn bằng tay: khách chốt qua Zalo, Messenger, điện thoại. Dán tin nhắn là máy điền giúp, người bán xem lại rồi mới tạo =====
+  const loiDon = (e) => {
+    const t = String(e?.message || e || "");
+    if (t.includes("HET_HANG:")) return `Kho không đủ hàng: ${t.split("HET_HANG:")[1]}. Sửa số lượng, hoặc cộng thêm tồn kho ở mục Sản phẩm.`;
+    if (t.includes("THIEU:")) return t.split("THIEU:")[1];
+    if (t.includes("KHONG_QUYEN")) return "Tài khoản này không có quyền lên đơn. Đăng xuất rồi đăng nhập lại.";
+    return "Chưa tạo được đơn: " + t;
+  };
+  async function orderForm({ contact = null, text = "" } = {}) {
+    const sp = await loadProducts();
+    let cid = contact?.id || null;
+    const m = modal("Lên đơn", `<label class="f">Dán tin nhắn chốt đơn của khách (nếu có)<textarea name="tin" rows="3" placeholder="vd. Lan 0912345678, số 5 Lê Lợi, Vinh. Lấy 2 hũ mật ong, nhận hàng trả tiền"></textarea></label><p class="muted small" id="od-doc">Máy tự điền tên, số điện thoại, địa chỉ, món vào các ô dưới. Anh xem lại rồi mới tạo đơn.</p>
+      <div class="od2"><label class="f">Tên khách<input name="name" maxlength="80" autocomplete="off"></label><label class="f">Số điện thoại<input name="phone" maxlength="16" inputmode="tel" autocomplete="off"></label></div>
+      <div id="od-sdt" aria-live="polite"></div>
+      <label class="f">Địa chỉ nhận hàng (để trống nếu không cần giao)<textarea name="address" rows="2" maxlength="300"></textarea></label>
+      <div class="od-h"><b>Món hàng</b></div><div id="od-mon"></div><button type="button" class="btn sm" id="od-them">+ Thêm món</button>
+      <datalist id="od-sp">${sp.map((p) => `<option value="${esc(p.name)}">${money(p.price)}${p.stock === null ? "" : ` · còn ${p.stock}`}</option>`).join("")}</datalist>
+      <div class="od2"><label class="f">Phí giao, đồng<input name="ship_fee" type="number" min="0" step="1000" inputmode="numeric"></label><label class="f">Giảm giá, đồng<input name="discount" type="number" min="0" step="1000" inputmode="numeric"></label></div>
+      <div class="row od-tra"><label class="chk"><input type="radio" name="tra" value="cod" checked> Trả khi nhận hàng</label><label class="chk"><input type="radio" name="tra" value="ck"> Chuyển khoản</label></div>
+      <label class="f">Ghi chú<input name="note" maxlength="500"></label>
+      <p class="od-tong">Khách trả: <b id="od-tong">0đ</b></p><p class="od-loi" id="od-loi" role="alert" hidden></p>`,
+      async () => {
+        const items = dsMon(), loi = (t) => { $("#od-loi", m).textContent = t; $("#od-loi", m).hidden = false; return false; };
+        if (!items.length) return loi("Đơn chưa có món nào.");
+        if (items.some((i) => i.price === null)) return loi("Có món chưa điền giá. Hàng tặng thì điền 0.");
+        const { data, error } = await sb.rpc("td_tao_don", { p_ws: W(), p: { contact_id: cid, name: v("name"), phone: v("phone"), address: v("address"), note: v("note"), cod: $("[name=tra]:checked", m).value === "cod", ship_fee: Number(v("ship_fee")) || 0, discount: Number(v("discount")) || 0, items } });
+        if (error) return loi(loiDon(error));
+        toast(`Đã tạo đơn ${data.code}`);
+        if (location.hash.startsWith("#/don") || location.hash.startsWith("#/khach/")) route();
+        nhanForm(data);
+      }, "Tạo đơn");
+    $(".modal-box", m).classList.add("wide");
+    const v = (n) => $(`[name=${n}]`, m).value.trim(), dat = (n, x) => { if (x) $(`[name=${n}]`, m).value = x; };
+    const them = (i = {}) => {
+      $("#od-mon", m).insertAdjacentHTML("beforeend", `<div class="od-m"><input data-o="n" list="od-sp" maxlength="120" placeholder="Tên món" aria-label="Tên món" value="${esc(i.n || "")}"><input data-o="q" type="number" min="1" max="999" inputmode="numeric" aria-label="Số lượng" value="${i.q || 1}"><input data-o="p" type="number" min="0" step="1000" inputmode="numeric" placeholder="Giá" aria-label="Giá một món, đồng" value="${i.p ?? ""}"><button type="button" class="btn sm" data-bo aria-label="Bỏ món này">×</button></div>`);
+    };
+    const theoTen = (t) => sp.find((p) => p.name.trim().toLowerCase() === t.trim().toLowerCase());
+    const dsMon = () => $$(".od-m", m).map((r) => { const g = (k) => $(`[data-o=${k}]`, r).value.trim(); return { n: g("n"), qty: Math.max(1, Number(g("q")) || 1), price: g("p") === "" ? null : Number(g("p")), pid: theoTen(g("n"))?.id ?? null }; }).filter((i) => i.n);
+    const tong = () => { $("#od-tong", m).textContent = money(dsMon().reduce((a, i) => a + (i.price || 0) * i.qty, 0) - (Number(v("discount")) || 0) + (Number(v("ship_fee")) || 0)); $("#od-loi", m).hidden = true; };
+    let lan = 0;
+    const tra = async () => {
+      const el = $("#od-sdt", m), n = ++lan, sdt = v("phone");
+      if (!ChotDon.duoi(sdt)) { el.innerHTML = ""; return; }
+      const { data: r } = await sb.rpc("td_tra_sdt", { p_ws: W(), p_phone: sdt });
+      if (n !== lan || !el.isConnected) return;
+      if (!r || !r.don) { el.innerHTML = '<p class="muted small">Số này chưa mua lần nào.</p>'; return; }
+      el.innerHTML = `<p class="od-kq ${r.hoan ? "xau" : ""}">${r.hoan ? `<b>Cẩn thận: số này từng hoàn ${r.hoan} đơn</b>, nhận ${r.giao} đơn. Nên gọi xác nhận hoặc nhờ khách chuyển khoản trước.` : `Khách quen: đã đặt ${r.don} đơn, nhận ${r.giao} đơn.`}</p>`;
+      if (!v("name")) dat("name", r.ten);
+      if (!v("address") && r.dia_chi) { el.insertAdjacentHTML("beforeend", `<button type="button" class="btn sm" id="od-dc">Dùng địa chỉ lần trước: ${esc(r.dia_chi)}</button>`); $("#od-dc", m).addEventListener("click", (e) => { dat("address", r.dia_chi); e.target.remove(); }); }
+    };
+    const doc = (t) => {
+      if (!t.trim()) return;
+      const k = ChotDon.docTin(t, sp), thieu = [];
+      dat("name", k.name); dat("phone", k.phone); dat("address", k.address); dat("note", k.note);
+      if (k.cod !== null) $(`[name=tra][value=${k.cod ? "cod" : "ck"}]`, m).checked = true;
+      if (k.items.length) { $("#od-mon", m).innerHTML = ""; k.items.forEach((i) => them({ n: i.p.name, q: i.qty, p: i.p.price })); }
+      if (!v("name")) thieu.push("tên"); if (!v("phone")) thieu.push("số điện thoại"); if (!v("address")) thieu.push("địa chỉ"); if (!dsMon().length) thieu.push("món");
+      $("#od-doc", m).innerHTML = `${thieu.length ? `Chưa thấy ${thieu.join(", ")} trong tin, anh điền thêm.` : k.mo.length ? "Đã điền, còn món dưới đây anh hỏi lại khách rồi thêm vào." : "Đã điền đủ, anh xem lại giúp."}${k.mo.map((x) => `<br><b>Khách chưa nói rõ loại nào:</b> ${x.map(esc).join(" hay ")}?`).join("")}`;
+      tong(); tra();
+    };
+    them(); if (contact) { dat("name", contact.name); dat("phone", contact.phone); }
+    m.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); }); // Enter trong ô không được tạo đơn khi chưa xem xong
+    let hen; $("[name=tin]", m).addEventListener("input", (e) => { clearTimeout(hen); hen = setTimeout(() => doc(e.target.value), 350); });
+    let henS; $("[name=phone]", m).addEventListener("input", () => { clearTimeout(henS); henS = setTimeout(tra, 400); });
+    $("#od-them", m).addEventListener("click", () => { them(); $(".od-m:last-child [data-o=n]", m).focus(); });
+    m.addEventListener("click", (e) => { const b = e.target.closest("[data-bo]"); if (b) { b.closest(".od-m").remove(); if (!$(".od-m", m)) them(); tong(); } });
+    m.addEventListener("input", (e) => { if (e.target.dataset.o === "n") { const p = theoTen(e.target.value), g = $("[data-o=p]", e.target.closest(".od-m")); if (p) g.value = p.price; } tong(); });
+    if (text) { $("[name=tin]", m).value = text; doc(text); } else if (contact) tra();
+  }
+
+  // ===== Tin nhắn soạn sẵn cho từng đơn: chép rồi mở Zalo, không cần nối gì. Người bán đọc lại rồi tự bấm gửi =====
+  const linkZalo = (sdt) => { const d = ChotDon.duoi(sdt); return d ? `https://zalo.me/0${d}` : ""; };
+  const nhanMau = (o) => {
+    const link = `${SITE}/go/hoa-don/?t=${o.token}`, cod = o.pay_method === "cod", cho = o.status === "cho-thanh-toan", chao = `Chào ${o.name || "bạn"}, `, shop = state.ws?.name || "shop";
+    const mon = ((o.items || []).length ? o.items : [{ n: o.product, qty: o.qty || 1 }]).map((i) => `- ${i.n} x ${i.qty}${i.price !== undefined && i.price !== null ? `: ${money(i.price * i.qty)}` : ""}`).join("\n");
+    const L = [["xac-nhan", "Xác nhận đơn", `${chao}${shop} đã nhận đơn ${o.code}:\n${mon}\n${Number(o.discount) ? `Giảm: ${money(o.discount)}\n` : ""}${Number(o.ship_fee) ? `Phí giao: ${money(o.ship_fee)}\n` : ""}Tổng: ${money(o.amount)}\n${o.address ? `\nNgười nhận: ${o.name || ""}, ${o.phone || ""}\nĐịa chỉ: ${o.address}\n` : ""}\n${!cho ? "Đơn đã thanh toán." : cod ? "Bạn trả tiền khi nhận hàng." : `Mã QR chuyển khoản ở đây: ${link}`}\nBạn xem giúp thông tin trên đã đúng chưa nhé.`]];
+    if (cho && !cod) L.push(["nhac-tien", "Nhắc chuyển khoản", `${chao}đơn ${o.code} của bạn còn chờ chuyển khoản ${money(o.amount)}. Mã QR và số tài khoản ở đây: ${link}\nBạn đã chuyển rồi thì nhắn lại giúp ${shop} nhé.`]);
+    if (o.ship_status === "dang-giao") L.push(["da-gui", "Đã gửi hàng", `${chao}đơn ${o.code} đã được gửi đi${o.carrier ? ` qua ${o.carrier}` : ""}${o.tracking ? `, mã vận đơn ${o.tracking}` : ""}.\n${cho && cod ? `Khi nhận hàng bạn chuẩn bị giúp ${money(o.amount)}.\n` : ""}Bạn để ý điện thoại để nhận hàng nhé.`]);
+    if (o.ship_status === "da-giao") L.push(["hoi-tham", "Hỏi thăm sau khi giao", `${chao}bạn đã nhận được đơn ${o.code} chưa? Hàng dùng có ổn không, bạn nhắn ${shop} biết nhé. Có gì chưa vừa ý thì cứ nói.`]);
+    return L;
+  };
+  function nhanForm(o) {
+    const L = nhanMau(o), z = linkZalo(o.phone), dau = L.length > 1 ? L.length - 1 : 0;
+    const chep = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (_) { const a = $("textarea", m); a.focus(); a.select(); return document.execCommand("copy"); } };
+    const m = modal(`Nhắn khách · đơn ${o.code}`, `<div class="chips">${L.map(([k, t], i) => `<button type="button" class="chip ${i === dau ? "on" : ""}" data-k="${k}">${t}</button>`).join("")}</div>
+      <label class="f">Lời nhắn (sửa được)<textarea name="t" rows="11">${esc(L[dau][2])}</textarea></label>
+      <p class="muted small">${z ? `Bấm nút dưới: lời nhắn được chép sẵn và Zalo của ${esc(o.phone)} mở ra, anh dán vào rồi gửi.` : "Đơn này chưa có số điện thoại nên chỉ chép được lời nhắn."}</p>${z ? '<button type="button" class="btn sm" id="nh-chep">Chỉ chép lời nhắn</button>' : ""}`,
+      async () => {
+        const w = z ? window.open("about:blank", "_blank") : null; if (w) w.opener = null;
+        const ok = await chep($("textarea", m).value);
+        if (w) w.location.href = z;
+        toast(ok ? "Đã chép lời nhắn" : "Máy không cho chép, anh bôi đen rồi chép tay", !ok); return z ? ok : ok;
+      }, z ? "Chép và mở Zalo" : "Chép lời nhắn");
+    $("[data-x]", m).textContent = "Đóng";
+    $(".chips", m).addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; $$(".chip", m).forEach((x) => x.classList.toggle("on", x === b)); $("textarea", m).value = L.find((x) => x[0] === b.dataset.k)[2]; });
+    $("#nh-chep", m)?.addEventListener("click", async () => { const ok = await chep($("textarea", m).value); toast(ok ? "Đã chép lời nhắn" : "Máy không cho chép, anh bôi đen rồi chép tay", !ok); });
+  }
+  // Bảng tính các đơn cần gửi, để tải lên trang của bên giao hàng
+  async function xuatGiao() {
+    const ds = await must(sb.from("td_orders").select("code, name, phone, address, product, qty, items, amount, status, pay_method, note, ship_status").eq("workspace_id", W()).is("deleted_at", null).neq("status", "huy").in("ship_status", ["cho", "chuan-bi"]).order("created_at").limit(1000));
+    // Đơn chuyển khoản chưa trả tiền thì chưa gửi
+    const gui = ds.filter((o) => o.pay_method === "cod" || o.status === "da-thanh-toan"), bo = ds.length - gui.length;
+    if (!gui.length) return toast(bo ? `Chưa có đơn nào gửi được, ${bo} đơn còn chờ khách chuyển khoản` : "Không có đơn nào chờ gửi", true);
+    const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const csv = "\ufeffMã đơn,Người nhận,Số điện thoại,Địa chỉ,Hàng gửi,Thu hộ (đồng),Ghi chú\n" + gui.map((o) => [cell(o.code), cell(o.name), `"=""${String(o.phone || "").replace(/[^\d+]/g, "")}"""`, cell(o.address), cell((o.items || []).length ? o.items.map((i) => `${i.n} x ${i.qty}`).join("; ") : `${o.product} x ${o.qty || 1}`), o.status === "cho-thanh-toan" ? Number(o.amount) : 0, cell(o.note)].join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `don-can-gui-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    toast(`Đã tải ${gui.length} đơn${bo ? `. Bỏ qua ${bo} đơn chưa chuyển khoản` : ""}`);
+  }
+
   async function orders() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
     const st = q.get("st") || "", gh = q.get("gh") || "";
     const opt = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v[0]}</option>`).join("");
-    const main = shell("don", `<div class="head"><h1>Đơn hàng</h1></div><div class="cards" id="tom"></div>
+    const main = shell("don", `<div class="head"><h1>Đơn hàng</h1><div class="row"><button class="btn" id="xuat" title="Tải bảng tính để đưa lên trang của bên giao hàng">Tải đơn cần gửi</button><button class="btn primary" id="tao">+ Lên đơn</button></div></div><div class="cards" id="tom"></div>
       <div class="row filters"><select id="st" aria-label="Lọc theo tiền"><option value="">Tiền: tất cả</option>${opt(OSTATUS, st)}</select>
         <select id="gh" aria-label="Lọc theo giao hàng"><option value="">Giao hàng: tất cả</option>${opt(SHIP, gh)}</select>
         <input id="s" placeholder="Tìm mã đơn, tên, số điện thoại" value="${esc(q.get("s") || "")}"></div><div id="list">Đang tải…</div>
@@ -2181,6 +2310,8 @@
     const cod = mo.filter((o) => o.pay_method === "cod" && o.status === "cho-thanh-toan" && ["dang-giao", "da-giao"].includes(o.ship_status));
     const card = (n, t, h) => `<a class="card" href="#/don${h}"><b>${n}</b><span>${t}</span></a>`;
     $("#tom", main).innerHTML = card(dem("cho"), "đơn chờ đóng gói", "?gh=cho") + card(dem("chuan-bi"), "đang đóng gói", "?gh=chuan-bi") + card(dem("dang-giao"), "đang giao", "?gh=dang-giao") + card(money(cod.reduce((a, o) => a + Number(o.amount), 0)), `COD chưa về, ${cod.length} đơn`, "?st=cho-thanh-toan");
+    $("#tao").addEventListener("click", () => orderForm()); $("#xuat").addEventListener("click", xuatGiao);
+    const hoan = Object.fromEntries(((await sb.rpc("td_so_hoan", { p_ws: W() })).data || []).map((x) => [x.duoi, x])); // số từng hoàn hàng
     const apply = () => { const p = new URLSearchParams(); for (const [k, v] of [["st", $("#st").value], ["gh", $("#gh").value], ["s", $("#s").value]]) if (v) p.set(k, v); location.hash = "#/don?" + p; };
     $("#st").addEventListener("change", apply); $("#gh").addEventListener("change", apply);
     $("#s").addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
@@ -2194,19 +2325,19 @@
       if (g === "chuan-bi") r.push(b("gui", "Đã gửi đi", "primary"));
       if (g === "dang-giao") r.push(b("giao", "Đã giao", "primary"));
       if (g === "dang-giao" || g === "da-giao") r.push(b("hoan", "Hoàn về"));
-      r.push(b("sua", "Sửa"));
+      r.push(b("nhan", "Nhắn khách"), b("sua", "Sửa"));
       if (cho && g !== "dang-giao" && g !== "da-giao") r.push(b("huy", "Huỷ đơn"));
       return r.join(" ");
     };
     $("#list", main).innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Mã đơn</th><th>Khách</th><th>Món</th><th>Số tiền</th><th>Tiền</th><th>Giao hàng</th><th></th></tr></thead><tbody>
       ${rows.map((o) => `<tr data-id="${o.id}"><td><b>${esc(o.code)}</b><div class="muted">${fmtDate(o.created_at)}</div><a class="muted" target="_blank" rel="noopener" href="/go/hoa-don/?t=${esc(o.token)}">Hoá đơn</a></td>
-        <td>${o.contact_id ? `<a href="#/khach/${o.contact_id}">${esc(o.name || "")}</a>` : esc(o.name || "")}<div class="muted">${esc(o.phone || "")}${o.address ? " · " + esc(o.address) : ""}</div>${o.note ? `<div class="muted">Ghi chú: ${esc(o.note)}</div>` : ""}</td>
+        <td>${o.contact_id ? `<a href="#/khach/${o.contact_id}">${esc(o.name || "")}</a>` : esc(o.name || "")}<div class="muted">${esc(o.phone || "")}${o.address ? " · " + esc(o.address) : ""}</div>${o.status !== "huy" && hoan[ChotDon.duoi(o.phone)] ? `<span class="pill bad" title="Nên gọi xác nhận trước khi gửi">Từng hoàn ${hoan[ChotDon.duoi(o.phone)].hoan} đơn</span>` : ""}${o.note ? `<div class="muted">Ghi chú: ${esc(o.note)}</div>` : ""}</td>
         <td>${(o.items || []).length ? o.items.map((i) => `<div>${esc(i.n)}${i.qty > 1 ? ` × ${i.qty}` : ""}</div>`).join("") : `${esc(o.product)}${o.qty > 1 ? ` × ${o.qty}` : ""}`}</td>
         <td><b>${money(o.amount)}</b>${Number(o.ship_fee) ? `<div class="muted">gồm phí giao ${money(o.ship_fee)}</div>` : ""}</td>
         <td><span class="pill ${OSTATUS[o.status]?.[1] || ""}">${o.status === "cho-thanh-toan" && o.pay_method === "cod" ? "Thu khi giao (COD)" : OSTATUS[o.status]?.[0] || o.status}</span>${o.paid_at ? `<div class="muted">${fmtDate(o.paid_at)}</div>` : ""}</td>
         <td>${o.ship_status ? `<span class="pill ${SHIP[o.ship_status][1]}">${SHIP[o.ship_status][0]}</span>` : `<span class="muted">Không giao</span>`}${o.carrier || o.tracking ? `<div class="muted">${esc([o.carrier, o.tracking].filter(Boolean).join(" · "))}</div>` : ""}</td>
         <td class="right">${nut(o)}</td></tr>`).join("")}</tbody></table>`
-      : `<div class="empty">${st || gh || s ? "Không có đơn nào khớp." : `Chưa có đơn nào. Tạo trang bán hàng ở mục <a href="#/pheu">Trang bán hàng</a> để nhận đơn.`}</div>`;
+      : `<div class="empty">${st || gh || s ? "Không có đơn nào khớp." : `Chưa có đơn nào. Khách chốt qua Zalo hay điện thoại thì bấm "+ Lên đơn". Muốn khách tự đặt thì tạo <a href="#/pheu">Trang bán hàng</a>.`}</div>`;
     $("#list", main).addEventListener("click", async (e) => {
       const a = e.target.dataset?.a, tr = e.target.closest("tr[data-id]"); if (!a || !tr) return;
       const id = Number(tr.dataset.id), o = rows.find((r) => r.id === id);
@@ -2225,6 +2356,7 @@
         catch (err) { toast(err.message, true); }
         return route();
       }
+      if (a === "nhan") return nhanForm(o);
       if (a === "goi") return ghi({ ship_status: "chuan-bi" });
       if (a === "giao") return ghi({ ship_status: "da-giao", delivered_at: now });
       if (a === "huy" && confirm(`Huỷ đơn ${o.code}? Hàng được cộng lại vào tồn kho. Mở lại được bất cứ lúc nào.`)) return ghi({ status: "huy" });
@@ -2697,7 +2829,7 @@
     const pick = row && kenhs.includes(row.channel) ? row.channel : (kenhs.includes("messenger") ? "messenger" : kenhs[0] || "");
     $("#ibChat").innerHTML = `<div class="row ib-head"><b><a href="#/khach/${c.id}">${esc(cname(c))}</a></b><span class="muted">${esc([c.phone, c.email].filter(Boolean).join(" · "))}</span><span class="grow"></span>
         <label class="f sm">Phụ trách <select id="ibAs"><option value="">(chưa ai)</option>${ppl.map((p) => `<option value="${p.user_id}" ${st.assignee === p.user_id ? "selected" : ""} ${!isBoss() && p.user_id !== state.uid && st.assignee !== p.user_id ? "disabled" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
-        <button class="btn sm" id="ibDone">${st.status === "xong" ? "Mở lại" : "Xong"}</button></div>
+        <button class="btn sm" id="ibDon" title="Lấy tên, số điện thoại, địa chỉ, món từ tin khách nhắn">Lên đơn</button><button class="btn sm" id="ibDone">${st.status === "xong" ? "Mở lại" : "Xong"}</button></div>
       <div class="ib-msgs" id="ibMsgs"></div>
       ${kenhs.length ? `<form id="ibForm" class="ib-form"><div class="row"><select name="kenh">${kenhs.map((k) => `<option value="${k}" ${k === pick ? "selected" : ""}>${KENH[k]}</option>`).join("")}</select>
         <input name="subject" placeholder="Tiêu đề email" style="display:${pick === "email" ? "" : "none"}" class="grow"></div>
@@ -2715,6 +2847,12 @@
       if (atBottom || !el.dataset.done) { el.scrollTop = el.scrollHeight; el.dataset.done = "1"; }
       await sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, read_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     }
+    $("#ibDon").addEventListener("click", async () => {
+      // Tin khách nhắn trong một ngày gần nhất, tối đa 8 tin, cũ trước mới sau
+      const t = await must(sb.from("td_bot_messages").select("text, created_at").eq("workspace_id", W()).eq("contact_id", cid).eq("direction", "vao").order("created_at", { ascending: false }).limit(8));
+      const moc = t[0] ? new Date(t[0].created_at).getTime() - 864e5 : 0;
+      orderForm({ contact: c, text: t.filter((x) => new Date(x.created_at).getTime() >= moc).reverse().map((x) => x.text || "").join("\n").slice(0, 3000) });
+    });
     msgsLai = drawMsgs; await drawMsgs(); drawList();
     _inboxTimer = setInterval(async () => { if (!location.hash.startsWith("#/hop-thu/" + cid)) return clearInterval(_inboxTimer); await drawMsgs(); drawList(); }, 20000);
     $("#ibAs").addEventListener("change", async (e) => { await must(sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, assignee: e.target.value || null, updated_at: new Date().toISOString() })); toast("Đã giao"); drawList(); });
