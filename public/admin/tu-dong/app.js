@@ -1618,8 +1618,8 @@
     $("#qf").addEventListener("submit", async (e) => { e.preventDefault(); await save(); toast("Đã lưu"); route(); });
     $("#copy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); toast("Đã chép link"); } catch (_) { prompt("Chép link này:", link); } });
     $("#send")?.addEventListener("click", async () => {
+      if (!contact?.email) return toast(contact ? "Khách chưa có email. Anh thêm email trong hồ sơ khách rồi gửi." : "Anh chọn khách trước.", true);
       await save(q.status === "nhap" ? { status: "da-gui" } : {});
-      if (!contact?.email) { toast("Đã mở link cho khách. Khách chưa có email, bấm Chép link để gửi qua Zalo hoặc Messenger."); return route(); }
       try { const r = await fn("gui-bao-gia", { quote_id: q.id }); toast("Đã gửi tới " + r.to); } catch (err) { toast(err.message, true); }
       route();
     });
@@ -2263,6 +2263,7 @@
     let cid = contact?.id || null;
     const m = modal("Lên đơn", `<label class="f">Dán tin nhắn chốt đơn của khách (nếu có)<textarea name="tin" rows="3" placeholder="vd. Lan 0912345678, số 5 Lê Lợi, Vinh. Lấy 2 hũ mật ong, nhận hàng trả tiền"></textarea></label><p class="muted small" id="od-doc">Máy tự điền tên, số điện thoại, địa chỉ, món vào các ô dưới. Anh xem lại rồi mới tạo đơn.</p>
       <div class="od2"><label class="f">Tên khách<input name="name" maxlength="80" autocomplete="off"></label><label class="f">Số điện thoại<input name="phone" maxlength="16" inputmode="tel" autocomplete="off"></label></div>
+      <label class="f">Email (khách nhận xác nhận đơn và mã vận đơn)<input name="email" type="email" maxlength="200" autocomplete="off"></label>
       <div id="od-sdt" aria-live="polite"></div>
       <label class="f">Địa chỉ nhận hàng (để trống nếu không cần giao)<textarea name="address" rows="2" maxlength="300"></textarea></label>
       <div class="od-h"><b>Món hàng</b></div><div id="od-mon"></div><button type="button" class="btn sm" id="od-them">+ Thêm món</button>
@@ -2275,7 +2276,8 @@
         const items = dsMon(), loi = (t) => { $("#od-loi", m).textContent = t; $("#od-loi", m).hidden = false; return false; };
         if (!items.length) return loi("Đơn chưa có món nào.");
         if (items.some((i) => i.price === null)) return loi("Có món chưa điền giá. Hàng tặng thì điền 0.");
-        const { data, error } = await sb.rpc("td_tao_don", { p_ws: W(), p: { contact_id: cid, name: v("name"), phone: v("phone"), address: v("address"), note: v("note"), cod: $("[name=tra]:checked", m).value === "cod", ship_fee: Number(v("ship_fee")) || 0, discount: Number(v("discount")) || 0, items } });
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v("email"))) return loi(v("email") ? "Email chưa đúng, anh xem lại." : "Đơn chưa có email. Anh hỏi khách rồi điền vào.");
+        const { data, error } = await sb.rpc("td_tao_don", { p_ws: W(), p: { contact_id: cid, name: v("name"), phone: v("phone"), email: v("email"), address: v("address"), note: v("note"), cod: $("[name=tra]:checked", m).value === "cod", ship_fee: Number(v("ship_fee")) || 0, discount: Number(v("discount")) || 0, items } });
         if (error) return loi(loiDon(error));
         toast(`Đã tạo đơn ${data.code}`);
         if (location.hash.startsWith("#/don") || location.hash.startsWith("#/khach/")) route();
@@ -2298,19 +2300,20 @@
       if (!r || !r.don) { el.innerHTML = '<p class="muted small">Số này chưa mua lần nào.</p>'; return; }
       el.innerHTML = `<p class="od-kq ${r.hoan ? "xau" : ""}">${r.hoan ? `<b>Cẩn thận: số này từng hoàn ${r.hoan} đơn</b>, nhận ${r.giao} đơn. Nên gọi xác nhận hoặc nhờ khách chuyển khoản trước.` : `Khách quen: đã đặt ${r.don} đơn, nhận ${r.giao} đơn.`}</p>`;
       if (!v("name")) dat("name", r.ten);
+      if (!v("email")) dat("email", r.email);
       if (!v("address") && r.dia_chi) { el.insertAdjacentHTML("beforeend", `<button type="button" class="btn sm" id="od-dc">Dùng địa chỉ lần trước: ${esc(r.dia_chi)}</button>`); $("#od-dc", m).addEventListener("click", (e) => { dat("address", r.dia_chi); e.target.remove(); }); }
     };
     const doc = (t) => {
       if (!t.trim()) return;
       const k = ChotDon.docTin(t, sp), thieu = [];
-      dat("name", k.name); dat("phone", k.phone); dat("address", k.address); dat("note", k.note);
+      dat("name", k.name); dat("phone", k.phone); dat("email", k.email); dat("address", k.address); dat("note", k.note);
       if (k.cod !== null) $(`[name=tra][value=${k.cod ? "cod" : "ck"}]`, m).checked = true;
       if (k.items.length) { $("#od-mon", m).innerHTML = ""; k.items.forEach((i) => them({ n: i.p.name, q: i.qty, p: i.p.price })); }
-      if (!v("name")) thieu.push("tên"); if (!v("phone")) thieu.push("số điện thoại"); if (!v("address")) thieu.push("địa chỉ"); if (!dsMon().length) thieu.push("món");
+      if (!v("name")) thieu.push("tên"); if (!v("phone")) thieu.push("số điện thoại"); if (!v("email")) thieu.push("email"); if (!v("address")) thieu.push("địa chỉ"); if (!dsMon().length) thieu.push("món");
       $("#od-doc", m).innerHTML = `${thieu.length ? `Chưa thấy ${thieu.join(", ")} trong tin, anh điền thêm.` : k.mo.length ? "Đã điền, còn món dưới đây anh hỏi lại khách rồi thêm vào." : "Đã điền đủ, anh xem lại giúp."}${k.mo.map((x) => `<br><b>Khách chưa nói rõ loại nào:</b> ${x.map(esc).join(" hay ")}?`).join("")}`;
       tong(); tra();
     };
-    them(); if (contact) { dat("name", contact.name); dat("phone", contact.phone); }
+    them(); if (contact) { dat("name", contact.name); dat("phone", contact.phone); dat("email", contact.email); }
     m.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); }); // Enter trong ô không được tạo đơn khi chưa xem xong
     let hen; $("[name=tin]", m).addEventListener("input", (e) => { clearTimeout(hen); hen = setTimeout(() => doc(e.target.value), 350); });
     let henS; $("[name=phone]", m).addEventListener("input", () => { clearTimeout(henS); henS = setTimeout(tra, 400); });
@@ -2743,7 +2746,7 @@
   const BANKS = [["VCB", "Vietcombank"], ["MB", "MB Bank"], ["TCB", "Techcombank"], ["ACB", "ACB"], ["BIDV", "BIDV"], ["ICB", "VietinBank"], ["VBA", "Agribank"], ["VPB", "VPBank"], ["TPB", "TPBank"], ["STB", "Sacombank"], ["VIB", "VIB"], ["HDB", "HDBank"], ["SHB", "SHB"], ["MSB", "MSB"], ["OCB", "OCB"], ["SEAB", "SeABank"], ["EIB", "Eximbank"], ["LPB", "LPBank"], ["NAB", "Nam A Bank"], ["BAB", "Bac A Bank"], ["CAKE", "CAKE by VPBank"], ["TIMO", "Timo"]];
   async function settings() {
     const main = shell("cai-dat", `<h1>Cài đặt</h1><div class="panel" id="bank">Đang tải…</div>
-      <form class="panel" id="omf"><h3>Báo đơn qua email</h3><p class="muted">Khách đặt hàng hoặc chuyển khoản xong thì có thư báo về địa chỉ này, trong khoảng một phút. Đơn tự lên trong app không báo. Để trống là tắt.</p>
+      <form class="panel" id="omf"><h3>Báo đơn qua email</h3><p class="muted">Khách đặt hàng hoặc chuyển khoản xong thì có thư báo về địa chỉ này, trong khoảng một phút. Đơn tự lên trong app không báo. Để trống là tắt.</p><p class="muted">Khách tự nhận email xác nhận khi có đơn và khi anh bấm "Đã gửi đi". Ai nhắn Trang trong 24 giờ thì nhận thêm qua Messenger.</p>
         <label class="f">Email<input name="o" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>
       <form class="panel" id="rf"><h3>Email nhận thư trả lời</h3><p class="muted">Khách bấm "Trả lời" trên thư của shop thì thư về địa chỉ này. Để trống thì khách không trả lời được.</p>
         <label class="f">Email<input name="r" type="email" placeholder="vd. shop@gmail.com"></label><button class="btn">Lưu</button></form>

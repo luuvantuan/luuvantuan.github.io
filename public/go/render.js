@@ -147,7 +147,7 @@
           <div class="fb-who">
           <label class="fb-field"><span>Họ tên</span><input name="name" type="text" autocomplete="name" maxlength="80"></label>
           <label class="fb-field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel"></label>
-          <label class="fb-field"><span>${b.provision ? "Email (để nhận tài khoản)" : "Email (không bắt buộc)"}</span><input name="email" type="email" autocomplete="email"></label>
+          <label class="fb-field"><span>${b.provision ? "Email (để nhận tài khoản)" : "Email (để nhận xác nhận đơn và mã vận đơn)"}</span><input name="email" type="email" autocomplete="email"></label>
           ${b.need_address || b.cod ? `<label class="fb-field"><span>Địa chỉ nhận hàng</span><input name="address" type="text" autocomplete="street-address" maxlength="300"></label>` : ""}
           <label class="fb-field"><span>Ghi chú (không bắt buộc)</span><input name="note" type="text" maxlength="500"></label>
           </div>
@@ -410,6 +410,7 @@
         if (opts.preview) { msg.textContent = "Đây là bản xem trước, đơn không gửi đi."; return; }
         if (!don && (!payload.name || payload.phone.replace(/\D/g, "").length < 9)) { msg.textContent = "Bạn điền họ tên và số điện thoại nhé."; msg.classList.add("err"); return; }
         if (form.dataset.needEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(payload.email)) { msg.textContent = "Bạn điền email để nhận tài khoản nhé."; msg.classList.add("err"); return; }
+        if (!don && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(payload.email)) { msg.textContent = payload.email ? "Email chưa đúng, bạn xem lại nhé." : "Bạn điền email để nhận xác nhận đơn nhé."; msg.classList.add("err"); return; }
         if (!don && form.elements.address && !payload.address) { msg.textContent = "Bạn điền địa chỉ nhận hàng nhé."; msg.classList.add("err"); return; }
         btn.disabled = true;
         try {

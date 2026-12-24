@@ -38,14 +38,14 @@
 
   function docTin(tin, sp = []) {
     let s = String(tin || "").normalize("NFC").replace(/\r/g, "").slice(0, 3000);
-    const kq = { name: "", phone: "", address: "", note: "", items: [], mo: [], cod: null };
+    const kq = { name: "", phone: "", email: "", address: "", note: "", items: [], mo: [], cod: null };
     const k0 = bo(s);
     if (/(?<![a-z])(cod|nhan hang (roi )?(moi )?(tra|thanh toan)|(tra|thanh toan)( tien)? khi nhan)(?![a-z])/.test(k0)) kq.cod = true;
     else if (/(?<![a-z])(ck|chuyen khoan)(?![a-z])/.test(k0)) kq.cod = false;
     const cat = (re) => { const m = re.exec(bo(s)); if (m) s = s.slice(0, m.index) + "\n" + s.slice(m.index + m[0].length); return m; };
     const so = /(?<!\d)(?:\+?84|0)[\s.\-]?(?:3|5|7|8|9)(?:[\s.\-]?\d){8}(?!\d)/.exec(s);
     if (so) { kq.phone = so[0].replace(/\D/g, "").replace(/^84/, "0"); s = s.slice(0, so.index).replace(/(sđt|sdt|số điện thoại|so dien thoai|đt|dt|zalo|số|phone)\s*[:\-]?\s*$/iu, "") + "\n" + s.slice(so.index + so[0].length); }
-    s = s.replace(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/g, "\n");
+    s = s.replace(/(?:(?<!\p{L})e?-?mail\s*(?:là|:|-)?\s*)?([^\s@,;:<>"()]+@[^\s@,;:<>"()]+\.[^\s@,;:<>"()]+)/giu, (_, e) => { kq.email ||= e.replace(/\.+$/, "").toLowerCase(); return "\n"; });
     const mon = timMon(s, sp); s = mon.cau; kq.items = mon.ra; kq.mo = mon.mo;
     while (cat(/(?<![a-z])(ship cod|cod|ck|chuyen khoan( truoc)?|nhan hang (roi )?(moi )?(tra|thanh toan)( tien)?|(tra|thanh toan)( tien)? khi nhan( hang)?)(?![a-z])/));
     // Chữ chỉ việc mua ("cho em lấy", "ship về", "gửi tới") không phải tên hay địa chỉ
