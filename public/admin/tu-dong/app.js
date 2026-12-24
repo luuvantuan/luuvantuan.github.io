@@ -2254,12 +2254,15 @@
 
   // ===== Tin nhắn soạn sẵn cho từng đơn: chép rồi mở Zalo, không cần nối gì. Người bán đọc lại rồi tự bấm gửi =====
   const linkZalo = (sdt) => { const d = ChotDon.duoi(sdt); return d ? `https://zalo.me/0${d}` : ""; };
+  // Hai hãng anh dùng (24/12/2026). Link tra đơn: J&T hỏi thêm 4 số cuối điện thoại của khách
+  const HANG = [["J&T Express", "https://jtexpress.vn/", (m) => `https://jtexpress.vn/vi/tracking?type=track&billcode=${m}`], ["SPX Express", "https://spx.vn/", (m) => `https://spx.vn/track?${m}`]];
+  const linkTra = (o) => { const h = HANG.find((x) => x[0] === o.carrier); return h && /^[A-Za-z0-9-]{6,40}$/.test(o.tracking || "") ? h[2](o.tracking) : ""; };
   const nhanMau = (o) => {
     const link = `${SITE}/go/hoa-don/?t=${o.token}`, cod = o.pay_method === "cod", cho = o.status === "cho-thanh-toan", chao = `Chào ${o.name || "bạn"}, `, shop = state.ws?.name || "shop";
     const mon = ((o.items || []).length ? o.items : [{ n: o.product, qty: o.qty || 1 }]).map((i) => `- ${i.n} x ${i.qty}${i.price !== undefined && i.price !== null ? `: ${money(i.price * i.qty)}` : ""}`).join("\n");
     const L = [["xac-nhan", "Xác nhận đơn", `${chao}${shop} đã nhận đơn ${o.code}:\n${mon}\n${Number(o.discount) ? `Giảm: ${money(o.discount)}\n` : ""}${Number(o.ship_fee) ? `Phí giao: ${money(o.ship_fee)}\n` : ""}Tổng: ${money(o.amount)}\n${o.address ? `\nNgười nhận: ${o.name || ""}, ${o.phone || ""}\nĐịa chỉ: ${o.address}\n` : ""}\n${!cho ? "Đơn đã thanh toán." : cod ? "Bạn trả tiền khi nhận hàng." : `Mã QR chuyển khoản ở đây: ${link}`}\nBạn xem giúp thông tin trên đã đúng chưa nhé.`]];
     if (cho && !cod) L.push(["nhac-tien", "Nhắc chuyển khoản", `${chao}đơn ${o.code} của bạn còn chờ chuyển khoản ${money(o.amount)}. Mã QR và số tài khoản ở đây: ${link}\nBạn đã chuyển rồi thì nhắn lại giúp ${shop} nhé.`]);
-    if (o.ship_status === "dang-giao") L.push(["da-gui", "Đã gửi hàng", `${chao}đơn ${o.code} đã được gửi đi${o.carrier ? ` qua ${o.carrier}` : ""}${o.tracking ? `, mã vận đơn ${o.tracking}` : ""}.\n${cho && cod ? `Khi nhận hàng bạn chuẩn bị giúp ${money(o.amount)}.\n` : ""}Bạn để ý điện thoại để nhận hàng nhé.`]);
+    if (o.ship_status === "dang-giao") L.push(["da-gui", "Đã gửi hàng", `${chao}đơn ${o.code} đã được gửi đi${o.carrier ? ` qua ${o.carrier}` : ""}${o.tracking ? `, mã vận đơn ${o.tracking}` : ""}.\n${linkTra(o) ? `Xem hàng đi tới đâu: ${linkTra(o)}\n` : ""}${cho && cod ? `Khi nhận hàng bạn chuẩn bị giúp ${money(o.amount)}.\n` : ""}Bạn để ý điện thoại để nhận hàng nhé.`]);
     if (o.ship_status === "da-giao") L.push(["hoi-tham", "Hỏi thăm sau khi giao", `${chao}bạn đã nhận được đơn ${o.code} chưa? Hàng dùng có ổn không, bạn nhắn ${shop} biết nhé. Có gì chưa vừa ý thì cứ nói.`]);
     return L;
   };
@@ -2335,7 +2338,7 @@
         <td>${(o.items || []).length ? o.items.map((i) => `<div>${esc(i.n)}${i.qty > 1 ? ` × ${i.qty}` : ""}</div>`).join("") : `${esc(o.product)}${o.qty > 1 ? ` × ${o.qty}` : ""}`}</td>
         <td><b>${money(o.amount)}</b>${Number(o.ship_fee) ? `<div class="muted">gồm phí giao ${money(o.ship_fee)}</div>` : ""}</td>
         <td><span class="pill ${OSTATUS[o.status]?.[1] || ""}">${o.status === "cho-thanh-toan" && o.pay_method === "cod" ? "Thu khi giao (COD)" : OSTATUS[o.status]?.[0] || o.status}</span>${o.paid_at ? `<div class="muted">${fmtDate(o.paid_at)}</div>` : ""}</td>
-        <td>${o.ship_status ? `<span class="pill ${SHIP[o.ship_status][1]}">${SHIP[o.ship_status][0]}</span>` : `<span class="muted">Không giao</span>`}${o.carrier || o.tracking ? `<div class="muted">${esc([o.carrier, o.tracking].filter(Boolean).join(" · "))}</div>` : ""}</td>
+        <td>${o.ship_status ? `<span class="pill ${SHIP[o.ship_status][1]}">${SHIP[o.ship_status][0]}</span>` : `<span class="muted">Không giao</span>`}${o.carrier || o.tracking ? `<div class="muted">${linkTra(o) ? `<a target="_blank" rel="noopener" href="${esc(linkTra(o))}">${esc(o.carrier)} · ${esc(o.tracking)}</a>` : esc([o.carrier, o.tracking].filter(Boolean).join(" · "))}</div>` : ""}</td>
         <td class="right">${nut(o)}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">${st || gh || s ? "Không có đơn nào khớp." : `Chưa có đơn nào. Khách chốt qua Zalo hay điện thoại thì bấm "+ Lên đơn". Muốn khách tự đặt thì tạo <a href="#/pheu">Trang bán hàng</a>.`}</div>`;
     $("#list", main).addEventListener("click", async (e) => {
@@ -2366,10 +2369,21 @@
         if (!confirm(`Đơn ${o.code} hoàn về? Hàng được cộng lại vào tồn kho.${tra ? " Đơn này đã thu tiền: anh tự chuyển trả khách, đơn sẽ không còn tính vào doanh thu." : ""}`)) return;
         return ghi({ ship_status: "hoan", status: "huy" });
       }
-      if (a === "gui") return modal(`Gửi đơn ${o.code}`, `<p>${esc(o.name || "")} · ${esc(o.phone || "")}<br>${esc(o.address || "")}</p>${o.status === "cho-thanh-toan" ? `<p><b>Nhờ bên giao thu ${money(o.amount)}.</b></p>` : `<p>Khách đã trả tiền, không thu thêm.</p>`}
-        <label class="f">Bên giao hàng<input name="c" maxlength="60" list="ds-gh" value="${esc(o.carrier || "")}"></label><datalist id="ds-gh"><option>Giao Hàng Nhanh</option><option>Giao Hàng Tiết Kiệm</option><option>Viettel Post</option><option>Bưu điện (VNPost)</option><option>J&amp;T Express</option></datalist>
+      if (a === "gui") {
+        const m = modal(`Gửi đơn ${o.code}`, `<p>${esc(o.name || "")} · ${esc(o.phone || "")}<br>${esc(o.address || "")}</p>${o.status === "cho-thanh-toan" ? `<p><b>Nhờ bên giao thu ${money(o.amount)}.</b></p>` : `<p>Khách đã trả tiền, không thu thêm.</p>`}
+        <div class="chips">${HANG.map((h) => `<button type="button" class="chip ${o.carrier === h[0] ? "on" : ""}" data-h="${esc(h[0])}">${esc(h[0])}</button>`).join("")}</div><div id="gh-mo"></div>
+        <label class="f">Bên giao hàng<input name="c" maxlength="60" list="ds-gh" value="${esc(o.carrier || "")}"></label><datalist id="ds-gh"><option>Giao Hàng Nhanh</option><option>Giao Hàng Tiết Kiệm</option><option>Viettel Post</option><option>Bưu điện (VNPost)</option><option>J&amp;T Express</option><option>SPX Express</option></datalist>
         <label class="f">Mã vận đơn (tuỳ chọn, khách xem được)<input name="t" maxlength="60" value="${esc(o.tracking || "")}"></label>`,
         (m) => ghi({ ship_status: "dang-giao", shipped_at: now, carrier: $("[name=c]", m).value.trim() || null, tracking: $("[name=t]", m).value.trim() || null }), "Đã gửi đi");
+        const nhan = `${o.name || ""}\n${o.phone || ""}\n${o.address || ""}\nHàng: ${(o.items || []).length ? o.items.map((x) => `${x.n} x ${x.qty}`).join(", ") : o.product}\nThu hộ: ${o.status === "cho-thanh-toan" ? money(o.amount) : "0đ"}`;
+        $(".chips", m).addEventListener("click", (ev) => {
+          const h = HANG.find((x) => x[0] === ev.target.dataset.h); if (!h) return;
+          $$(".chips .chip", m).forEach((x) => x.classList.toggle("on", x === ev.target)); $("[name=c]", m).value = h[0];
+          $("#gh-mo", m).innerHTML = `<p class="muted small">Tạo đơn bên ${esc(h[0])} rồi dán mã vận đơn họ cho vào ô dưới.</p><p><button type="button" class="btn sm" id="gh-chep">Chép người nhận, tiền thu hộ</button> <a class="btn sm" target="_blank" rel="noopener" href="${h[1]}">Mở trang ${esc(h[0])}</a></p>`;
+          $("#gh-chep", m).addEventListener("click", async () => { try { await navigator.clipboard.writeText(nhan); toast("Đã chép"); } catch (_) { toast("Máy không cho chép", true); } });
+        });
+        return;
+      }
       if (a === "sua") return modal(`Sửa đơn ${o.code}`, `<label class="f">Tên khách<input name="name" maxlength="80" value="${esc(o.name || "")}"></label><label class="f">Số điện thoại<input name="phone" maxlength="16" value="${esc(o.phone || "")}"></label>
         <label class="f">Địa chỉ nhận hàng<textarea name="address" rows="2" maxlength="300">${esc(o.address || "")}</textarea></label><label class="f">Ghi chú<textarea name="note" rows="2" maxlength="500">${esc(o.note || "")}</textarea></label>
         ${o.ship_status ? `<div class="row"><label class="f">Bên giao hàng<input name="carrier" maxlength="60" value="${esc(o.carrier || "")}"></label><label class="f">Mã vận đơn<input name="tracking" maxlength="60" value="${esc(o.tracking || "")}"></label></div>` : `<label class="chk"><input type="checkbox" name="giao"> Đơn này cần giao hàng</label>`}`,

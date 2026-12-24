@@ -14,6 +14,7 @@
 <script>
 (async () => {
   const { call, esc, money, itemsTable, qrBox, box } = window.PHIEU;
+  const tra = (j) => { const u = { "J&T Express": "https://jtexpress.vn/vi/tracking?type=track&billcode=", "SPX Express": "https://spx.vn/track?" }[j.carrier]; return u && /^[A-Za-z0-9-]{6,40}$/.test(j.tracking || "") ? u + j.tracking : ""; };
   const j = await call("hoa-don", "", {}, "don-hang");
   if (j.error) return box(`<h2>Hoá đơn</h2><p>${esc(j.error)}</p>`);
   const paid = j.status === "da-thanh-toan";
@@ -24,7 +25,7 @@
     <div class="ph-meta">Khách: <b>${esc(j.name || "")}</b>${j.phone ? "<br>" + esc(j.phone) : ""}${j.address ? "<br>" + esc(j.address) : ""}</div></div>
     ${itemsTable(items, j.discount, j.amount)}
     <p class="${paid ? "ph-ok" : ""}">${paid ? `✓ Đã thanh toán ${j.paid_at ? "ngày " + new Date(j.paid_at).toLocaleDateString("vi-VN") : ""}` : j.status === "huy" ? "Đơn đã huỷ." : cod ? `Trả ${money(j.amount)} khi nhận hàng.` : "Chưa thanh toán."}</p>
-    ${j.status !== "huy" && GIAO[j.ship_status] ? `<p>Giao hàng: <b>${GIAO[j.ship_status]}</b>${j.carrier ? " · " + esc(j.carrier) : ""}${j.tracking ? ` · mã vận đơn <b>${esc(j.tracking)}</b>` : ""}</p>` : ""}
+    ${j.status !== "huy" && GIAO[j.ship_status] ? `<p>Giao hàng: <b>${GIAO[j.ship_status]}</b>${j.carrier ? " · " + esc(j.carrier) : ""}${j.tracking ? ` · mã vận đơn <b>${esc(j.tracking)}</b>${tra(j) ? ` · <a target="_blank" rel="noopener" href="${esc(tra(j))}">Xem hàng đi tới đâu</a>` : ""}` : ""}</p>` : ""}
     ${!paid && j.pay ? `<div class="noprint">${qrBox(j.pay, j.amount, j.code)}</div>` : ""}
     <p class="muted small">Phiếu bán hàng để khách lưu, không phải hoá đơn điện tử VAT.</p>
     <p class="noprint"><button class="fb-btn" onclick="print()">In hoặc lưu PDF</button></p>`);
