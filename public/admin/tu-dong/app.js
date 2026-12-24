@@ -2269,7 +2269,7 @@
       <div class="od-h"><b>Món hàng</b></div><div id="od-mon"></div><button type="button" class="btn sm" id="od-them">+ Thêm món</button>
       <datalist id="od-sp">${sp.map((p) => `<option value="${esc(p.name)}">${money(p.price)}${p.stock === null ? "" : ` · còn ${p.stock}`}</option>`).join("")}</datalist>
       <div class="od2"><label class="f">Phí giao, đồng<input name="ship_fee" type="number" min="0" step="1000" inputmode="numeric"></label><label class="f">Giảm giá, đồng<input name="discount" type="number" min="0" step="1000" inputmode="numeric"></label></div>
-      <div class="row od-tra"><label class="chk"><input type="radio" name="tra" value="cod" checked> Trả khi nhận hàng</label><label class="chk"><input type="radio" name="tra" value="ck"> Chuyển khoản</label></div>
+      <div class="row od-tra"><label class="chk"><input type="radio" name="tra" value="ck" checked> Chuyển khoản</label><label class="chk"><input type="radio" name="tra" value="cod"> Trả khi nhận hàng</label></div>
       <label class="f">Ghi chú<input name="note" maxlength="500"></label>
       <p class="od-tong">Khách trả: <b id="od-tong">0đ</b></p><p class="od-loi" id="od-loi" role="alert" hidden></p>`,
       async () => {
