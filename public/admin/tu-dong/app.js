@@ -2965,6 +2965,7 @@
       if (j.error === "dang-nhap") toast("Gmail không cho đăng nhập, thư mới chưa về được. Báo em kiểm tra.", true);
       if (j.them) { await msgsLai?.(); drawList(); }
     }).catch(() => { /* lượt tự động sẽ lấy */ });
+    if (state.ws?.plan === "chu-nen-tang") fetch(SB_URL + "/functions/v1/doc-messenger", { method: "POST", body: "{}" }).then((r) => r.json()).then(async (j) => { if (j.them && location.hash.startsWith("#/hop-thu")) { await msgsLai?.(); drawList(); } }).catch(() => { /* lần mở sau lấy tiếp */ });
     if (!cid) { _inboxTimer = setInterval(() => { if (location.hash.startsWith("#/hop-thu")) drawList(); else clearInterval(_inboxTimer); }, 20000); return; }
     const c = await must(sb.from("td_contacts").select("id, name, email, phone, tags, meta").eq("id", cid).single());
     const st = (await sb.from("td_inbox_state").select("assignee, status").eq("workspace_id", W()).eq("contact_id", cid).maybeSingle()).data || { status: "mo" };
