@@ -85,6 +85,16 @@ export const TX: Record<Lang, S> = {
   },
 };
 
+// Cửa sổ Cửa hàng trên trang chủ.
+export const SHOP_URL = "https://shop.luuvantuan.com";
+export const SHOP: Record<Lang, { title: string; text: string; btn: string }> = {
+  vi: { title: "Cửa hàng", text: "Ghé cửa hàng của Tuấn xem đang bán món gì nhé.", btn: "Vào cửa hàng" },
+  en: { title: "Shop", text: "Drop by Tuan's shop and see what's on sale.", btn: "Visit the shop" },
+  "zh-hans": { title: "商店", text: "来团的小店看看在卖什么吧。", btn: "进入商店" },
+  "zh-hant": { title: "商店", text: "來團的小店看看在賣什麼吧。", btn: "進入商店" },
+  es: { title: "Tienda", text: "Pasa por la tienda de Tuan y mira qué hay.", btn: "Ir a la tienda" },
+};
+
 // Chữ của game Ô ăn quan.
 export const QUAN: Record<Lang, {name: string; you: string; bot: string; turn: string; pick: string; botTurn: string; win: string; lose: string; draw: string; again: string; help: string; }> = {
   "vi": { name: "Ô ăn quan", you: "Bạn", bot: "Máy", turn: "Lượt bạn: chạm một ô hàng dưới.", pick: "Chọn hướng rải: ◀ hay ▶", botTurn: "Máy đang đi…", win: "Bạn thắng!", lose: "Máy thắng.", draw: "Hoà!", again: "Ván mới", help: "Chạm một ô hàng dưới rồi chọn hướng. Rải mỗi ô một quân, ô kế còn quân thì bốc rải tiếp, gặp ô trống thì ăn ô phía sau. Quan tính 10 điểm. Hết cả hai quan là tàn ván." },
