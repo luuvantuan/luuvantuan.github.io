@@ -117,3 +117,6 @@ h3.fb-h{font-size:20px}
 .fb-ship{display:flex;justify-content:space-between;margin:10px 0 4px;opacity:.85}
 .fb-gop{background:color-mix(in srgb,var(--fb-accent) 10%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 12px}
 .fb-don{text-align:center;font-size:15px;padding:0 16px 28px}.fb-don a{color:inherit}
+/* Khối 2 cột: tính theo bề ngang của khung chứa, nên xem thử cỡ điện thoại trong trình sửa cũng đúng */
+.fb-cot{container-type:inline-size;margin:18px 0}.fb-cot-in{display:grid;gap:14px 28px;align-items:center}.fb-cot-in>div{min-width:0;overflow-wrap:anywhere}.fb-cot-anh .fb-img{display:block;width:100%}
+@container (min-width:520px){.fb-cot-in{grid-template-columns:1fr 1fr}.fb-cot-in.phai .fb-cot-anh{order:2}.fb-cot-in.mot{grid-template-columns:1fr}}

@@ -65,6 +65,12 @@
         const link = safeUrl(b.link);
         return `<div class="fb-imgwrap">${link ? `<a href="${esc(link)}">${img}</a>` : img}</div>`;
       }
+      case "cot": { // ảnh một bên, chữ và nút một bên; khung hẹp thì ảnh lên trên
+        const src = safeUrl(b.url), con = (x) => block(x, ctx, idx);
+        const img = src ? `<img class="fb-img" src="${esc(src)}" alt="${esc(b.alt)}" loading="lazy">` : ctx.preview ? `<div class="fb-empty">Ảnh: chưa có</div>` : "";
+        const chu = (b.title ? con({ type: "heading", size: 2, text: b.title, align: "left" }) : "") + (b.text ? con({ type: "text", text: b.text, align: "left" }) : "") + (b.label ? con({ type: "button", label: b.label, action: b.action, link: b.link, align: "left" }) : "");
+        return `<div class="fb-cot"><div class="fb-cot-in${b.side === "phai" ? " phai" : ""}${img ? "" : " mot"}">${img ? `<div class="fb-cot-anh">${img}</div>` : ""}<div>${chu}</div></div></div>`;
+      }
       case "video": {
         const id = ytId(b.url);
         if (!id) return ctx.preview ? `<div class="fb-empty">Video: dán link YouTube</div>` : "";

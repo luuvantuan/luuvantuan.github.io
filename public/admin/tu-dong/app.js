@@ -481,6 +481,16 @@
     $("#ladder", main).addEventListener("click", (e) => { const k = e.target.dataset.new; if (k) newFunnel(null, k); });
   }
 
+  // Hình thu nhỏ của một bước: vẽ trang thật rồi thu lại bằng CSS, không chụp ảnh, không lưu gì
+  function veNho(box, f, p, i, n) {
+    if (!(p.blocks || []).length) { box.innerHTML = `<span class="muted small">Trang trống</span>`; return; }
+    const d = document.createElement("div"); box.append(d);
+    const blocks = p.blocks.filter((b) => b.type !== "countdown").map((b) => { const v = b.type === "video" && String(b.url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return v ? { type: "image", url: `https://i.ytimg.com/vi/${v[1]}/hqdefault.jpg`, alt: "" } : b; });
+    FunnelRender.render({ funnel: f.slug, name: f.name, shop: state.ws?.name, step: i + 1, total: n, title: p.title, blocks, theme: p.theme || {} }, d, { preview: true });
+    document.documentElement.style.removeProperty("--fb-bg"); // render đặt màu nền cho cả trang, ở đây chỉ được tô trong khung nhỏ
+    thayAnhMoi(d);
+  }
+
   // ===== Sơ đồ phễu: từng bước, bao nhiêu khách đi tiếp, bước nào ra tiền =====
   async function funnelMap(id) {
     const main = shell("pheu", "Đang tải…");
@@ -514,7 +524,7 @@
       <div class="cards">${card(V, "lượt xem bước đầu")}${card(leads, "khách để lại thông tin")}${card(orders.length, "đơn đã đặt")}${card(money(thu), "đã thu")}
         ${card(buyers ? money(dat / buyers) : "–", "mỗi người mua đặt trung bình")}${card(V ? money(thu / V) : "–", "thu được trên mỗi lượt xem")}</div>
       <div class="fmap">${st.map((x, i) => `${i ? `<div class="fm-ar"><b>${pct(x.p.views, st[i - 1].p.views)}</b><span>→</span></div>` : ""}
-        <a class="fm-st" href="#/pheu/${f.id}/${x.p.id}"><small class="muted">Bước ${i + 1}</small><b>${esc(x.p.title || "Không tên")}</b><span>👁 ${x.p.views} lượt xem</span>
+        <a class="fm-st" href="#/pheu/${f.id}/${x.p.id}"><div class="fm-anh" data-p="${i}" aria-hidden="true" inert></div><small class="muted">Bước ${i + 1}</small><b>${esc(x.p.title || "Không tên")}</b><span>👁 ${x.p.views} lượt xem</span>
           ${x.sell ? `<span>🧾 ${x.n} đơn (${pct(x.n, x.p.views)})</span><span>💵 ${money(x.thu)} đã thu, ${x.paid} đơn</span>` : ""}${x.sell && x.bump ? `<span>➕ ${pct(x.nb, x.n)} lấy món kèm</span>` : ""}${x.form ? `<span>📝 có form để lại thông tin</span>` : ""}</a>`).join("") || `<div class="empty">Funnel chưa có bước nào.</div>`}</div>
       ${left.size ? `<p class="muted small">Có ${left.size} đơn không khớp tên sản phẩm nào đang đặt trên các bước (thường do đổi tên sản phẩm sau khi đã bán). Các đơn này vẫn tính ở hàng số phía trên.</p>` : ""}
       ${orders.length >= LIM ? `<p class="muted small">Chỉ tính ${LIM} đơn mới nhất.</p>` : ""}
@@ -523,6 +533,7 @@
         <p><b>Mỗi người mua đặt trung bình</b> tăng lên nhờ món kèm và ưu đãi thêm, không cần kéo thêm khách.</p>
         ${V < 100 ? `<p class="muted">Mới có ${V} lượt xem bước đầu, còn ít nên các tỉ lệ có thể nhảy nhiều. Chờ khoảng vài trăm lượt rồi hãy sửa trang theo số.</p>` : ""}
         <p class="muted small">Lượt xem tính cả khi khách tải lại trang và khi anh tự mở xem. Đơn tính cả đơn chờ thanh toán, "đã thu" chỉ tính đơn đã trả tiền. Tiền ở từng bước là giá món, chưa trừ mã giảm giá và chưa cộng phí giao.</p></div>`;
+    $$(".fm-anh", main).forEach((el) => { const i = Number(el.dataset.p); veNho(el, f, pages[i], i, pages.length); });
   }
 
   function modal(title, body, onOk, okLabel = "Lưu") {
@@ -663,6 +674,7 @@
     heading: { label: "Tiêu đề", make: () => ({ type: "heading", size: 2, text: "Tiêu đề", align: "center" }) },
     text: { label: "Đoạn chữ", make: () => ({ type: "text", text: "Nội dung…", align: "left" }) },
     image: { label: "Ảnh", make: () => ({ type: "image", url: "", alt: "" }) },
+    cot: { label: "2 cột: ảnh và chữ", make: () => ({ type: "cot", url: "", alt: "", side: "trai", title: "Tiêu đề", text: "Nội dung…", label: "", action: "link", link: "" }) },
     video: { label: "Video YouTube", make: () => ({ type: "video", url: "" }) },
     list: { label: "Danh sách ✓", make: () => ({ type: "list", items: ["Ý 1", "Ý 2"] }) },
     price: { label: "Giá", make: () => ({ type: "price", old: "", now: "", note: "", align: "center" }) },
@@ -680,6 +692,8 @@
 
   function blockEditor(b, i) {
     const inp = (k, label, extra = "") => `<label class="f">${label}<input data-k="${k}" value="${esc(b[k] ?? "")}" ${extra}></label>`;
+    // Tải ảnh cất vào kho ảnh của blog nên chỉ có trong /admin, khách thuê thì dán link
+    const anh = (k, label) => inp(k, label) + (MODE === "app" ? "" : `<button type="button" class="btn sm" data-tai="${k}" style="margin:-4px 0 10px">Tải ảnh lên</button>`);
     const ta = (k, label, rows = 3) => `<label class="f">${label}<textarea data-k="${k}" rows="${rows}">${esc(b[k] ?? "")}</textarea></label>`;
     const al = () => `<label class="f">Căn<select data-k="align">${["left", "center", "right"].map((a) => `<option value="${a}" ${b.align === a ? "selected" : ""}>${{ left: "Trái", center: "Giữa", right: "Phải" }[a]}</option>`).join("")}</select></label>`;
     const chon = (k, label) => `<label class="f">${label}<select data-k="${k}" data-num><option value="0">Không nối</option>${(state.products || []).map((x) => `<option value="${x.id}" ${Number(b[k]) === x.id ? "selected" : ""}>${esc(x.name)}${x.stock === null ? "" : ` (còn ${x.stock})`}</option>`).join("")}</select></label>`;
@@ -687,7 +701,9 @@
     switch (b.type) {
       case "heading": body = ta("text", "Chữ", 2) + `<div class="row"><label class="f">Cỡ<select data-k="size" data-num>${[1, 2, 3].map((n) => `<option ${Number(b.size) === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>${al()}</div>`; break;
       case "text": body = ta("text", "Chữ (dòng trống = đoạn mới, **đậm**)", 5) + al(); break;
-      case "image": body = inp("url", "Link ảnh (https://… hoặc /images/…)") + inp("alt", "Mô tả ảnh") + inp("link", "Bấm ảnh mở link (tuỳ chọn)"); break;
+      case "image": body = anh("url", "Ảnh (tải lên hoặc dán link https://)") + inp("alt", "Mô tả ảnh") + inp("link", "Bấm ảnh mở link (tuỳ chọn)"); break;
+      case "cot": body = anh("url", "Ảnh (tải lên hoặc dán link https://)") + inp("alt", "Mô tả ảnh") + `<label class="f">Ảnh nằm bên<select data-k="side"><option value="trai">Trái</option><option value="phai" ${b.side === "phai" ? "selected" : ""}>Phải</option></select></label>` + inp("title", "Tiêu đề") + ta("text", "Chữ (dòng trống = đoạn mới, **đậm**)", 5) +
+        inp("label", "Chữ trên nút (để trống là không có nút)") + `<label class="f">Bấm nút thì<select data-k="action"><option value="link">Mở link</option><option value="next" ${b.action === "next" ? "selected" : ""}>Sang bước kế tiếp của funnel</option></select></label>` + inp("link", "Link của nút") + `<p class="muted">Trên điện thoại, ảnh tự lên trên, chữ ở dưới.</p>`; break;
       case "video": body = inp("url", "Link YouTube"); break;
       case "list": body = `<label class="f">Mỗi dòng một ý<textarea data-k="items" data-lines rows="4">${esc((b.items || []).join("\n"))}</textarea></label>`; break;
       case "price": body = `<div class="row">${inp("old", "Giá cũ (gạch)")}${inp("now", "Giá bán")}</div>` + inp("note", "Ghi chú nhỏ") + al(); break;
@@ -715,13 +731,21 @@
       case "spacer": body = inp("h", "Cao (px)", 'type="number" min="4" max="200" data-num'); break;
     }
     const BGO = [["", "Mặc định"], ["nhat", "Nhạt"], ["mau", "Màu chủ đạo"], ["toi", "Tối"], ["anh", "Ảnh nền"]];
-    body += `<div class="row"><label class="f">Nền của khối<select data-k="bg">${BGO.map(([k, v]) => `<option value="${k}" ${(b.bg || "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${b.bg === "anh" ? inp("bgimg", "Link ảnh nền (ảnh của anh hoặc ảnh miễn phí bản quyền)") : ""}</div>`;
+    body += `<div class="row"><label class="f">Nền của khối<select data-k="bg">${BGO.map(([k, v]) => `<option value="${k}" ${(b.bg || "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>${b.bg === "anh" ? anh("bgimg", "Ảnh nền (ảnh của anh hoặc ảnh miễn phí bản quyền)") : ""}</div>`;
     return `<div class="blk" data-i="${i}"><div class="blk-head"><b>${BLOCKS[b.type]?.label || b.type}</b>
       <span><button type="button" class="icon" data-act="up" title="Lên">↑</button><button type="button" class="icon" data-act="down" title="Xuống">↓</button><button type="button" class="icon" data-act="del" title="Xoá">✕</button></span></div>${body}</div>`;
   }
 
   // Biểu tượng cho từng loại khối trong cột kéo thả
-  const VBI = { heading: "T", text: "¶", image: "🖼", video: "▶", list: "☰", price: "₫", button: "🔘", form: "📝", order: "🛒", countdown: "⏱", spacer: "↕", features: "✨", faq: "❓", pricing: "💰", sticky: "📌", trial: "🎁" };
+  const VBI = { heading: "T", text: "¶", image: "🖼", cot: "◫", video: "▶", list: "☰", price: "₫", button: "🔘", form: "📝", order: "🛒", countdown: "⏱", spacer: "↕", features: "✨", faq: "❓", pricing: "💰", sticky: "📌", trial: "🎁" };
+  // Ảnh vừa tải cần khoảng 2 phút mới có trên web: trong lúc đó xem bằng ảnh đang nằm trong máy
+  const anhMoi = new Map();
+  function thayAnhMoi(root) {
+    if (!anhMoi.size) return;
+    $$("img", root).forEach((i) => { const u = anhMoi.get(i.getAttribute("src")); if (u) i.src = u; });
+    $$(".fb-bg-anh", root).forEach((x) => { for (const [k, u] of anhMoi) if (x.style.backgroundImage.includes(k)) x.style.backgroundImage = `url("${u}")`; });
+  }
+  const chonAnh = () => new Promise((ok) => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/jpeg,image/png,image/webp"; i.addEventListener("change", () => ok(i.files[0])); i.addEventListener("cancel", () => ok(null)); i.click(); });
   async function funnelEdit(id, pageId) {
     const main = shell("pheu", `Đang tải…`);
     const f = await must(sb.from("td_funnels").select("*").eq("id", id).single());
@@ -766,7 +790,7 @@
     };
     const preview = () => {
       FunnelRender.render({ funnel: f.slug, name: f.name, shop: state.ws?.name, step: pages.indexOf(page) + 1, total: pages.length, title: page.title, blocks, theme }, pvEl(), { preview: true, builder: true });
-      decorate();
+      thayAnhMoi(pvEl()); decorate();
     };
     const themeHtml = () => `<div class="blk"><h3 style="margin:0 0 8px">Giao diện của trang</h3><div class="row">
         <label class="f">Kiểu<select data-t="look">${[["xanh", "Xanh chè, sáng sủa"], ["am", "Ấm áp, màu đất"], ["toi", "Nền tối, nổi bật"]].map(([k, v]) => `<option value="${k}" ${(theme.look || "xanh") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
@@ -815,6 +839,17 @@
       });
       $("#side").addEventListener("click", (e) => {
         if (e.target.closest("#unsel")) { sel = null; renderSide(); decorate(); return; }
+        const tai = e.target.closest("[data-tai]");
+        if (tai) {
+          const b = blocks[sel], k = tai.dataset.tai;
+          chonAnh().then(async (tep) => {
+            if (!tep) return;
+            tai.disabled = true; tai.textContent = "Đang tải…";
+            try { const u = await taiAnh(tep, f.name, "trang"); anhMoi.set(u, URL.createObjectURL(tep)); b[k] = u; if (pvEl()?.isConnected && blocks.includes(b)) { mark(); redraw(); } }
+            catch (er) { tai.disabled = false; tai.textContent = "Tải ảnh lên"; toast(er.message, true); }
+          });
+          return;
+        }
         const btn = e.target.closest("[data-act]"); if (!btn) return;
         act(btn.dataset.act, Number(btn.closest(".blk").dataset.i));
       });
@@ -826,7 +861,7 @@
         if (blk) select(Number(blk.dataset.bi)); else { sel = null; renderSide(); decorate(); }
       });
       // Bấm đúp vào chữ trên trang để gõ trực tiếp (tiêu đề, đoạn chữ, chữ trên nút, lời mời trên form). Enter hoặc bấm ra ngoài: lưu; Esc: bỏ
-      const INLINE = { heading: [[".fb-h", "text", false]], text: [[".fb-text", "text", true]], button: [[".fb-btn", "label", false]], form: [[".fb-form-title", "title", false]] };
+      const INLINE = { cot: [[".fb-h", "title", false], [".fb-text", "text", true], [".fb-btn", "label", false]], heading: [[".fb-h", "text", false]], text: [[".fb-text", "text", true]], button: [[".fb-btn", "label", false]], form: [[".fb-form-title", "title", false]] };
       pvEl().addEventListener("dblclick", (e) => {
         const blk = e.target.closest(".fb-blk"); if (!blk) return;
         const i = Number(blk.dataset.bi), b = blocks[i];
@@ -2433,13 +2468,13 @@
 
   // ===== Sản phẩm và tồn kho =====
   // Ảnh sản phẩm: thu nhỏ rồi cất ở GitHub Pages qua hàm blog-admin (như thư viện ảnh của blog), không để trên Supabase
-  async function taiAnh(f, ten) {
+  async function taiAnh(f, ten, loai = "sp") {
     let bmp; try { bmp = await createImageBitmap(f); } catch { throw new Error("Không đọc được ảnh này, anh chọn ảnh JPG hoặc PNG"); }
     const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-    const b64 = c.toDataURL("image/jpeg", 0.82).split(",")[1], file = `sp-${slugify(ten).slice(0, 40) || "mon"}-${Date.now().toString(36)}.jpg`;
+    const b64 = c.toDataURL("image/jpeg", 0.82).split(",")[1], file = `${loai}-${slugify(ten).slice(0, 40) || "mon"}-${Date.now().toString(36)}.jpg`;
     const { data: s } = await sb.auth.getSession(); let res;
-    try { res = await fetch(`${SB_URL}/functions/v1/blog-admin/repos/luuvantuan/luuvantuan.github.io/contents/public/images/${file}`, { method: "PUT", headers: { Authorization: `Bearer ${s.session?.access_token || ""}`, apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ message: `Ảnh sản phẩm: ${file}`, content: b64, branch: "main" }) }); } catch { throw new Error("Mạng chậm, chưa tải được ảnh"); }
+    try { res = await fetch(`${SB_URL}/functions/v1/blog-admin/repos/luuvantuan/luuvantuan.github.io/contents/public/images/${file}`, { method: "PUT", headers: { Authorization: `Bearer ${s.session?.access_token || ""}`, apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ message: `Ảnh ${loai === "sp" ? "sản phẩm" : "trang bán"}: ${file}`, content: b64, branch: "main" }) }); } catch { throw new Error("Mạng chậm, chưa tải được ảnh"); }
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Chưa tải được ảnh");
     toast("Đã tải ảnh lên, khoảng 2 phút nữa khách thấy"); return `/images/${file}`;
   }
