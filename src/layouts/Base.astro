@@ -42,7 +42,7 @@ const home = localize("/", lang);
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
 // Menu và chân trang do anh đặt ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
-type Link = { label: string; url: string; highlight?: boolean; i18n?: Record<string, string> };
+type Link = { label: string; url: string; highlight?: boolean; an?: boolean; i18n?: Record<string, string> };
 const conf = settings as { menu?: Link[]; footerLinks?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
 const toLink = (item: Link) => {
@@ -58,9 +58,9 @@ const toLink = (item: Link) => {
     now: !external && !hash && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
   };
 };
-const menu = (conf.menu ?? []).map(toLink);
+const menu = (conf.menu ?? []).filter((m) => !m.an).map(toLink);
 const r = RETRO[lang];
-const footerLinks = (conf.footerLinks ?? []).map(toLink);
+const footerLinks = (conf.footerLinks ?? []).filter((m) => !m.an).map(toLink);
 // Mục "Quản trị" trên menu: ẩn sẵn, chỉ hiện khi trình duyệt này đang đăng nhập admin (đủ 2 lớp) ở /admin.
 const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-hans": "管理", "zh-hant": "管理", es: "Admin" };
 ---

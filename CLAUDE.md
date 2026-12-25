@@ -14,6 +14,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - Cuối mỗi đợt việc: cập nhật mục "Tình hình hiện tại" bên dưới, commit cùng đợt đó, để Claude ở mọi nơi (web, terminal trên máy anh) biết đang làm gì.
 
 ## Quy tắc anh đặt (giữ lâu dài)
+- **Anh tự làm mọi thứ bằng tay hoặc kéo thả, không cần Claude (anh dặn 25/12/2026: "hay cho phep tao co the lam moi thu tren cac du an da trien khai bang tay hoac keo tha, them bot, xoa, sua gi do ma ko can claude nhung tay vao nua", "bao gom ca trang chu, blog, hoc, tu dong .. tat ca nhe"):** thêm tính năng hay nội dung mới thì phải có chỗ thêm, sửa, kéo đổi chỗ, ẩn, xoá, khôi phục ngay trong trang quản trị, và thêm dòng tương ứng vào trang Hướng dẫn. Không dùng AI trả tiền.
 - **Mật khẩu, token, key (anh dặn 19/12/2026, "lần sau đừng để sơ suất tương tự"):** không bao giờ cất token, key, mật khẩu trong Supabase Storage, trong file, trong repo hay trong mã chạy trên trang. Chỉ cất ở Supabase → Edge Functions → Secrets (hoặc Secrets của GitHub Actions), chỉ mã máy chủ đọc, không bao giờ gửi xuống trình duyệt. Kiểm điều này trước mỗi lần đẩy lên. Ngoại lệ đã biết: GitHub token cũ của /admin vẫn nằm trong kho Storage riêng tư `blog-admin/github-token.txt` (anh quyết 19/12 chưa đổi token). Lần tới token hết hạn hay phải thay thì tạo token mới, nhập vào Secret `BLOG_GITHUB_TOKEN` (hàm tự xoá file cũ), không cất lại vào Storage.
 - **Không dùng Vercel (anh dặn 18–19/12/2026):** trang này chạy trên GitHub Pages, phần cần máy chủ chạy bằng hàm Supabase (`supabase/functions/`). Không thêm gì dựa vào Vercel.
 - **Supabase chỉ dùng gói miễn phí (anh dặn 19/12/2026, "đừng để Supabase bắt anh trả phí hay nâng cấp, giữ mọi thứ đủ dùng thôi"):** không làm gì khiến phải trả tiền hay nâng cấp. Supabase chỉ giữ dữ liệu nhỏ (lưu bút, 2 hàm `blog-admin`, `luu-but`); ảnh, video, file lớn để trên GitHub Pages (`public/`), không đưa lên Supabase. Không gọi hàm Supabase theo lịch hay lặp liên tục.
@@ -30,6 +31,14 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
 
 ## Tình hình hiện tại (cập nhật 19/12/2026)
+
+### Tự làm không cần Claude (25/12/2026)
+- **Quản trị → Trang chủ** (`public/admin/trang-chu.js`, dữ liệu `src/data/trang-chu.json`, đọc ở `src/trang-chu.ts`, `src/views/Home.astro`, ô tự viết `src/components/TuViet.astro`): kéo ⠿ đổi chỗ, ẩn hiện, đổi tên và lời mời, thêm ô Chữ/Ảnh/Video/Nút, nhân bản, xoá và khôi phục; sửa luôn Hồ sơ 9x, Trường xưa, Album (`hoso9x.json`) và nhạc (`cat-xet.json`). Thêm ô có sẵn mới trong mã thì thêm vào `CO_SAN` và `CO`.
+- **Thùng rác**: xoá bài, bản dịch, ảnh, video, chủ đề là chuyển file vào `thung-rac/<lúc xoá>/<đường dẫn cũ>` (không lên web), khôi phục ở Quản trị → Thùng rác. Đừng xoá thư mục này. Nút menu và chân trang đã xoá nằm trong `menuRac` của `settings.json`; ẩn một nút là `an: true`.
+- **Kéo thả dùng chung**: `public/admin/keo.js` (`keoXep`, `doiCho`). **Hướng dẫn**: `public/admin/huong-dan.js` và `public/admin/tu-dong/huong-dan.js`.
+- **Chatbot nhiều bước**: `public/admin/tu-dong/kich-ban.js` (máy chạy bot, dùng chung với hàm Supabase `bot-chat`, đổi file này thì sửa mã commit trong `bot-chat/common.ts` của repo tu-dong rồi đưa hàm lên lại) và `bot.js` (giao diện). Lần đầu bật bot nhiều bước, app hỏi rồi mới chuyển webhook Facebook từ `tu-dong` sang `bot-chat`.
+- **Sửa trang cửa hàng**: `public/admin/tu-dong/cua-hang.js` (`#/san-pham/trang`), biểu tượng `bieu-tuong.js` (repo shop có bản y hệt).
+- Thử: `tu-dong/scripts/thu/giao-dien-quan-tri.mjs`, `giao-dien-bot.mjs`, `giao-dien-cua-hang.mjs` (dữ liệu giả). Chưa thử trên tài khoản thật của anh.
 
 ### Bỏ hẳn Vercel (19/12/2026, anh dặn "chuyển từ Vercel qua Supabase", giữ giao diện cũ)
 - Trang này không còn gọi máy chủ nào trên Vercel (hoc.luuvantuan.com đã thành trang tĩnh nên các `/api/...` cũ chết, làm anh không vào được /admin: đăng nhập Supabase xong thì kẹt ở bước tải bài).

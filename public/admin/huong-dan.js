@@ -7,7 +7,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Thêm ô mới", "Bấm <b>+ Thêm ô</b>, chọn Chữ, Ảnh, Video hoặc Nút mời rồi điền."],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],
       ["Đưa lên web", "Bấm <b>Lưu và đưa lên web</b>. Chưa bấm thì web chưa đổi, bản đang sửa vẫn giữ trên máy anh."],
-      ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/settings">Cài đặt</a>. Nút menu cũng kéo ⠿ để đổi chỗ.`],
+      ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/settings">Cài đặt</a>. Nút menu và nút chân trang (Facebook, TikTok…) kéo ⠿ để đổi chỗ, bỏ tick <b>Hiện trên web</b> để ẩn.`],
     ]],
     ["Blog", [
       ["Viết bài", `Bấm <a href="#/new">Viết bài mới</a>, viết xong bấm <b>Đăng</b>. Muốn hẹn giờ thì chọn ngày sau hôm nay.`],
@@ -23,7 +23,13 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Bot, món hàng, khách, chiến dịch", `Mở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.`],
     ]],
     ["Bot, cửa hàng, chiến dịch", [["Hướng dẫn riêng", `Mở <a href="/admin/tu-dong/#/huong-dan">Tự động hoá → Hướng dẫn</a>.`]]],
-    /*HOC*/
+    ["Trang học hoc.luuvantuan.com", [
+      ["Vào chỗ sửa", `Đăng nhập ở <a href="https://hoc.luuvantuan.com/login/" target="_blank" rel="noopener">trang học</a> bằng tài khoản admin. Góc trái dưới có nút <b>⚙ Quản trị</b>, trong bài và khoá có các nút sửa.`],
+      ["Sửa bài", "Mở bài, bấm <b>✎ Sửa bài này</b>. Học viên thấy ngay."],
+      ["Thêm bài, khoá, câu lạc bộ, đổi thứ tự, đổi ảnh bìa", "Bấm các nút + , ▲ ▼ và nút ảnh ngay trên trang. Sửa xong hết thì bấm <b>⚙ Quản trị → Đưa lên web</b>, khoảng 3 đến 5 phút sau mọi người thấy."],
+      ["Sửa hàng Theo dõi, menu, chữ trang chủ, câu tiếp sức", "Bấm <b>⚙ Quản trị</b> rồi chọn mục. Hàng Theo dõi có thêm nút ✎ ngay cạnh, ở chân trang."],
+      ["Xoá và lấy lại", "Bấm 🗑 Xoá. Lấy bài về ở cuối trang khoá, khoá ở chính trang khoá, câu lạc bộ ở cuối trang Câu lạc bộ, nút theo dõi ở <b>Nút đã xoá</b>."],
+    ]],
     ["Khi có trục trặc", [
       ["Lưu rồi mà web chưa đổi", "Chờ 2 phút rồi tải lại trang bằng <b>Ctrl + F5</b>. Dòng trạng thái ở đầu trang quản trị báo web đang dựng hay đã xong."],
       ["Web báo dựng lỗi", "Web cũ vẫn chạy bình thường. Mở lại chỗ vừa sửa, bỏ phần vừa thêm rồi lưu lại."],

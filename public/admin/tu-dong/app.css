@@ -406,3 +406,7 @@ details.panel summary{cursor:pointer;font-weight:600}
 .bt-go{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.bt-go input{flex:1;min-width:0;font:inherit;padding:6px 10px;border:1px solid #cfd4dc;border-radius:6px}
 @media(max-width:1100px){.bt-hai,.bt-ed{grid-template-columns:minmax(0,1fr)}.bt-hai aside,.bt-ed aside,.bt-kho{position:static}.bt-kho{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.bt-kho h4,.bt-kho p{grid-column:1/-1;margin:0}}
 @media(max-width:700px){.bt-r{flex-wrap:wrap}.bt-tt{flex:1 1 70%}.bt-nn{margin-left:34px}.bt-go input,.bt-ten{font-size:16px}.bt-h [data-chep]{display:none}}
+
+/* Sửa trang cửa hàng */
+.ch-d{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px;border:1px solid #e3e7ea;border-radius:8px;margin-bottom:6px;background:#fff}.ch-d.mo>*:not(.btn):not(.chk):not(.keo-tay){opacity:.5}.ch-d .f{margin:0}.ch-bia{display:block;max-width:320px;max-height:180px;border-radius:8px;margin-bottom:8px}
+details.hd{border-top:1px solid #e9edef;padding:9px 0}details.hd summary{cursor:pointer;font-weight:500}details.hd p{margin:8px 0 2px 16px}

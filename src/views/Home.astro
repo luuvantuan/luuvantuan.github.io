@@ -41,8 +41,8 @@ const r = RETRO[lang];
 const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 // Biểu tượng trên "màn hình": chính là các link trong menu (Quản trị → Cài đặt).
-type Link = { label: string; url: string; i18n?: Record<string, string> };
-const icons = ((settings as { menu?: Link[] }).menu ?? []).map((m) => {
+type Link = { label: string; url: string; an?: boolean; i18n?: Record<string, string> };
+const icons = ((settings as { menu?: Link[] }).menu ?? []).filter((m) => !m.an).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
   return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: iconFor(m.url) };
 });

@@ -3021,6 +3021,7 @@
           <input data-m="url" placeholder="Link: https://… hoặc /ten-bai/" value="${esc(m.url)}" style="flex:2;min-width:180px" />
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>
         </div>
+        <label class="checkbox"><input type="checkbox" data-m="an" ${m.an ? "" : "checked"} /> Hiện trên web</label>
         ${withHighlight ? `<label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>` : ""}
         <details><summary>Tên bằng ngôn ngữ khác</summary>
           <div style="display:grid;gap:6px;margin-top:6px">${LANGS.map((l) => `<label>${esc(l.label)}<br /><input data-lang="${l.code}" maxlength="30" value="${esc(m.i18n?.[l.code] || "")}" placeholder="Để trống: dùng tên tiếng Việt" style="width:100%" /></label>`).join("")}</div>
@@ -3030,7 +3031,7 @@
       const i = Number(row.dataset.row);
       $$("[data-m]", row).forEach((input) => input.addEventListener("input", () => {
         const key = input.dataset.m;
-        items[i][key] = key === "highlight" ? input.checked : input.value;
+        items[i][key] = key === "highlight" ? input.checked : key === "an" ? !input.checked : input.value;
         // Đổi tên thì bản dịch cũ không còn đúng.
         if (key === "label") { items[i].i18n = {}; $$("[data-lang]", row).forEach((x) => (x.value = "")); }
       }));
@@ -3059,6 +3060,7 @@
   const readMenu = (list = menuItems) => list.filter((m) => m.label.trim() || m.url.trim()).map((m) => {
     const item = { label: m.label.trim(), url: safeUrl(m.url), i18n: Object.fromEntries(Object.entries(m.i18n || {}).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) };
     if (m.highlight) item.highlight = true;
+    if (m.an) item.an = true;
     return item;
   });
 

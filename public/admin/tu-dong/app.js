@@ -367,7 +367,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": b === "trang" && ["chu-nen-tang"].includes(state.ws?.plan) ? () => cuaHangUI.trang() : products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -2485,7 +2485,7 @@
   }
   async function products() {
     const goc = MODE !== "app" && state.ws?.plan === "chu-nen-tang"; // cửa hàng công khai chỉ lấy hàng của không gian gốc
-    const main = shell("san-pham", `<div class="head"><h1>Sản phẩm</h1><span class="row"><button class="btn" id="shop" ${goc ? "" : "hidden"}>Cài đặt cửa hàng</button><button class="btn primary" id="new">+ Thêm sản phẩm</button></span></div>
+    const main = shell("san-pham", `<div class="head"><h1>Sản phẩm</h1><span class="row"><button class="btn" id="shop" ${goc ? "" : "hidden"}>Cài đặt cửa hàng</button><a class="btn" href="#/san-pham/trang" ${goc ? "" : "hidden"}>Sửa trang cửa hàng</a><button class="btn primary" id="new">+ Thêm sản phẩm</button></span></div>
       <p class="muted">Nối sản phẩm vào khung đặt hàng thì mỗi đơn tự trừ tồn kho. Đơn huỷ hoặc hoàn về thì tự cộng lại. Hết hàng thì khách không đặt được.</p><p id="shopst" class="muted"></p><div id="list">Đang tải…</div>`);
     const rows = await loadProducts();
     let sh = {};
@@ -2869,6 +2869,7 @@
   }
 
   // ===== Chatbot (bot.js, máy chạy bot ở kich-ban.js) =====
+  const cuaHangUI = window.CuaHangUI({ $, $$, esc, sb, W, shell, must, toast, money, taiAnh, MODE });
   const botUI = window.BotUI({ url: SB_URL, $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====
@@ -3262,24 +3263,8 @@
   }
 
   // ===== Hướng dẫn =====
-  async function guide() {
-    shell("huong-dan", `<h1>Hướng dẫn</h1><p>Vướng chỗ nào thì bấm nút "Trợ giúp" ở góc dưới màn hình và hỏi bằng lời của bạn.</p>
-      <div class="panel"><h3>1. Làm funnel</h3><ol>
-        <li>Funnel → "+ Funnel mới", đặt tên, đường dẫn và nhãn. App tạo sẵn 2 bước: trang đăng ký và trang cảm ơn, có chữ mẫu trong ngoặc vuông [ ] để bạn thay.</li>
-        <li>Sửa từng khối bên trái, khung điện thoại bên phải hiện ngay. Bấm "Lưu bước này".</li>
-        <li>Xong thì bấm "Cho chạy". Link gửi khách: luuvantuan.com/go/?p=<i>đường-dẫn</i>. Gắn vào bio TikTok, Facebook, mô tả video.</li></ol></div>
-      <div class="panel"><h3>2. Khách và email</h3><ol>
-        <li>Khách điền form: tick đồng ý thì nhận thư xác nhận, bấm xác nhận mới thành "Đang nhận email". Không tick thì chỉ lưu liên lạc.</li>
-        <li>Chuỗi email → "+ Chuỗi mới", chọn nhãn kích hoạt (vd. pheu:che-xanh-tet), thêm thư, gửi thử, rồi bật.</li>
-        <li>Số thư gửi mỗi 24 giờ tuỳ theo gói. Thư đến hạn được kiểm 15 phút một lần.</li></ol></div>
-      ${MODE === "app" ? "" : `<div class="panel"><h3>3. Chatbot Messenger (phần anh tự làm trên Facebook)</h3><ol>
-        <li>Vào developers.facebook.com, đăng nhập Facebook, tạo app loại "Business" và thêm sản phẩm Messenger.</li>
-        <li>Trong Messenger → Settings, nối Trang Facebook bán hàng, bấm "Generate token" để lấy Page access token.</li>
-        <li>Mở Supabase → Edge Functions → Secrets, thêm 3 Secret: FB_PAGE_TOKEN (token vừa lấy), FB_APP_SECRET (App settings → Basic → App secret), FB_VERIFY_TOKEN (anh tự đặt một chuỗi bất kỳ, vd. tuan-bot-2027).</li>
-        <li>Trong Messenger → Webhooks, dán Callback URL hiện ở mục Chatbot, Verify token đúng chuỗi anh đặt, chọn sự kiện messages và messaging_postbacks.</li>
-        <li>Lúc app còn ở chế độ thử, bot chỉ trả lời tài khoản admin/tester của app. Muốn trả lời mọi người: xác minh doanh nghiệp và gửi duyệt quyền pages_messaging. Việc này Facebook bắt chính chủ làm.</li></ol></div>
-      <div class="panel"><h3>Zalo OA</h3><p>Làm sau Messenger. Cần Zalo Official Account đã xác thực và app trên developers.zalo.me. Mã truy cập Zalo hết hạn mỗi ngày nên cần cách lưu riêng, em sẽ hỏi anh trước khi làm.</p></div>`}`);
-  }
+  // Nội dung ở huong-dan.js
+  async function guide() { shell("huong-dan", window.HUONG_DAN_APP(MODE !== "app" && state.ws?.plan === "chu-nen-tang")); }
 
   boot();
 })();
