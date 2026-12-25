@@ -367,7 +367,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot, "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -1243,7 +1243,7 @@
     "khach-noi": ["💬", "Khách nói"], "shop-noi": ["🤖", "Shop trả lời"], "ghi-chu": ["📝", "Ghi chú"], viec: ["✅", "Việc"],
     don: ["🧾", "Đơn hàng"], thu: ["✉️", "Email"], "su-kien": ["•", ""],
   };
-  const EV = { "dang-ky": "Điền form", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "dat-hang": "Đặt hàng", "da-giao": "Đã giao hàng", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
+  const EV = { "dang-ky": "Điền form", "bot-luu": "Cho chatbot biết thông tin", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "dat-hang": "Đặt hàng", "da-giao": "Đã giao hàng", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
   const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
   function tlLine(r) {
     const [ic, lb] = TL[r.kind] || ["•", r.kind];
@@ -2731,11 +2731,11 @@
       ${row("Địa chỉ báo thư dội cho Amazon SNS", s.ses_hook)}
       ${row("Facebook app", s.fb_ready ? "đã cài" : "chưa cài FB_APP_ID, FB_APP_SECRET")}
       ${row("Facebook: Valid OAuth Redirect URI", s.fb_redirect)}
-      ${row("Facebook: Webhook Callback URL", s.fb_webhook)}
+      ${row("Facebook: Webhook Callback URL", s.fb_webhook?.replace("/tu-dong/", "/bot-chat/"))}
       ${row("Facebook: Verify token", s.fb_verify_token)}
       ${row("Zalo app", s.zalo_ready ? "đã cài" : "chưa cài ZALO_APP_ID, ZALO_APP_SECRET")}
       ${row("Zalo: Callback URL (đăng nhập OA)", s.zalo_redirect)}
-      ${row("Zalo: Webhook URL", s.zalo_webhook)}
+      ${row("Zalo: Webhook URL", s.zalo_webhook?.replace("/tu-dong/", "/bot-chat/"))}
       ${row("Zalo: OA Secret Key để kiểm webhook", s.zalo_webhook_ready ? "đã cài" : "chưa cài ZALO_OA_SECRET")}
       ${row("Google app (Calendar)", s.google_ready ? "đã cài" : "chưa cài GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET")}
       ${row("Google: Authorized redirect URI", s.google_redirect)}
@@ -2837,7 +2837,7 @@
     ["td_contacts", "Khách hàng", "id, name, email, phone, deleted_at", (r) => `${esc(r.name || "(chưa có tên)")} <span class="muted">${esc(r.email || r.phone || "")}</span>`],
     ["td_sequences", "Chuỗi email", "id, name, deleted_at", (r) => esc(r.name)],
     ["td_steps", "Thư trong chuỗi", "id, subject, deleted_at, td_sequences(name)", (r) => `${esc(r.subject || "(chưa có tiêu đề)")} <span class="muted">của chuỗi ${esc(r.td_sequences?.name || "")}</span>`],
-    ["td_bot_rules", "Câu trả lời chatbot", "id, keywords, reply, deleted_at", (r) => `${esc((r.keywords || []).join(", ") || "(mặc định)")} <span class="muted">${esc(String(r.reply || "").slice(0, 60))}</span>`],
+    ["td_bot_rules", "Câu trả lời chatbot", "id, keywords, reply, deleted_at", (r) => `${esc(botUI.tenRule(r))} <span class="muted">${esc((r.keywords || []).join(", "))}</span>`],
     ["td_campaigns", "Tự động hoá", "id, name, deleted_at", (r) => esc(r.name)],
     ["td_broadcasts", "Gửi hàng loạt", "id, name, subject, deleted_at", (r) => esc(r.name || r.subject || "(chưa đặt tên)")],
     ["td_orders", "Đơn hàng", "id, code, name, amount, deleted_at", (r) => `${esc(r.code)} <span class="muted">${esc(r.name || "")} · ${money(r.amount)}</span>`],
@@ -2868,70 +2868,8 @@
     });
   }
 
-  // ===== Chatbot =====
-  async function bot() {
-    const main = shell("bot", `<div class="head"><h1>Chatbot</h1><a class="btn" href="#/hop-thu?kenh=messenger">Xem tin nhắn</a></div><div id="stt" class="panel">Đang kiểm tra…</div>
-      <div class="head"><h2>Câu trả lời tự động</h2><button class="btn primary" id="add">+ Thêm câu trả lời</button></div>
-      <p class="muted">Tin nhắn có chứa một trong các từ khoá (không cần dấu) thì bot trả lời. Để trống từ khoá = câu trả lời khi không khớp gì. Bot chỉ trả lời khi khách nhắn trước.</p>
-      <div id="rules">Đang tải…</div>
-      <div class="head"><h2>Trả lời bình luận trên Facebook</h2><button class="btn" id="addc">+ Thêm luật bình luận</button></div>
-      <p class="muted">Khách bình luận bài viết của Trang (có từ khoá, ví dụ "giá", "ib") thì bot nhắn riêng cho họ, mỗi bình luận một lần, và có thể trả lời công khai dưới bình luận.</p><div id="crules">Đang tải…</div>
-      <form class="panel" id="bcf"><h3>Gửi tin cho người vừa nhắn</h3><p class="muted">Facebook chỉ cho nhắn người đã nhắn Trang trong 24 giờ qua; Zalo trong 48 giờ. App chỉ gửi cho những người đó.</p>
-        <div class="row"><label class="f">Kênh<select name="k"><option value="messenger">Messenger</option><option value="zalo">Zalo</option></select></label></div>
-        <label class="f">Nội dung<textarea name="t" rows="3" required></textarea></label><button class="btn primary">Gửi</button></form>`);
-    const crules = await must(sb.from("td_comment_rules").select("*").eq("workspace_id", W()).is("deleted_at", null).order("position").order("id"));
-    $("#crules").innerHTML = crules.length ? crules.map((r) => `<form class="panel crule" data-id="${r.id}">
-      <div class="row"><label class="f grow">Từ khoá trong bình luận (để trống = mọi bình luận)<input name="kw" value="${esc((r.keywords || []).join(", "))}"></label>
-        <label class="f">Chỉ bài viết (ID, tuỳ chọn)<input name="post" value="${esc(r.post_id || "")}"></label><label class="chk"><input type="checkbox" name="on" ${r.active ? "checked" : ""}> Bật</label></div>
-      <label class="f">Tin nhắn riêng gửi cho người bình luận<textarea name="dm" rows="3">${esc(r.dm_text)}</textarea></label>
-      <label class="f">Trả lời công khai dưới bình luận (tuỳ chọn)<input name="rep" value="${esc(r.reply_text)}" placeholder="vd. Shop đã nhắn riêng bạn nhé"></label>
-      <div class="row"><button class="btn primary sm">Lưu</button><button type="button" class="btn danger sm" data-cdel>Xoá</button></div></form>`).join("") : `<div class="empty">Chưa có luật nào.</div>`;
-    $("#addc").addEventListener("click", async () => { await must(sb.from("td_comment_rules").insert({ workspace_id: W(), position: crules.length + 1 })); route(); });
-    $("#crules").addEventListener("submit", async (e) => {
-      e.preventDefault(); const f = e.target;
-      await must(sb.from("td_comment_rules").update({ keywords: tagList($("[name=kw]", f).value), post_id: $("[name=post]", f).value.trim() || null, active: $("[name=on]", f).checked, dm_text: $("[name=dm]", f).value, reply_text: $("[name=rep]", f).value }).eq("id", f.dataset.id));
-      toast("Đã lưu");
-    });
-    $("#crules").addEventListener("click", async (e) => {
-      if (!e.target.matches("[data-cdel]") || !confirm("Bỏ luật này vào thùng rác?")) return;
-      await must(sb.from("td_comment_rules").update({ deleted_at: new Date().toISOString(), active: false }).eq("id", e.target.closest(".crule").dataset.id)); route();
-    });
-    $("#bcf").addEventListener("submit", async (e) => {
-      e.preventDefault(); const f = e.target;
-      if (!confirm("Gửi tin này cho mọi người vừa nhắn shop trên kênh đã chọn?")) return;
-      try { const r = await fn("tin-hang-loat", { kenh: f.elements.k.value, text: f.elements.t.value }); toast(`Đã gửi ${r.ok}/${r.tong} người${r.loi ? `, ${r.loi} lỗi` : ""}`); f.reset(); }
-      catch (err) { toast(err.message, true); }
-    });
-    sb.rpc("td_channels_list", { p_ws: W() }).then(({ data }) => {
-      const on = (Array.isArray(data) ? data : []).filter((c) => c.status === "hoat-dong");
-      $("#stt").innerHTML = on.length ? `✅ Đang nối: ${on.map((c) => `${c.kind === "zalo" ? "Zalo OA" : "Trang"} <b>${esc(c.name)}</b>`).join(", ")}. <a href="#/ket-noi">Kết nối</a>`
-        : `○ Chưa nối Trang Facebook hay Zalo OA nào. Vào <a href="#/ket-noi">Kết nối</a> để nối bằng một chạm; trong lúc đó soạn sẵn câu trả lời bên dưới.`;
-    });
-    if (false) fn("status").then((st) => {
-      $("#stt").innerHTML = st.bot?.messenger
-        ? `✅ Đã nối Messenger. Webhook: <code>${esc(st.webhook)}</code>`
-        : `○ Chưa nối Messenger. Làm theo mục <a href="#/huong-dan">Hướng dẫn</a>, phần Chatbot. Webhook để dán vào Facebook: <code>${esc(st.webhook)}</code>`;
-    }).catch((e) => { $("#stt").textContent = e.message; });
-    const rules = await must(sb.from("td_bot_rules").select("*").eq("workspace_id", W()).is("deleted_at", null).order("position").order("id"));
-    $("#rules").innerHTML = rules.length ? rules.map((r) => `<form class="panel rule" data-id="${r.id}">
-      <div class="row"><label class="f grow">Từ khoá (cách nhau bằng dấu phẩy)<input name="kw" value="${esc((r.keywords || []).join(", "))}" placeholder="để trống = trả lời mặc định"></label>
-        <label class="f">Kênh<select name="ch">${[["messenger", "Messenger"], ["zalo", "Zalo"], ["tat-ca", "Tất cả"]].map(([v, t]) => `<option value="${v}" ${r.channel === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        <label class="chk"><input type="checkbox" name="on" ${r.active ? "checked" : ""}> Bật</label></div>
-      <label class="f">Bot trả lời<textarea name="reply" rows="3">${esc(r.reply)}</textarea></label>
-      <div class="row"><label class="f grow">Gắn nhãn cho khách (tuỳ chọn)<input name="tag" value="${esc(r.add_tag || "")}"></label><button class="btn primary sm">Lưu</button><button type="button" class="btn danger sm" data-del>Xoá</button></div></form>`).join("") : `<div class="empty">Chưa có câu trả lời nào.</div>`;
-    $("#add").addEventListener("click", async () => { await must(sb.from("td_bot_rules").insert({ workspace_id: W(), keywords: [], reply: "", position: rules.length + 1, active: false })); route(); });
-    $("#rules").addEventListener("submit", async (e) => {
-      e.preventDefault(); const f = e.target;
-      await must(sb.from("td_bot_rules").update({ keywords: tagList($("[name=kw]", f).value), channel: $("[name=ch]", f).value, active: $("[name=on]", f).checked, reply: $("[name=reply]", f).value, add_tag: $("[name=tag]", f).value.trim() || null }).eq("id", f.dataset.id));
-      toast("Đã lưu");
-    });
-    $("#rules").addEventListener("click", async (e) => {
-      if (!e.target.matches("[data-del]")) return;
-      if (!confirm("Bỏ câu trả lời này vào thùng rác?")) return;
-      await must(sb.from("td_bot_rules").update({ deleted_at: new Date().toISOString() }).eq("id", e.target.closest(".rule").dataset.id)); route();
-    });
-
-  }
+  // ===== Chatbot (bot.js, máy chạy bot ở kich-ban.js) =====
+  const botUI = window.BotUI({ $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====
   const KENH = { messenger: "💙 Messenger", zalo: "🔵 Zalo", email: "✉️ Email" };
@@ -2976,10 +2914,11 @@
     const st = (await sb.from("td_inbox_state").select("assignee, status").eq("workspace_id", W()).eq("contact_id", cid).maybeSingle()).data || { status: "mo" };
     const row = rows.find((r) => r.contact_id === cid);
     const kenhs = [c.meta?.psid && "messenger", c.meta?.zalo_id && "zalo", c.email && "email"].filter(Boolean);
+    const nghi = () => new Date(c.meta?.bot?.nghi || 0) > new Date();
     const pick = row && kenhs.includes(row.channel) ? row.channel : (kenhs.includes("messenger") ? "messenger" : kenhs[0] || "");
     $("#ibChat").innerHTML = `<div class="row ib-head"><b><a href="#/khach/${c.id}">${esc(cname(c))}</a></b><span class="muted">${esc([c.phone, c.email].filter(Boolean).join(" · "))}</span><span class="grow"></span>
         ${nhom ? `<label class="f sm">Phụ trách <select id="ibAs"><option value="">(chưa ai)</option>${ppl.map((p) => `<option value="${p.user_id}" ${st.assignee === p.user_id ? "selected" : ""} ${!isBoss() && p.user_id !== state.uid && st.assignee !== p.user_id ? "disabled" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
-        <button class="btn sm" id="ibDon" title="Lấy tên, số điện thoại, địa chỉ, món từ tin khách nhắn">Lên đơn</button><button class="btn sm" id="ibDone">${st.status === "xong" ? "Mở lại" : "Xong"}</button></div>
+        <button class="btn sm" id="ibDon" title="Lấy tên, số điện thoại, địa chỉ, món từ tin khách nhắn">Lên đơn</button>${c.meta?.psid || c.meta?.zalo_id ? `<button class="btn sm" id="ibBot" title="Chatbot không trả lời khách này nữa cho tới khi bật lại">${nghi() ? "Bật lại bot" : "Tạm dừng bot"}</button>` : ""}<button class="btn sm" id="ibDone">${st.status === "xong" ? "Mở lại" : "Xong"}</button></div>
       <div class="ib-msgs" id="ibMsgs"></div>
       ${kenhs.length ? `<form id="ibForm" class="ib-form"><div class="row"><select name="kenh">${kenhs.map((k) => `<option value="${k}" ${k === pick ? "selected" : ""}>${KENH[k]}</option>`).join("")}</select>
         <input name="subject" placeholder="Tiêu đề email" style="display:${pick === "email" ? "" : "none"}" class="grow"></div>
@@ -3002,6 +2941,11 @@
       const t = await must(sb.from("td_bot_messages").select("text, created_at").eq("workspace_id", W()).eq("contact_id", cid).eq("direction", "vao").order("created_at", { ascending: false }).limit(8));
       const moc = t[0] ? new Date(t[0].created_at).getTime() - 864e5 : 0;
       orderForm({ contact: c, text: t.filter((x) => new Date(x.created_at).getTime() >= moc).reverse().map((x) => x.text || "").join("\n").slice(0, 3000) });
+    });
+    $("#ibBot")?.addEventListener("click", async (e) => {
+      const m = (await must(sb.from("td_contacts").select("meta").eq("id", cid).single())).meta || {}, bat = nghi(); // đọc lại, khỏi đè phần bot vừa ghi
+      c.meta = { ...m, bot: { ...m.bot, nghi: bat ? null : new Date(Date.now() + 365 * 864e5).toISOString(), st: null } };
+      await must(sb.from("td_contacts").update({ meta: c.meta }).eq("id", cid)); e.target.textContent = bat ? "Tạm dừng bot" : "Bật lại bot"; toast(bat ? "Bot trả lời khách này trở lại" : "Bot thôi trả lời khách này");
     });
     msgsLai = drawMsgs; await drawMsgs(); drawList();
     _inboxTimer = setInterval(async () => { if (!location.hash.startsWith("#/hop-thu/" + cid)) return clearInterval(_inboxTimer); await drawMsgs(); drawList(); }, 20000);
