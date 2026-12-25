@@ -1,27 +1,27 @@
 ---
-// Hồ sơ 9x, album ảnh xưa: lấy từ src/data/hoso9x.json. Mục trống thì không hiện. Trường xưa nằm ở cửa sổ #truong-xua (views/Home.astro).
+// Hồ sơ 9x, album ảnh xưa: lấy từ src/data/hoso9x.json. Mục trống thì không hiện. Sửa ở Quản trị → Trang chủ. Trường xưa nằm ở cửa sổ #truong-xua (views/Home.astro).
 import data from "../data/hoso9x.json";
 import Window from "./Window.astro";
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props { lang: Lang; phan: "ho-so" | "album"; ten?: string }
+const { lang, phan, ten } = Astro.props;
 const s = TX[lang];
 type Row = { label: string; value: string };
 type Photo = { src: string; caption?: string; year?: string };
 const profile = data.profile as Row[];
 const album = data.album as Photo[];
 ---
-{profile.length > 0 && (
-  <Window title={s.profile} icon="letter">
+{phan === "ho-so" && profile.length > 0 && (
+  <Window title={ten || s.profile} icon="letter">
     <dl class="profile9x" lang="vi">
       {profile.map((r) => (<><dt>{r.label}</dt><dd>{r.value}</dd></>))}
     </dl>
   </Window>
 )}
-{album.length > 0 && (
-  <Window title={s.album} icon="camera">
+{phan === "album" && album.length > 0 && (
+  <Window title={ten || s.album} icon="camera">
     <div class="album">
       {album.map((p) => (
         <figure>

@@ -1,0 +1,13 @@
+{
+  "khoi": [
+    { "id": "gioi-thieu" },
+    { "id": "bai-viet" },
+    { "id": "ho-so" },
+    { "id": "album" },
+    { "id": "tuoi-tho" },
+    { "id": "luu-but" },
+    { "id": "truong-xua" },
+    { "id": "cua-hang" }
+  ],
+  "rac": []
+}

@@ -21,6 +21,8 @@ import TankGame from "../components/TankGame.astro";
 import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
+import TuViet from "../components/TuViet.astro";
+import { cacKhoi } from "../trang-chu";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -74,6 +76,8 @@ const jsonLd = {
 };
 const hasTracks = tape.bai.length > 0;
 // Trường cũ của anh Tuấn (src/data/hoso9x.json), hiện trong cửa sổ "Trường xưa"
+// Thứ tự, ẩn hiện, tên và chữ từng ô: Quản trị → Trang chủ (src/data/trang-chu.json). Chữ sửa ở đó chỉ dùng cho trang tiếng Việt.
+const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id }) as typeof k);
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
@@ -94,66 +98,80 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
     </nav>
 
     <div class="desk-main">
-      <Window title={heading || SITE.title} icon="lamp">
-        <section class="intro hero98">
-          <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
-          <p class="buddy">
-            <span class="dot" aria-hidden="true"></span>
-            <b>{SITE.title}</b> <span class="status">· {r.online}</span>
-          </p>
-          {heading && <h1>{heading}</h1>}
-          {intro.map((line) => <p class="intro-line">{line}</p>)}
-          {note && <p class="note98"><span class="new-badge" aria-hidden="true">NEW!</span> {note}</p>}
-        </section>
-      </Window>
-
-      {years.length > 0 && (
-        <Window title={r.posts} icon="notebook" class="posts-win">
-          {years.map((year) => (
-            <>
-              <h2 class="year">{year}</h2>
-              <PostList posts={posts.filter((p) => p.data.date.getFullYear() === year)} />
-            </>
-          ))}
-        </Window>
-      )}
-
-      <Profile9x lang={lang} />
-
-      <Window title={r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
-        <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
-        <BrickGame lang={lang} />
-        <TankGame lang={lang} />
-        <SnakeGame lang={lang} />
-        <QuanGame lang={lang} />
-        <GameMenu lang={lang} />
-        {hasTracks && <Cassette lang={lang} />}
-      </Window>
-
-      <Window title={x.gb} icon="letter" id="luu-but">
-        <Guestbook lang={lang} />
-      </Window>
-
-      <Window title={x.schools} icon="bag" id="truong-xua">
-        <span id="ket-ban"></span>
-        {schools.length > 0 && (
-          <>
-            <ul class="schools" lang="vi">
-              {schools.map((t) => (
-                <li><b>{t.name}</b>{t.years && <span> · {t.years}</span>}{t.note && <small> · {t.note}</small>}</li>
+      {khoi.map((k) => {
+        switch (k.id) {
+          case "gioi-thieu": return (
+          <Window title={k.ten || heading || SITE.title} icon="lamp">
+            <section class="intro hero98">
+              <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
+              <p class="buddy">
+                <span class="dot" aria-hidden="true"></span>
+                <b>{SITE.title}</b> <span class="status">· {r.online}</span>
+              </p>
+              {heading && <h1>{heading}</h1>}
+              {intro.map((line) => <p class="intro-line">{line}</p>)}
+              {note && <p class="note98"><span class="new-badge" aria-hidden="true">NEW!</span> {note}</p>}
+            </section>
+          </Window>
+          );
+          case "bai-viet": return (
+          years.length > 0 && (
+            <Window title={k.ten || r.posts} icon="notebook" class="posts-win">
+              {years.map((year) => (
+                <>
+                  <h2 class="year">{year}</h2>
+                  <PostList posts={posts.filter((p) => p.data.date.getFullYear() === year)} />
+                </>
               ))}
-            </ul>
-            <p class="schools-ask"><a href="#luu-but">{x.schoolsAsk}</a></p>
-          </>
-        )}
-        <p class="friends">{x.friendsText}</p>
-        <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {x.friendsBtn}</a></p>
-      </Window>
-
-      <Window title={SHOP[lang].title} icon="shop" id="cua-hang">
-        <p class="friends">{SHOP[lang].text}</p>
-        <p><a class="btn98 btn98-big" href={SHOP_URL} target="_blank" rel="noopener">★ {SHOP[lang].btn}</a></p>
-      </Window>
+            </Window>
+          )
+          );
+          case "ho-so":
+          case "album": return <Profile9x lang={lang} phan={k.id} ten={k.ten} />;
+          case "tuoi-tho": return (
+          <Window title={k.ten || r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
+            <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
+            <BrickGame lang={lang} />
+            <TankGame lang={lang} />
+            <SnakeGame lang={lang} />
+            <QuanGame lang={lang} />
+            <GameMenu lang={lang} />
+            {hasTracks && <Cassette lang={lang} />}
+          </Window>
+          );
+          case "luu-but": return (
+          <Window title={k.ten || x.gb} icon="letter" id="luu-but">
+            <Guestbook lang={lang} />
+          </Window>
+          );
+          case "truong-xua": return (
+          <Window title={k.ten || x.schools} icon="bag" id="truong-xua">
+            <span id="ket-ban"></span>
+            {schools.length > 0 && (
+              <>
+                <ul class="schools" lang="vi">
+                  {schools.map((t) => (
+                    <li><b>{t.name}</b>{t.years && <span> · {t.years}</span>}{t.note && <small> · {t.note}</small>}</li>
+                  ))}
+                </ul>
+                <p class="schools-ask"><a href="#luu-but">{x.schoolsAsk}</a></p>
+              </>
+            )}
+            <p class="friends">{k.chu || x.friendsText}</p>
+            <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {k.nut || x.friendsBtn}</a></p>
+          </Window>
+          );
+          case "cua-hang": return (
+          <Window title={k.ten || SHOP[lang].title} icon="shop" id="cua-hang">
+            <p class="friends">{k.chu || SHOP[lang].text}</p>
+            <p><a class="btn98 btn98-big" href={SHOP_URL} target="_blank" rel="noopener">★ {k.nut || SHOP[lang].btn}</a></p>
+          </Window>
+          );
+          default: return <TuViet khoi={k} />;
+        }
+      })}
+      {/* Ẩn Góc tuổi thơ thì băng cát-xét ở ô giới thiệu vẫn phát được */}
+      {hasTracks && !khoi.some((k) => k.id === "tuoi-tho") && <Cassette lang={lang} />}
     </div>
   </div>
 </Base>

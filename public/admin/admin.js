@@ -190,10 +190,9 @@
   const getFile = (p, ref = BRANCH) => gh(`${repoPath(p)}?ref=${encodeURIComponent(ref)}`);
   const putFile = (p, contentB64, message, sha) =>
     gh(repoPath(p), { method: "PUT", body: { message, content: contentB64, branch: BRANCH, ...(sha ? { sha } : {}) } });
-  const deleteFile = (p, sha, message) => gh(repoPath(p), { method: "DELETE", body: { message, sha, branch: BRANCH } });
 
   // Lưu nhiều thay đổi trong 1 commit (web chỉ dựng lại 1 lần).
-  // changes: [{ path, content }] để ghi, [{ path, delete: true }] để xoá.
+  // changes: [{ path, content }] để ghi, [{ path, sha }] để đặt lại một file đã có (chuyển chỗ), [{ path, delete: true }] để xoá.
   async function commitChanges(changes, message) {
     const R = `/repos/${OWNER}/${REPO}`;
     const ref = await gh(`${R}/git/ref/heads/${BRANCH}`);
@@ -205,13 +204,23 @@
         tree: changes.map((c) =>
           c.delete
             ? { path: c.path, mode: "100644", type: "blob", sha: null }
-            : { path: c.path, mode: "100644", type: "blob", content: c.content },
+            : { path: c.path, mode: "100644", type: "blob", ...(c.sha ? { sha: c.sha } : { content: c.content }) },
         ),
       },
     });
     const commit = await gh(`${R}/git/commits`, { method: "POST", body: { message, tree: tree.sha, parents: [ref.object.sha] } });
     await gh(`${R}/git/refs/heads/${BRANCH}`, { method: "PATCH", body: { sha: commit.sha } });
     return commit.sha;
+  }
+
+  // ===== Thùng rác: xoá là chuyển file sang thung-rac/<lúc xoá>/<đường dẫn cũ> (không lên web), khôi phục là chuyển về =====
+  const RAC_DIR = "thung-rac";
+  const treeNow = async () => Object.fromEntries((await gh(`/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`)).tree.filter((f) => f.type === "blob").map((f) => [f.path, f.sha]));
+  // paths: đường dẫn cần bỏ vào thùng rác; them: thay đổi khác cùng commit, nhận thư mục rác của đợt này
+  async function moveToTrash(paths, message, them = () => []) {
+    const now = await treeNow(), dir = `${RAC_DIR}/${Date.now()}`;
+    const co = paths.filter((p) => now[p]);
+    return commitChanges([...co.flatMap((p) => [{ path: `${dir}/${p}`, sha: now[p] }, { path: p, delete: true }]), ...them(dir)], message);
   }
 
   async function fileExists(p) {
@@ -288,6 +297,7 @@
         size: f.size,
         kind: f.path.startsWith(VIDEOS_DIR) ? "video" : "image",
       }));
+    state.rac = files.map((f) => ({ ...f, m: f.path.match(/^thung-rac\/(\d+)\/(.+)$/) })).filter((f) => f.m).map((f) => ({ path: f.path, sha: f.sha, size: f.size, luc: Number(f.m[1]), cu: f.m[2] })).sort((a, b) => b.luc - a.luc);
     const posts = await Promise.all(
       postFiles.map(async (f) => {
         const file = await getFile(f.path);
@@ -595,6 +605,7 @@
           <a class="brand" href="#/"><div class="logo">T</div><span>Quản trị blog</span></a>
           <div class="nav-list" id="nav-list">
           ${nav("dash", "#/", ICONS.dash, "Bảng tin")}
+          ${nav("trangchu", "#/trang-chu", ICONS.web, "Trang chủ")}
           ${nav("posts", "#/posts", ICONS.posts, "Tất cả bài")}
           ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
@@ -602,6 +613,8 @@
           ${nav("hocvien", "#/hoc-vien", ICONS.book, "Học viên")}
           <a class="nav" href="/admin/tu-dong/">${ICONS.zap}Tự động hoá</a>
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
+          ${nav("rac", "#/thung-rac", ICONS.media, "Thùng rác")}
+          ${nav("huongdan", "#/huong-dan", ICONS.book, "Hướng dẫn")}
           ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
           <a class="nav" href="${SITE_URL}" target="_self">${ICONS.web}Xem web</a>
@@ -879,13 +892,9 @@
     let changes, message, done;
     if (action === "delete") {
       const nTr = posts.reduce((n, p) => n + Object.keys(state.trans[p.slug] || {}).length, 0);
-      if (!confirm(`Xóa hẳn ${posts.length} bài?${nTr ? ` (kèm ${nTr} bản dịch)` : ""}\n\n${list}\n\nVẫn khôi phục được từ lịch sử GitHub nếu cần.`)) return;
-      changes = posts.flatMap((p) => [
-        { path: p.path, delete: true },
-        ...Object.values(state.trans[p.slug] || {}).map((f) => ({ path: f.path, delete: true })),
-      ]);
+      if (!confirm(`Bỏ ${posts.length} bài vào thùng rác?${nTr ? ` (kèm ${nTr} bản dịch)` : ""}\n\n${list}\n\nLấy lại được ở mục Thùng rác.`)) return;
       message = `Xóa ${posts.length} bài`;
-      done = `Đã xóa ${posts.length} bài.`;
+      done = `Đã bỏ ${posts.length} bài vào thùng rác.`;
     } else {
       const draft = action === "draft";
       const targets = posts.filter((p) => p.data.draft !== draft);
@@ -903,7 +912,9 @@
     btn.disabled = true;
     btn.textContent = "Đang làm…";
     try {
-      const sha = await commitChanges(changes, message);
+      const sha = action === "delete"
+        ? await moveToTrash(posts.flatMap((p) => [p.path, ...Object.values(state.trans[p.slug] || {}).map((f) => f.path)]), message)
+        : await commitChanges(changes, message);
       if (action === "delete") for (const p of posts) clearAutosave("vi", p.slug);
       state.selected.clear();
       await loadAll();
@@ -921,16 +932,14 @@
     const post = state.posts.find((p) => p.slug === slug);
     if (!post) return;
     const tr = Object.entries(state.trans[slug] || {});
-    const extra = tr.length ? `\nCác bản dịch (${tr.map(([l]) => langLabel(l)).join(", ")}) cũng bị xóa.` : "";
-    if (!confirm(`Xóa hẳn bài "${post.data.title}"?${extra}\n\nBài sẽ bị gỡ khỏi web. (Vẫn khôi phục được từ lịch sử GitHub nếu cần.)`)) return;
+    const extra = tr.length ? `\nCác bản dịch (${tr.map(([l]) => langLabel(l)).join(", ")}) đi cùng.` : "";
+    if (!confirm(`Bỏ bài "${post.data.title}" vào thùng rác?${extra}\n\nBài sẽ gỡ khỏi web, lấy lại được ở mục Thùng rác.`)) return;
     try {
-      let res = await deleteFile(post.path, post.sha, `Xóa bài: ${post.data.title}`);
-      for (const [lang, f] of tr) res = await deleteFile(f.path, f.sha, `Xóa bản dịch ${lang}: ${post.data.title}`);
-      state.posts = state.posts.filter((p) => p !== post);
-      delete state.trans[slug];
+      const sha = await moveToTrash([post.path, ...tr.map(([, f]) => f.path)], `Xóa bài: ${post.data.title}`);
       clearAutosave("vi", slug);
-      toast("Đã xóa bài.");
-      watchDeploy(res.commit.sha);
+      await loadAll();
+      toast("Đã bỏ bài vào thùng rác.");
+      watchDeploy(sha);
       if (location.hash.startsWith("#/edit/")) location.hash = "#/posts";
       else renderList();
     } catch (e) {
@@ -1959,7 +1968,7 @@
     let chosen = null;
     const images = state.media.filter((m) => m.kind === "image");
     const form = openDialog(
-      onPick ? "Chọn ảnh thu nhỏ" : "Chèn ảnh",
+      onPick ? "Chọn ảnh" : "Chèn ảnh",
       `<div class="body-tabs dlg-tabs">
          <button class="body-tab active" type="button" data-pane="up">Tải ảnh lên</button>
          <button class="body-tab" type="button" data-pane="lib">Thư viện (${images.length})</button>
@@ -2024,7 +2033,7 @@
       closeDialog();
       if (onPick) onPick(publicPath, alt);
       else insertBlock(`![${alt}](${publicPath})`);
-      toast(file ? "Đã tải ảnh lên. Nhớ bấm lưu bài." : "Đã chọn ảnh. Nhớ bấm lưu bài.");
+      toast(file ? "Đã tải ảnh lên. Nhớ bấm Lưu." : "Đã chọn ảnh. Nhớ bấm Lưu.");
     });
   }
 
@@ -2130,7 +2139,7 @@
          <div class="hint">Trong bài dùng: <code>${esc(m.kind === "video" ? `<video src="${m.public}" controls playsinline></video>` : `![mô tả](${m.public})`)}</code></div></div>
        <div class="field"><label class="label">Dung lượng</label>${fmtSize(m.size || 0)}</div>
        <div class="field"><label class="label">Dùng trong</label>${posts.length ? posts.map((p) => `<a href="#/edit/${encodeURIComponent(p.slug)}">${esc(p.data.title)}</a>`).join("<br>") : '<span class="hint">Chưa bài nào dùng.</span>'}</div>`,
-      `<button class="btn danger" type="button" id="m-del" style="margin-right:auto">Xóa vĩnh viễn</button><button class="btn" value="cancel" formnovalidate>Đóng</button>`,
+      `<button class="btn danger" type="button" id="m-del" style="margin-right:auto">Bỏ vào thùng rác</button><button class="btn" value="cancel" formnovalidate>Đóng</button>`,
       true,
     );
     $("img, video", form)?.addEventListener("error", mediaFallback, { once: true });
@@ -2138,13 +2147,13 @@
     $("#m-copy").addEventListener("click", () => { navigator.clipboard?.writeText(url); toast("Đã sao chép đường dẫn."); });
     $("#m-del").addEventListener("click", async () => {
       const warn = posts.length ? `\n\nFile đang dùng trong ${posts.length} bài, xoá đi bài sẽ bị mất ảnh/video.` : "";
-      if (!confirm(`Xóa ${m.public}?${warn}`)) return;
+      if (!confirm(`Bỏ ${m.public} vào thùng rác?${warn}`)) return;
       try {
-        const res = await deleteFile(m.path, m.sha, `Xóa file: ${m.public}`);
-        state.media = state.media.filter((x) => x !== m);
+        const sha = await moveToTrash([m.path], `Xóa file: ${m.public}`);
+        await loadAll();
         closeDialog();
-        toast("Đã xóa file.");
-        watchDeploy(res.commit.sha);
+        toast("Đã bỏ file vào thùng rác.");
+        watchDeploy(sha);
         renderMedia();
       } catch (e) {
         toast(e.message, true);
@@ -2323,21 +2332,20 @@
     const t = state.topicData[i];
     const used = postsWithTopic(t.key);
     const msg = used.length
-      ? `Chủ đề "${t.names.vi || t.key}" đang gắn với ${used.length} bài:\n${used.map((p) => "• " + p.data.title).join("\n")}\n\nGỡ chủ đề khỏi các bài này rồi xóa?`
-      : `Xóa chủ đề "${t.names.vi || t.key}"?`;
+      ? `Chủ đề "${t.names.vi || t.key}" đang gắn với ${used.length} bài:\n${used.map((p) => "• " + p.data.title).join("\n")}\n\nGỡ chủ đề khỏi các bài này rồi bỏ vào thùng rác? Khôi phục thì chủ đề được gắn lại.`
+      : `Bỏ chủ đề "${t.names.vi || t.key}" vào thùng rác?`;
     if (!confirm(msg)) return;
     try {
-      // Gỡ khỏi bài trước, rồi mới xóa khỏi danh sách (để web không bị lỗi vì bài dùng chủ đề không còn)
-      for (const p of used) {
-        const next = { ...p, data: { ...p.data, tags: p.data.tags.filter((x) => x !== t.key) } };
-        const res = await putFile(p.path, textToB64(serializePost(next)), `Gỡ chủ đề ${t.key}: ${p.data.title}`, p.sha);
-        Object.assign(p, { data: next.data, sha: res.content.sha });
-      }
-      state.topicData = state.topicData.filter((x) => x !== t);
-      const res = await saveTopics(`Xóa chủ đề: ${t.names.vi || t.key}`);
-      watchDeploy(res.commit.sha);
+      // Một commit cho cả việc: gỡ khỏi bài, bỏ khỏi danh sách, cất bản cũ vào thùng rác
+      const sha = await moveToTrash([], `Xóa chủ đề: ${t.names.vi || t.key}`, (dir) => [
+        ...used.map((p) => ({ path: p.path, content: serializePost({ ...p, data: { ...p.data, tags: p.data.tags.filter((x) => x !== t.key) } }) })),
+        { path: TOPICS_FILE, content: JSON.stringify(state.topicData.filter((x) => x !== t), null, 2) + "\n" },
+        { path: `${dir}/chu-de.json`, content: JSON.stringify({ chuDe: t, viTri: i, bai: used.map((p) => p.path) }, null, 2) + "\n" },
+      ]);
+      await Promise.all([loadAll(), loadTopics()]);
+      watchDeploy(sha);
       if (state.topic === t.key) state.topic = "";
-      toast("Đã xóa chủ đề.");
+      toast("Đã bỏ chủ đề vào thùng rác.");
       if (onDeleted) onDeleted();
       if (render) renderTopics();
     } catch (err) {
@@ -2345,6 +2353,50 @@
       await loadTopics();
       if (render) renderTopics();
     }
+  }
+
+  // ===== Mục Thùng rác =====
+  function renderTrash() {
+    editor = null;
+    const dot = new Map(); for (const f of state.rac || []) dot.set(f.luc, [...(dot.get(f.luc) || []), f]);
+    const loai = (f) => (f.cu === "chu-de.json" ? "Chủ đề" : f.cu.startsWith(POSTS_DIR + "/") ? "Bài viết" : f.cu.startsWith(DICH_DIR + "/") ? `Bản ${langLabel(f.cu.split("/")[3])}` : f.cu.startsWith(VIDEOS_DIR) ? "Video" : f.cu.startsWith(IMAGES_DIR) ? "Ảnh" : "File");
+    const ten = (f) => f.cu.split("/").pop().replace(/\.mdx?$/, "");
+    app.innerHTML = shell("rac", `<div id="deploy-slot">${deployHtml()}</div><div class="page-head"><h1>Thùng rác</h1></div>
+      <p class="hint">Bài viết, bản dịch, ảnh, video, chủ đề đã xoá. Ô trang chủ đã xoá nằm ở cuối mục <a href="#/trang-chu">Trang chủ</a>; món hàng, bot, khách ở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.</p>
+      ${dot.size ? [...dot].map(([luc, fs]) => `<div class="card" style="padding:12px 16px;margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap" data-luc="${luc}">
+        <div style="min-width:0;flex:1">${fs.map((f) => `<div style="overflow-wrap:anywhere">${loai(f)}: <b data-ten="${esc(f.path)}">${esc(ten(f))}</b></div>`).join("")}<span class="hint">Xoá ${new Date(luc).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}</span></div>
+        <button class="btn" type="button" data-kp="${luc}">Khôi phục</button></div>`).join("") : `<div class="card empty">Thùng rác trống.</div>`}`);
+    bindShell();
+    // Tên thật của bài và chủ đề đọc sau, trang hiện ngay
+    for (const f of (state.rac || []).filter((x) => /\.(mdx?|json)$/.test(x.cu)).slice(0, 40)) getFile(f.path).then((x) => {
+      const t = b64ToText(x.content), n = f.cu === "chu-de.json" ? JSON.parse(t).chuDe.names?.vi || JSON.parse(t).chuDe.key : parsePost(t).data.title, el = $(`[data-ten="${CSS.escape(f.path)}"]`); if (el && n) el.textContent = n;
+    }).catch(() => {});
+    $$("[data-kp]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true; b.textContent = "Đang lấy lại…";
+      try { await restoreTrash(dot.get(Number(b.dataset.kp))); toast("Đã khôi phục."); } catch (e) { toast(e.message, true); }
+      if (location.hash === "#/thung-rac") renderTrash();
+    }));
+  }
+  async function restoreTrash(fs) {
+    const now = await treeNow(), changes = [];
+    for (const f of fs) {
+      if (f.cu === "chu-de.json") {
+        const { chuDe, viTri, bai } = JSON.parse(b64ToText((await getFile(f.path)).content));
+        await Promise.all([loadAll(), loadTopics()]);
+        if (state.topicData.some((t) => t.key === chuDe.key)) throw new Error("Đang có một chủ đề trùng tên, đổi tên chủ đề đó trước rồi khôi phục.");
+        const ds = [...state.topicData]; ds.splice(viTri ?? ds.length, 0, chuDe);
+        changes.push({ path: TOPICS_FILE, content: JSON.stringify(ds, null, 2) + "\n" });
+        for (const p of state.posts.filter((p) => bai.includes(p.path) && !p.data.tags.includes(chuDe.key))) changes.push({ path: p.path, content: serializePost({ ...p, data: { ...p.data, tags: [...p.data.tags, chuDe.key] } }) });
+      } else {
+        if (now[f.cu]) throw new Error(`Đang có một file cùng đường dẫn (${f.cu.split("/").pop()}). Đổi đường dẫn file đó trước rồi khôi phục.`);
+        // Bài gắn chủ đề đã bị xoá thì web không dựng được: gỡ chủ đề đó ra
+        const la = f.cu.startsWith(POSTS_DIR + "/") && parsePost(b64ToText((await getFile(f.path)).content)), tags = la && la.data.tags.filter((t) => state.topics.includes(t));
+        changes.push(la && tags.length !== la.data.tags.length ? { path: f.cu, content: serializePost({ ...la, data: { ...la.data, tags } }) } : { path: f.cu, sha: f.sha });
+      }
+      changes.push({ path: f.path, delete: true });
+    }
+    const sha = await commitChanges(changes, "Khôi phục từ thùng rác");
+    await Promise.all([loadAll(), loadTopics()]); watchDeploy(sha);
   }
 
   // ===== Lịch sử sửa (Revisions) =====
@@ -2442,13 +2494,13 @@
 
   async function removeTranslation() {
     const f = state.trans[editor.slug]?.[editor.lang];
-    if (!f || !confirm(`Xóa bản ${langLabel(editor.lang)} của bài này?`)) return;
+    if (!f || !confirm(`Bỏ bản ${langLabel(editor.lang)} của bài này vào thùng rác?`)) return;
     try {
-      const res = await deleteFile(f.path, editor.original.sha, `Xóa bản dịch ${editor.lang}: ${editor.base.data.title}`);
-      delete state.trans[editor.slug][editor.lang];
+      const sha = await moveToTrash([f.path], `Xóa bản dịch ${editor.lang}: ${editor.base.data.title}`);
       clearAutosave(editor.lang, editor.slug);
-      watchDeploy(res.commit.sha);
-      toast("Đã xóa bản dịch.");
+      await loadAll();
+      watchDeploy(sha);
+      toast("Đã bỏ bản dịch vào thùng rác.");
       editor = null;
       location.hash = `#/edit/${encodeURIComponent(f.path.split("/").pop().replace(/\.mdx?$/, ""))}`;
     } catch (e) {
@@ -2626,6 +2678,9 @@
     }
     if (h === "/media") return renderMedia();
     if (h === "/topics") return renderTopics();
+    if (h === "/trang-chu") { editor = null; return trangChu.mo(); }
+    if (h === "/thung-rac") return renderTrash();
+    if (h === "/huong-dan") { editor = null; app.innerHTML = shell("huongdan", window.HUONG_DAN_ADMIN || ""); return bindShell(); }
     if (h === "/security") return renderSecurity();
     if (h === "/settings") return renderSettings();
     if (h === "/luu-but") return renderGuestbook();
@@ -2961,10 +3016,9 @@
     box.innerHTML = items.map((m, i) => `
       <div class="card" style="padding:10px;display:grid;gap:6px" data-row="${i}">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+ <button type="button" class="keo-tay" aria-label="Kéo để đổi thứ tự">⠿</button>
           <input data-m="label" maxlength="30" placeholder="Tên nút" value="${esc(m.label)}" style="flex:1;min-width:120px" />
           <input data-m="url" placeholder="Link: https://… hoặc /ten-bai/" value="${esc(m.url)}" style="flex:2;min-width:180px" />
-          <button class="btn small" type="button" data-move="-1" title="Đưa lên" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button class="btn small" type="button" data-move="1" title="Đưa xuống" ${i === items.length - 1 ? "disabled" : ""}>↓</button>
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>
         </div>
         ${withHighlight ? `<label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>` : ""}
@@ -2983,15 +3037,22 @@
       $$("[data-lang]", row).forEach((input) => input.addEventListener("input", () => {
         items[i].i18n = { ...items[i].i18n, [input.dataset.lang]: input.value };
       }));
-      $$("[data-move]", row).forEach((b) => b.addEventListener("click", () => {
-        const j = i + Number(b.dataset.move);
-        [items[i], items[j]] = [items[j], items[i]];
-        renderMenuRows(boxId, items, withHighlight);
-      }));
       $("[data-remove]", row).addEventListener("click", () => {
-        if (confirm(`Xoá nút "${items[i].label || "chưa đặt tên"}" khỏi menu?`)) { items.splice(i, 1); renderMenuRows(boxId, items, withHighlight); }
+        const [x] = items.splice(i, 1);
+        if (x.label.trim() || x.url.trim()) menuRac.unshift({ o: withHighlight ? "menu" : "chan", v: x });
+        renderMenuRows(boxId, items, withHighlight); renderMenuRac();
       });
     });
+  }
+
+  let menuRac = [];
+  function renderMenuRac() {
+    const box = $("#menu-rac"); if (!box) return;
+    box.innerHTML = menuRac.length ? `<details ${$("details", box)?.open ? "open" : ""}><summary>Nút đã xoá (${menuRac.length})</summary>${menuRac.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0"><span>${r.o === "menu" ? "Menu" : "Chân trang"}: <b>${esc(r.v.label)}</b></span><button class="btn small" type="button" data-mkp="${i}">Khôi phục</button></div>`).join("")}</details>` : "";
+    $$("[data-mkp]", box).forEach((b) => b.addEventListener("click", () => {
+      const [r] = menuRac.splice(Number(b.dataset.mkp), 1), menu = r.o === "menu";
+      (menu ? menuItems : footerItems).push(r.v); renderMenuRows(menu ? "#menu-rows" : "#footer-rows", menu ? menuItems : footerItems, menu); renderMenuRac(); toast("Đã đưa nút về lại, nhớ bấm Lưu thay đổi.");
+    }));
   }
 
   // Dòng để trống hoàn toàn thì bỏ qua.
@@ -3038,6 +3099,7 @@
           <label>Chữ sau dấu © và năm<br /><input id="s-footer" maxlength="120" style="width:100%" value="${esc(data.footerText ?? data.title)}" /></label>
           <div id="footer-rows" style="display:grid;gap:8px;margin-top:8px"></div>
           <button class="btn" id="footer-add" type="button" style="margin-top:8px">＋ Thêm link</button>
+          <div id="menu-rac" style="margin-top:8px"></div>
         </div>
         <div>
           <button class="btn" id="s-translate" type="button">🌐 Dịch sang Anh, Trung, Tây Ban Nha</button>
@@ -3054,6 +3116,8 @@
     footerItems = structuredClone(data.footerLinks || []);
     renderMenuRows();
     renderMenuRows("#footer-rows", footerItems, false);
+    menuRac = structuredClone(data.menuRac || []); renderMenuRac();
+    for (const [id, ds, noi] of [["#menu-rows", menuItems, true], ["#footer-rows", footerItems, false]]) window.keoXep($(id), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(ds, a, b); renderMenuRows(id, ds, noi); } });
     $("#footer-add").addEventListener("click", () => {
       footerItems.push({ label: "", url: "", i18n: {} });
       renderMenuRows("#footer-rows", footerItems, false);
@@ -3086,7 +3150,7 @@
         const footerLinks = readMenu(footerItems);
         const bad = [...menu, ...footerLinks].find((m) => !m.label || !m.url);
         if (bad) throw new Error(bad.label ? `Nút "${bad.label}" chưa có link. Gõ link, ví dụ https://… hoặc /blog/.` : `Có một nút có link "${bad.url}" nhưng chưa đặt tên.`);
-        const next = { ...data, menu, footerLinks, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        const next = { ...data, menu, footerLinks, menuRac, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
           // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.
@@ -3112,6 +3176,8 @@
       }
     });
   }
+
+  const trangChu = window.TrangChuUI({ $, $$, esc, app, shell, bindShell, getFile, commitChanges, b64ToText, toast, openDialog, closeDialog, openImageDialog, mediaSrc, mediaFallback, watchDeploy, deployHtml });
 
   // ===== Khởi động =====
   (async () => {
