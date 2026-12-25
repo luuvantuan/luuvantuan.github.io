@@ -6,6 +6,14 @@ window.BotUI = (h) => {
   "use strict";
   const { $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, MODE } = h, KB = window.KichBan;
   const bayGio = () => new Date().toISOString();
+  // Bot nhiều bước cần tin Facebook đi vào hàm bot-chat (hàm cũ chỉ biết trả lời một câu). Anh đồng ý một lần, máy này nhớ.
+  const nhanMoi = async () => {
+    const K = "td-bot-chat"; try { if (localStorage.getItem(K)) return true; } catch { /* không sao */ }
+    if (!confirm("Bật bot nhiều bước lần đầu: tin nhắn Facebook gửi vào Trang sẽ do máy trả lời mới xử lý. Các câu trả lời một câu và trả lời bình luận vẫn chạy như cũ. Anh đồng ý chuyển chứ?")) return false;
+    const j = await fetch(h.url + "/functions/v1/bot-chat/noi", { method: "POST" }).then((r) => r.json()).catch(() => ({}));
+    if (!j.ok) { toast("Facebook chưa cho chuyển" + (j.loi ? `: ${j.loi}` : "") + ". Bot vẫn đang tắt, anh thử lại sau ít phút.", true); return false; }
+    try { localStorage.setItem(K, "1"); } catch { /* không sao */ } return true;
+  };
   const KENHS = [["tat-ca", "Messenger và Zalo"], ["messenger", "Chỉ Messenger"], ["zalo", "Chỉ Zalo"]];
   const LOAI = {
     tin: ["💬", "Lời nhắn", "Chữ, kèm nút bấm nếu cần"], anh: ["🖼", "Ảnh", "Gửi một tấm ảnh"], hoi: ["❓", "Xin thông tin", "Hỏi tên, số điện thoại, email"],
@@ -123,6 +131,7 @@ window.BotUI = (h) => {
     $("#rules", main).addEventListener("change", async (e) => {
       if (!e.target.matches("[data-bat]")) return; const r = of(e), k = KB.doc(r.reply), loi = e.target.checked ? (k ? KB.soat(k).map((x) => x.loi) : [!String(r.reply || "").trim() && "Chưa có câu trả lời", /\[[^\]]*\]/.test(r.reply || "") && "Còn chỗ [ ] chưa điền"].filter(Boolean)) : [];
       if (loi.length) { e.target.checked = false; return toast(`Chưa bật được: ${loi[0]}`, true); }
+      if (e.target.checked && k && !(await nhanMoi())) { e.target.checked = false; return; }
       await must(sb.from("td_bot_rules").update({ active: e.target.checked }).eq("id", r.id)); r.active = e.target.checked; toast(r.active ? "Bot đang chạy" : "Đã tắt bot");
     });
     sb.rpc("td_channels_list", { p_ws: W() }).then(({ data }) => {
@@ -247,7 +256,7 @@ window.BotUI = (h) => {
       try { localStorage.removeItem(khoaNhap); } catch { /* không sao */ } moc = JSON.stringify([kb, r.keywords, r.channel]); trangThai(); return true;
     };
     $("#luu", main).addEventListener("click", async () => { if (await luu()) toast(r.active ? "Đã lưu, khách thấy bản mới ngay" : "Đã lưu"); });
-    $("#tog", main).addEventListener("click", async () => { const bat = !r.active; if (await luu({ active: bat })) { $("#tog", main).textContent = bat ? "Tắt bot" : "Bật bot"; toast(bat ? "Bot đang chạy" : "Đã tắt bot"); trangThai(); } });
+    $("#tog", main).addEventListener("click", async () => { const bat = !r.active; if (bat && !KB.soat(kb).length && !(await nhanMoi())) return; if (await luu({ active: bat })) { $("#tog", main).textContent = bat ? "Tắt bot" : "Bật bot"; toast(bat ? "Bot đang chạy" : "Đã tắt bot"); trangThai(); } });
     $("#bo", main)?.addEventListener("click", () => { try { localStorage.removeItem(khoaNhap); } catch { /* không sao */ } route(); });
     mo = kb.buoc[0]?.id || null; ve();
   }

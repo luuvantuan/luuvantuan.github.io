@@ -2869,7 +2869,7 @@
   }
 
   // ===== Chatbot (bot.js, máy chạy bot ở kich-ban.js) =====
-  const botUI = window.BotUI({ $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
+  const botUI = window.BotUI({ url: SB_URL, $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====
   const KENH = { messenger: "💙 Messenger", zalo: "🔵 Zalo", email: "✉️ Email" };
