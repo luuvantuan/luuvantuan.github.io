@@ -535,3 +535,6 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
 /* Link chính sách ngay trên thanh taskbar */
 .phap-ly { text-align: center; font-size: .85rem; margin: 1rem 1rem .75rem; opacity: .85; }
 .phap-ly a { color: inherit; }
+
+/* Bấm biểu tượng bên trái: cửa sổ không bị thanh trên cùng che */
+.win { scroll-margin-top: 70px; }

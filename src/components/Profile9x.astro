@@ -14,14 +14,14 @@ const profile = data.profile as Row[];
 const album = data.album as Photo[];
 ---
 {phan === "ho-so" && profile.length > 0 && (
-  <Window title={ten || s.profile} icon={icon || "letter"}>
+  <Window title={ten || s.profile} icon={icon || "letter"} id="ho-so">
     <dl class="profile9x" lang="vi">
       {profile.map((r) => (<><dt>{r.label}</dt><dd>{r.value}</dd></>))}
     </dl>
   </Window>
 )}
 {phan === "album" && album.length > 0 && (
-  <Window title={ten || s.album} icon={icon || "camera"}>
+  <Window title={ten || s.album} icon={icon || "camera"} id="album">
     <div class="album">
       {album.map((p) => (
         <figure>

@@ -23,6 +23,7 @@ import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
 import TuViet from "../components/TuViet.astro";
 import { cacKhoi } from "../trang-chu";
+import trangChu from "../data/trang-chu.json";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -40,11 +41,10 @@ const intro = pickText("intro", t.description).split(/\n+/).map((x) => x.trim())
 const r = RETRO[lang];
 const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
-// Biểu tượng trên "màn hình": chính là các link trong menu (Quản trị → Cài đặt).
 type Link = { label: string; url: string; an?: boolean; icon?: string; i18n?: Record<string, string> };
-const icons = ((settings as { menu?: Link[] }).menu ?? []).filter((m) => !m.an).map((m) => {
+const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
-  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: m.icon || iconFor(m.url) };
+  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: m.icon || iconFor(m.url), an: m.an, url: m.url };
 });
 const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
@@ -78,6 +78,24 @@ const hasTracks = tape.bai.length > 0;
 // Trường cũ của anh Tuấn (src/data/hoso9x.json), hiện trong cửa sổ "Trường xưa"
 // Thứ tự, ẩn hiện, tên và chữ từng ô: Quản trị → Trang chủ (src/data/trang-chu.json). Chữ sửa ở đó chỉ dùng cho trang tiếng Việt.
 const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon }) as typeof k);
+// Biểu tượng bên trái tự đi theo các ô bên phải: thêm, ẩn, xoá, đổi chỗ, đổi tên, đổi hình ở Quản trị → Trang chủ là trái đổi theo.
+// Ô có nút menu tương ứng thì dùng link và tên của nút đó; nút menu không thuộc ô nào thì xếp cuối.
+const oCuaLink = (u: string) =>
+  u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "";
+const MAC_DINH: Record<string, [string, string]> = {
+  "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
+  "luu-but": [x.gb, "letter"], "truong-xua": [x.schools, "bag"], "cua-hang": [SHOP[lang].title, "shop"],
+};
+const coGi = (id: string) => id !== "gioi-thieu" && (id !== "ho-so" || hoso9x.profile.length > 0) && (id !== "album" || hoso9x.album.length > 0);
+const idO = [...Object.keys(MAC_DINH), ...cacKhoi(true).map((k) => k.id), ...((trangChu.khoi as { id: string }[]).map((k) => k.id))];
+const icons = [
+  ...khoi.filter((k) => coGi(k.id)).flatMap((k) => {
+    const m = nutMenu.find((n) => !n.an && oCuaLink(n.url) === k.id);
+    if (!m && k.id === "bai-viet" && !years.length) return [];
+    return [{ text: k.ten || m?.text || MAC_DINH[k.id]?.[0] || "…", href: m?.href ?? `#${k.id === "tuoi-tho" ? "goc-tuoi-tho" : k.id}`, external: m?.external ?? false, icon: k.icon || m?.icon || MAC_DINH[k.id]?.[1] || "note" }];
+  }),
+  ...nutMenu.filter((n) => !n.an && !idO.includes(oCuaLink(n.url))),
+];
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
@@ -116,7 +134,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           );
           case "bai-viet": return (
           years.length > 0 && (
-            <Window title={k.ten || r.posts} icon={k.icon || "notebook"} class="posts-win">
+            <Window title={k.ten || r.posts} id="bai-viet" icon={k.icon || "notebook"} class="posts-win">
               {years.map((year) => (
                 <>
                   <h2 class="year">{year}</h2>

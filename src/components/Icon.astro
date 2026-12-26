@@ -8,6 +8,6 @@ interface Props { icon: string; size: number }
 const { icon, size } = Astro.props;
 ---
 {icon.startsWith("/")
-  ? <img src={icon} width={size} height={size} alt="" style="object-fit:contain;flex:none" />
+  ? <img src={icon} width={size} height={size} alt="" style={`object-fit:${/\.jpe?g$/i.test(icon) ? "cover" : "contain"};flex:none`} />
   : icon === "lamp" ? <Logo size={size} />
   : <Pixel art={ICONS[icon] ?? ICONS.floppy} size={size} />}

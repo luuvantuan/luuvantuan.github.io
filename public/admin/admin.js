@@ -393,7 +393,7 @@
     state.ready = false;
     authCard(`
       <form id="login-form">
-        <div class="logo">T</div>
+        <img class="logo" src="/favicon.svg" alt="" />
         <h1>Quản trị blog</h1>
         <p>Đăng nhập bằng email và mật khẩu, sau đó nhập mã từ Google Authenticator.</p>
         <div class="field">
@@ -602,7 +602,7 @@
     return `
       <div class="shell">
         <aside class="sidebar" id="sidebar">
-          <a class="brand" href="#/"><div class="logo">T</div><span>Quản trị blog</span></a>
+          <a class="brand" href="#/"><img class="logo" src="/favicon.svg" alt="" /><span>Quản trị blog</span></a>
           <div class="nav-list" id="nav-list">
           ${nav("dash", "#/", ICONS.dash, "Bảng tin")}
           ${nav("trangchu", "#/trang-chu", ICONS.web, "Trang chủ")}
@@ -1587,7 +1587,7 @@
     const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + " …" : s);
     const crumbs = editor.slug ? `luuvantuan.com › ${editor.lang === "vi" ? "" : editor.lang + " › "}blog › ${editor.slug}` : "luuvantuan.com › blog";
     $("#serp").innerHTML = `
-      <div class="serp-site"><span class="serp-fav">T</span><span><b>${esc(SITE_NAME)}</b><br><small>${esc(crumbs)}</small></span></div>
+      <div class="serp-site"><img class="serp-fav" src="/favicon.svg" alt="" /><span><b>${esc(SITE_NAME)}</b><br><small>${esc(crumbs)}</small></span></div>
       <div class="serp-title">${esc(cut(r.seoTitle, 62))}</div>
       <div class="serp-desc">${editor.lang === "vi" && editor.post.data.date ? `<span>${fmtDate(editor.post.data.date)} — </span>` : ""}${esc(cut(desc, 158))}</div>`;
   }
@@ -3022,7 +3022,7 @@
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>
         </div>
         <label class="checkbox"><input type="checkbox" data-m="an" ${m.an ? "" : "checked"} /> Hiện trên web</label>
-        ${withHighlight ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label>Hình trên trang chủ <select data-m="icon">${[["", "Tự chọn theo link"], ["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"], ...((m.icon || "").startsWith("/") ? [[m.icon, "Ảnh của anh"]] : [])].map(([v, t]) => `<option value="${esc(v)}" ${(m.icon || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${(m.icon || "").startsWith("/") ? `<img src="${esc(mediaSrc(m.icon))}" alt="" width="32" height="32" style="object-fit:contain">` : ""}<button class="btn small" type="button" data-hinh>Tải hình của mình</button></div>` : ""}
+        ${withHighlight ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label title="Nút dẫn tới một ô trên trang chủ thì hình chọn ở mục Trang chủ được ưu tiên">Hình trên trang chủ <select data-m="icon">${[["", "Tự chọn theo link"], ["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"], ...((m.icon || "").startsWith("/") ? [[m.icon, "Ảnh của anh"]] : [])].map(([v, t]) => `<option value="${esc(v)}" ${(m.icon || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${(m.icon || "").startsWith("/") ? `<img src="${esc(mediaSrc(m.icon))}" alt="" width="32" height="32" style="object-fit:contain">` : ""}<button class="btn small" type="button" data-hinh>Tải hình của mình</button></div>` : ""}
         ${withHighlight ? `<label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>` : ""}
         <details><summary>Tên bằng ngôn ngữ khác</summary>
           <div style="display:grid;gap:6px;margin-top:6px">${LANGS.map((l) => `<label>${esc(l.label)}<br /><input data-lang="${l.code}" maxlength="30" value="${esc(m.i18n?.[l.code] || "")}" placeholder="Để trống: dùng tên tiếng Việt" style="width:100%" /></label>`).join("")}</div>
