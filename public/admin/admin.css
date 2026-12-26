@@ -278,6 +278,7 @@ dialog::backdrop { background: rgba(31, 29, 26, .45); }
 }
 .yt-note { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
 .drop {
+  display: block;
   border: 2px dashed var(--line-strong); border-radius: 10px; padding: 26px 16px; text-align: center;
   color: var(--muted); cursor: pointer; transition: border-color .15s, background .15s;
 }
