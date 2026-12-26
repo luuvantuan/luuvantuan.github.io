@@ -2695,11 +2695,12 @@
       "hocvien",
       `
       <div class="page-head"><h1>Học viên</h1><a class="btn" href="https://hoc.luuvantuan.com" target="_blank" rel="noopener">Mở trang học</a></div>
-      <p class="hint">Ai đang học khoá nào, bài nào trên hoc.luuvantuan.com. Ghi từ ngày 24/12/2026: mỗi lần học viên đã đăng nhập mở một bài. Bấm vào tên để xem các bài.</p>
+      <p class="hint">Ai đang học khoá nào, bài nào trên hoc.luuvantuan.com. Ghi từ ngày 24/12/2026: mỗi lần học viên đã đăng nhập mở một bài. Bấm vào tên để xem số Zalo, Facebook và các bài. Học viên đã xác nhận email tự vào danh sách khách của Tự động hoá, nhãn thanh-vien-hoc.</p>
       <div id="hv-list"><p class="hint">Đang tải…</p></div>`,
     );
     bindShell();
-    const { data, error } = await sb.rpc("hoc_xem_hoc_vien");
+    const [{ data, error }, lh] = await Promise.all([sb.rpc("hoc_xem_hoc_vien"), sb.rpc("hoc_lien_he")]);
+    const contact = new Map((lh.data || []).map((r) => [r.user_id, r])); // số Zalo, Facebook học viên tự khai khi đăng ký
     const box = $("#hv-list");
     if (!box) return;
     if (error) { box.innerHTML = `<p class="hint">Không đọc được: ${esc(error.message)}</p>`; return; }
@@ -2710,6 +2711,11 @@
       const a = String(r.title || r.slug).split(" · ");
       return a.length >= 3 ? { course: a[1], lesson: a.slice(2).join(" · ") } : { course: "Khác", lesson: r.title || r.slug };
     };
+    const contactLinks = (c) => !c ? "" : [
+      c.phone && `<a href="https://zalo.me/${encodeURIComponent(c.phone.replace(/^\+/, ""))}" target="_blank" rel="noopener">Zalo ${esc(c.phone)}</a>`,
+      /^https:\/\/www\.facebook\.com\//.test(c.facebook || "") && `<a href="${esc(c.facebook)}" target="_blank" rel="noopener">Facebook</a>`,
+      c.nhan_tin ? "đồng ý nhận tin" : "chưa đồng ý nhận tin",
+    ].filter(Boolean).join(" · ") + " · ";
     const users = new Map();
     for (const r of data) {
       if (!users.has(r.user_id)) users.set(r.user_id, { ...r, rows: [] });
@@ -2726,7 +2732,7 @@
         return `
         <details class="card lb-item">
           <summary class="lb-top"><b>${esc(u.full_name || u.email || "(chưa có tên)")}</b>${u.is_admin ? '<span class="lb-tag">Quản trị</span>' : ""}<span class="hint">${last ? `${esc(last.course)} · ${esc(last.lesson)} · ${esc(at(last.last_at))}` : "Chưa mở bài nào"}</span></summary>
-          <p class="lb-contact">${esc(u.email || "")} · đăng ký ${esc(at(u.joined_at))} · ${u.rows.length} bài đã mở</p>
+          <p class="lb-contact">${contactLinks(contact.get(u.user_id))}${esc(u.email || "")} · đăng ký ${esc(at(u.joined_at))} · ${u.rows.length} bài đã mở</p>
           ${[...courses]
             .map(([name, rows]) => `<h3>${esc(name)} (${rows.length} bài)</h3><ul class="mini-list">${rows
               .map((r) => `<li><a href="https://hoc.luuvantuan.com/posts/${encodeURIComponent(r.slug)}/" target="_blank" rel="noopener">${esc(r.lesson)}</a><span>${esc(at(r.last_at))}${r.times > 1 ? ` · ${r.times} lần` : ""}</span></li>`)
