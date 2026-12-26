@@ -30,6 +30,14 @@ window.TrangChuUI = (h) => {
   const MAC_DINH = { "gioi-thieu": "lamp", "bai-viet": "notebook", "ho-so": "letter", album: "camera", "tuoi-tho": "cassette", "luu-but": "letter", "truong-xua": "bag", "cua-hang": "shop" };
   const oHinh = (k) => { const rieng = (k.icon || "").startsWith("/"), chon = rieng ? "anh" : k.icon || (CO[k.id] ? "" : "note");
     return `<div class="tc-hang"><label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${CO[k.id] ? `<option value="">Mặc định (${ICON.find(([v]) => v === MAC_DINH[k.id])?.[1] || "có sẵn"})</option>` : ""}${rieng ? `<option value="${esc(k.icon)}" selected>Ảnh của anh</option>` : ""}${ICON.map(([v, t]) => `<option value="${v}" ${chon === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${rieng ? `<img src="${esc(mediaSrc(k.icon))}" alt="" width="40" height="40" style="object-fit:contain">` : ""}<button type="button" class="btn small" data-hinh>Tải hình của mình</button></div>`; };
+  // Giống slugify ở src/duong.ts. Lưu lần đầu là chốt đường dẫn, sau này đổi tên ô thì link cũ vẫn chạy.
+  const duongTu = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const oSeo = (k) => `<details class="tc-seo" ${k.seoTen || k.seoMoTa || k.bai ? "open" : ""}><summary>Tìm trên Google (tự làm sẵn, anh sửa nếu muốn)</summary>
+      <p class="hint">Ô có mã HTML, video hoặc bài dài tự có trang riêng: luuvantuan.com/${esc(duongTu(k.duong || k.ten) || "ten-o")}/</p>
+      ${o("Đường dẫn (đổi thì link cũ đã gửi sẽ hỏng)", "duong", k.duong, `maxlength="80" placeholder="${esc(duongTu(k.ten))}"`)}
+      ${o("Tiêu đề trên Google", "seoTen", k.seoTen, `maxlength="70" placeholder="${esc(k.ten || "")}"`)}
+      <label class="tc-f">Mô tả trên Google<textarea class="textarea" data-k="seoMoTa" rows="2" maxlength="170" placeholder="Để trống là tự lấy từ nội dung">${esc(k.seoMoTa || "")}</textarea></label>
+      <label class="tc-f">Bài giới thiệu ở trang riêng (dòng bắt đầu bằng ## là tiêu đề nhỏ)<textarea class="textarea" data-k="bai" rows="5">${esc(k.bai || "")}</textarea></label></details>`;
   const maYt = (u) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))[\w-]{11}/.test(u || "");
   const linkOk = (u) => /^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)|#|mailto:|tel:)/i.test(String(u || "").trim());
 
@@ -76,6 +84,7 @@ window.TrangChuUI = (h) => {
       <div class="tc-hang"><button type="button" class="tc-anh lon" data-anh>${k.anh ? `<img src="${esc(mediaSrc(k.anh))}" alt="">` : "+ Ảnh"}</button>${k.anh ? `${o("Mô tả ảnh", "alt", k.alt, 'maxlength="160"')}<button type="button" class="btn small" data-boanh>Gỡ ảnh</button>` : ""}</div>
       ${o("Link video YouTube (không bắt buộc)", "video", k.video, 'placeholder="https://www.youtube.com/watch?v=…"')}
       <div class="tc-hang">${o("Chữ trên nút (không bắt buộc)", "nut", k.nut, 'maxlength="40"')}${o("Bấm nút thì mở", "link", k.link, 'placeholder="https://… hoặc /ten-bai/"')}</div>
+      ${oSeo(k)}
       <label class="checkbox"><input type="checkbox" data-k="chiVi" ${k.chiVi ? "checked" : ""}> Chỉ hiện ở trang tiếng Việt</label>`;
   }
   const RAC = { khoi: "Ô", profile: "Dòng hồ sơ", album: "Ảnh", schools: "Trường", bai: "Bài nhạc" }, tenRac = (r) => r.v.ten || r.v.name || r.v.title || r.v.caption || (r.v.label && `${r.v.label}: ${r.v.value}`) || r.v.src?.split("/").pop() || "không tên";
@@ -94,6 +103,10 @@ window.TrangChuUI = (h) => {
 
   async function luu() {
     const l = soat(); if (l.length) { mo = l[0].id; ve(); $(`.tc-o[data-id="${CSS.escape(mo)}"]`)?.scrollIntoView({ block: "center" }); return toast(l[0].t, true); }
+    for (const k of d.tc.khoi) if (k.loai && (k.duong || k.ten)) {
+      const goc = duongTu(k.duong || k.ten); let s = goc; for (let i = 2; d.tc.khoi.some((x) => x !== k && x.duong === s); i++) s = `${goc}-${i}`;
+      if (s) k.duong = s; else delete k.duong;
+    }
     ban = true; nutLuu(); const f = doi(), gui = Object.fromEntries(f.map((x) => [x, chuoi(d[x])]));
     try {
       // Có ai (máy khác) vừa sửa cùng file thì dừng, không ghi đè
@@ -125,11 +138,13 @@ window.TrangChuUI = (h) => {
       else if (t.dataset.k) { const v = t.type === "checkbox" ? t.checked : t.value; if (v) k[t.dataset.k] = v; else delete k[t.dataset.k]; if (t.dataset.k === "ten") $(".tc-ten b", t.closest(".tc-o")).textContent = tenO(k); }
       else return; nutLuu();
     });
-    B.addEventListener("change", (e) => { if (e.target.matches('[data-k="icon"], [data-k="chu"]')) return ve(); if (!e.target.matches("[data-hien]")) return; const k = kh(e); if (e.target.checked) delete k.an; else k.an = true; ve(); });
+    B.addEventListener("change", (e) => { if (e.target.matches('[data-k="icon"]')) return ve();
+      // Chỉ vẽ lại khi chữ đổi thành mã HTML (hoặc ngược lại), kẻo đang gõ sang ô khác thì mất chữ
+      if (e.target.matches('[data-k="chu"]')) { if (laMa(e.target.value) !== (e.target.getAttribute("spellcheck") === "false") && kh(e)?.loai) ve(); return; } if (!e.target.matches("[data-hien]")) return; const k = kh(e); if (e.target.checked) delete k.an; else k.an = true; ve(); });
     B.addEventListener("click", (e) => {
       const k = kh(e), c = (s) => e.target.closest(s); if (!k) return; const dong = c(".tc-d");
       if (c("[data-mo]")) { mo = mo === k.id ? "" : k.id; ve(); }
-      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
+      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; delete m.duong; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
       else if (c("[data-xoa]")) { d.tc.khoi = d.tc.khoi.filter((x) => x !== k); vutRac("khoi", k); ve(); toast(`Đã bỏ "${tenO(k)}" vào thùng rác ở cuối trang`); }
       else if (c("[data-xoads]")) { const [v] = ds(k.id).splice(+dong.dataset.i, 1); if (Object.values(v).some((x) => String(x || "").trim())) vutRac(DS[k.id][1], v); ve(); }
       else if (c("[data-themds]")) { ds(k.id).push(Object.fromEntries(DS[k.id][3].map(([x]) => [x, ""]))); ve(); $$(".tc-d", B).at(-1)?.querySelector("input")?.focus(); }

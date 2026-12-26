@@ -1,0 +1,49 @@
+---
+// Trang riêng tự có cho mỗi ô anh Tuấn thêm ở Quản trị → Trang chủ (mã HTML, video, bài dài), để Google tìm thấy và để gửi link.
+import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
+import TuViet from "../components/TuViet.astro";
+import { cacKhoi, coTrang, duongO, laMa, moTaO, type Khoi } from "../trang-chu";
+
+export function getStaticPaths() {
+  return cacKhoi(true).filter(coTrang).map((k) => ({ params: { o: duongO(k) }, props: { k } }));
+}
+const { k } = Astro.props as { k: Khoi };
+const url = new URL(`/${duongO(k)}/`, Astro.site).href, moTa = moTaO(k);
+const anh = [k.anh, k.icon].find((x) => x?.startsWith("/"));
+const nguoi = { "@type": "Person", "@id": "https://luuvantuan.com/#person", name: "Lưu Văn Tuấn", url: "https://luuvantuan.com/" };
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": laMa(k.chu) ? "WebApplication" : "WebPage", "@id": url, url, name: k.ten, description: moTa, inLanguage: "vi", author: nguoi,
+      isPartOf: { "@id": "https://luuvantuan.com/#website" },
+      ...(anh ? { image: new URL(anh, Astro.site).href } : {}),
+      ...(laMa(k.chu) ? { applicationCategory: "LifestyleApplication", operatingSystem: "Web", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "VND" } } : {}),
+    },
+    { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Trang chủ", item: "https://luuvantuan.com/" }, { "@type": "ListItem", position: 2, name: k.ten, item: url }] },
+  ],
+};
+// "## " đầu đoạn là tiêu đề nhỏ
+const bai = (k.bai ?? "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+---
+<Base title={k.seoTen || k.ten} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide>
+  <div class="trang-o">
+    <p class="ve"><a href="/">← Trang chủ</a></p>
+    <h1>{k.seoTen || k.ten}</h1>
+    {k.seoMoTa && <p class="mo">{k.seoMoTa}</p>}
+    <TuViet khoi={k} rieng />
+    {bai.length > 0 && (
+      <Window title={`Về ${k.ten}`} icon="notebook">
+        {bai.map((d) => (d.startsWith("## ") ? <h2>{d.slice(3)}</h2> : <p>{d}</p>))}
+      </Window>
+    )}
+  </div>
+</Base>
+<style>
+  .trang-o { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 960px; margin: 0 auto; }
+  .trang-o > * { margin: 0; }
+  .trang-o h1 { font-size: 1.7rem; line-height: 1.3; }
+  .trang-o h2 { font-size: 1.2rem; margin: 18px 0 6px; }
+  .trang-o h2:first-child { margin-top: 0; }
+</style>

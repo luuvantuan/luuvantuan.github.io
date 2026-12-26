@@ -2,24 +2,29 @@
 // Ô anh Tuấn tự thêm ở Quản trị → Trang chủ: chữ (hoặc mã HTML dán vào), ảnh, video YouTube, nút bấm. Mục nào trống thì không hiện.
 import Window from "./Window.astro";
 import MaHtml from "./MaHtml.astro";
-import { linkSach, maYoutube, type Khoi } from "../trang-chu";
-interface Props { khoi: Khoi }
-const { khoi: k } = Astro.props;
-// Nội dung mở đầu bằng một thẻ (<div>, <!doctype html>…) là mã HTML.
-const ma = /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(k.chu ?? "") ? k.chu! : "";
+import { coTrang, duongO, laMa, linkSach, maYoutube, type Khoi } from "../trang-chu";
+// rieng: đang ở trang riêng của ô (src/pages/[o].astro), không phải trang chủ
+interface Props { khoi: Khoi; rieng?: boolean }
+const { khoi: k, rieng = false } = Astro.props;
+const ma = laMa(k.chu) ? k.chu! : "";
 const doan = (ma ? "" : k.chu ?? "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
 const anh = linkSach(k.anh), link = linkSach(k.link), yt = maYoutube(k.video), ngoai = /^https?:/i.test(link);
 ---
-<Window title={k.ten || "…"} icon={k.icon || "note"} id={k.id} titleLang="vi">
+<Window title={k.ten || "…"} icon={k.icon || "note"} id={duongO(k)} titleLang="vi">
+  {/* link kiểu cũ (#o-…) đã gửi đi vẫn tới đúng ô */}
+  <span id={k.id} class="moc"></span>
   <div class="tu-viet" lang="vi">
     {anh && <img src={anh} alt={k.alt || ""} loading="lazy" />}
     {ma && <MaHtml ma={ma} ten={k.ten || "Nội dung"} khoa={k.id} />}
     {doan.map((d) => <p>{d.split("\n").map((dong, i) => (<>{i > 0 && <br />}{dong}</>))}</p>)}
     {yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title={k.ten || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>}
     {link && k.nut && <p><a class="btn98 btn98-big" href={link} target={ngoai ? "_blank" : undefined} rel={ngoai ? "noopener" : undefined}>★ {k.nut}</a></p>}
+    {!rieng && coTrang(k) && <p class="mo-rieng"><a href={`/${duongO(k)}/`} target="_self">🔗 Mở {k.ten} ở trang riêng</a></p>}
   </div>
 </Window>
 <style>
+  .moc { display: block; scroll-margin-top: 110px; }
+  .tu-viet .mo-rieng { margin: 12px 0 0; font-size: .9rem; }
   .tu-viet > :first-child { margin-top: 0; }
   .tu-viet > :last-child { margin-bottom: 0; }
   .tu-viet img { display: block; max-width: 100%; height: auto; margin: 0 auto 14px; }

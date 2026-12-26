@@ -25,10 +25,12 @@ interface Props {
   /** Đặt canonical về bản tiếng Việt (bài viết chưa dịch). */
   canonicalVi?: boolean;
   noindex?: boolean;
+  /** Trang chỉ có bản tiếng Việt: không đưa khách sang bản ngôn ngữ khác, nút đổi ngôn ngữ về trang chủ. */
+  chiVi?: boolean;
   /** Dùng cả bề ngang (trang chủ); mặc định là cột chữ hẹp cho dễ đọc. */
   wide?: boolean;
 }
-const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, image, wide = false } = Astro.props;
+const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, chiVi = false, image, wide = false } = Astro.props;
 const altLangs: Lang[] = hreflang === true ? [...LANGS] : hreflang === false ? [] : hreflang;
 const imageUrl = image ? new URL(image, Astro.site).href : undefined;
 // Ngôn ngữ và đường dẫn gốc (tiếng Việt) suy ra từ URL: /en/blog/ -> en + /blog/
@@ -98,7 +100,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <meta name="theme-color" content="#0b2a7a" />
     <link rel="preload" href="/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-    {lang === DEFAULT_LANG && (
+    {lang === DEFAULT_LANG && !chiVi && (
       <script is:inline>
         // Khách đã chọn ngôn ngữ khác ở lần trước và vào từ ngoài trang: đưa sang bản ngôn ngữ đó.
         (() => {
@@ -142,7 +144,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
             <ul>
               {LANGS.map((l) => (
                 <li>
-                  <a href={localize(viPath, l)} hreflang={LANG_INFO[l].html} lang={LANG_INFO[l].html} aria-current={l === lang ? "true" : undefined} data-lang={l} target="_self">
+                  <a href={localize(chiVi && l !== lang ? "/" : viPath, l)} hreflang={LANG_INFO[l].html} lang={LANG_INFO[l].html} aria-current={l === lang ? "true" : undefined} data-lang={l} target="_self">
                     {LANG_INFO[l].label}
                   </a>
                 </li>

@@ -6,6 +6,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Ẩn một ô", "Bỏ tick <b>Hiện</b>. Tick lại là ô quay về."],
       ["Thêm ô mới", "Bấm <b>+ Thêm ô</b>, chọn Chữ, Ảnh, Video hoặc Nút mời rồi điền."],
       ["Biểu tượng bên trái", "Tự đi theo các ô bên phải: thêm, ẩn, xoá, đổi chỗ, đổi tên, đổi hình ô nào thì bên trái đổi theo."],
+      ["Cho Google tìm thấy", "Ô có mã HTML, video hoặc bài dài tự có trang riêng với đường dẫn theo tên ô, ví dụ luuvantuan.com/banh-xe-cuoc-doi/. Muốn sửa tiêu đề, mô tả thì bấm tên ô, mở mục <b>Tìm trên Google</b>."],
       ["Dán mã HTML", "Bấm <b>+ Thêm ô</b>, chọn <b>Mã HTML</b>, đặt tên, dán cả mã vào ô Nội dung rồi Lưu."],
       ["Đổi hình nhỏ", `Ô trên trang chủ: bấm tên ô, chọn <b>Hình nhỏ</b> hoặc <b>Tải hình của mình</b> (ảnh nào cũng được, kể cả hình anh tự làm sau này). Biểu tượng menu: mở <a href="#/settings">Cài đặt</a>, mục <b>Hình trên trang chủ</b> của từng nút.`],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],

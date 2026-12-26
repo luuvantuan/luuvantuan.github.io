@@ -22,7 +22,7 @@ import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
 import TuViet from "../components/TuViet.astro";
-import { cacKhoi } from "../trang-chu";
+import { cacKhoi, duongO, type Khoi } from "../trang-chu";
 import trangChu from "../data/trang-chu.json";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
 
@@ -80,8 +80,10 @@ const hasTracks = tape.bai.length > 0;
 const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon }) as typeof k);
 // Biểu tượng bên trái tự đi theo các ô bên phải: thêm, ẩn, xoá, đổi chỗ, đổi tên, đổi hình ở Quản trị → Trang chủ là trái đổi theo.
 // Ô có nút menu tương ứng thì dùng link và tên của nút đó; nút menu không thuộc ô nào thì xếp cuối.
+const oTuViet = trangChu.khoi as Khoi[];
 const oCuaLink = (u: string) =>
-  u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "";
+  oTuViet.find((k) => k.loai && [`/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
+  u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
 const MAC_DINH: Record<string, [string, string]> = {
   "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
   "luu-but": [x.gb, "letter"], "truong-xua": [x.schools, "bag"], "cua-hang": [SHOP[lang].title, "shop"],
@@ -92,7 +94,7 @@ const icons = [
   ...khoi.filter((k) => coGi(k.id)).flatMap((k) => {
     const m = nutMenu.find((n) => !n.an && oCuaLink(n.url) === k.id);
     if (!m && k.id === "bai-viet" && !years.length) return [];
-    return [{ text: k.ten || m?.text || MAC_DINH[k.id]?.[0] || "…", href: m?.href ?? `#${k.id === "tuoi-tho" ? "goc-tuoi-tho" : k.id}`, external: m?.external ?? false, icon: k.icon || m?.icon || MAC_DINH[k.id]?.[1] || "note" }];
+    return [{ text: k.ten || m?.text || MAC_DINH[k.id]?.[0] || "…", href: m?.href ?? `#${k.id === "tuoi-tho" ? "goc-tuoi-tho" : k.loai ? duongO(k) : k.id}`, external: m?.external ?? false, icon: k.icon || m?.icon || MAC_DINH[k.id]?.[1] || "note" }];
   }),
   ...nutMenu.filter((n) => !n.an && !idO.includes(oCuaLink(n.url))),
 ];
