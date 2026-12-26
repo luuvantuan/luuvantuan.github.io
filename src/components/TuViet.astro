@@ -13,7 +13,7 @@ const anh = linkSach(k.anh), link = linkSach(k.link), yt = maYoutube(k.video), n
 <Window title={k.ten || "…"} icon={k.icon || "note"} id={k.id} titleLang="vi">
   <div class="tu-viet" lang="vi">
     {anh && <img src={anh} alt={k.alt || ""} loading="lazy" />}
-    {ma && <MaHtml ma={ma} ten={k.ten || "Nội dung"} />}
+    {ma && <MaHtml ma={ma} ten={k.ten || "Nội dung"} khoa={k.id} />}
     {doan.map((d) => <p>{d.split("\n").map((dong, i) => (<>{i > 0 && <br />}{dong}</>))}</p>)}
     {yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title={k.ten || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>}
     {link && k.nut && <p><a class="btn98 btn98-big" href={link} target={ngoai ? "_blank" : undefined} rel={ngoai ? "noopener" : undefined}>★ {k.nut}</a></p>}

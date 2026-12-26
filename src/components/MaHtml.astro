@@ -1,12 +1,14 @@
 ---
 // Mã HTML anh Tuấn dán ở Quản trị → Trang chủ, chạy trong khung riêng.
 // Không cho "allow-same-origin": mã dán vào (có thể chép từ nơi khác) không đọc được mật khẩu Quản trị lưu trên máy.
-interface Props { ma: string; ten: string }
-const { ma, ten } = Astro.props;
+interface Props { ma: string; ten: string; khoa: string }
+const { ma, ten, khoa } = Astro.props;
 
-// Chạy bên trong khung: báo chiều cao, mở link ra ngoài khung, và có localStorage tạm cho công cụ cần nó.
+// Chạy bên trong khung: báo chiều cao, mở link ra ngoài khung. localStorage của mã dán vào do trang chủ giữ hộ,
+// mỗi ô một ngăn riêng (__LUU__ được thay bằng dữ liệu đã lưu trước khi nạp khung).
 const phu = `<script>(function(){
-try{localStorage.length}catch(e){var m={};Object.defineProperty(window,"localStorage",{value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}}}})}
+var m=__LUU__;function ghi(){parent.postMessage({maLuu:m},"*")}
+try{localStorage.length}catch(e){Object.defineProperty(window,"localStorage",{value:{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v);ghi()},removeItem:function(k){delete m[k];ghi()},clear:function(){m={};ghi()}}})}
 var cu=0;function bao(){var c=Math.ceil(document.documentElement.getBoundingClientRect().height);if(Math.abs(c-cu)>2){cu=c;parent.postMessage({maHtml:c},"*")}}
 addEventListener("load",bao);document.addEventListener("DOMContentLoaded",function(){new ResizeObserver(bao).observe(document.documentElement);bao()});
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href");
@@ -17,15 +19,26 @@ const dau = ma.match(/^\s*<!doctype[^>]*>/i)?.[0] ?? "<!doctype html>";
 const kieu = nguyenTrang ? "" : "<style>body{margin:0;font:15px/1.5 Tahoma,Arial,sans-serif;color:#111}img,video,iframe{max-width:100%}</style>";
 const trang = dau + '<meta charset="utf-8">' + kieu + phu + ma.replace(/^\s*<!doctype[^>]*>/i, "");
 ---
-<iframe class="ma-html" title={ten} srcdoc={trang} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>
+<iframe class="ma-html" title={ten} data-ma={trang} data-khoa={khoa} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"></iframe>
 <style>
   .ma-html { display: block; width: 100%; height: 320px; border: 0; }
 </style>
 <script>
+  const khung = [...document.querySelectorAll<HTMLIFrameElement>("iframe.ma-html")];
+  const ngan = (f: HTMLIFrameElement) => "ma-html:" + f.dataset.khoa;
   addEventListener("message", (e) => {
+    const f = khung.find((x) => x.contentWindow === e.source);
+    if (!f) return;
     const cao = Number(e.data?.maHtml);
-    if (!cao) return;
-    for (const f of document.querySelectorAll<HTMLIFrameElement>("iframe.ma-html"))
-      if (f.contentWindow === e.source) f.style.height = `${Math.min(cao, 6000)}px`;
+    if (cao) f.style.height = `${Math.min(cao, 6000)}px`;
+    if (e.data?.maLuu) {
+      const s = JSON.stringify(e.data.maLuu);
+      try { if (s.length < 100000) localStorage.setItem(ngan(f), s); } catch { /* máy không cho lưu thì thôi */ }
+    }
   });
+  for (const f of khung) {
+    let luu = "{}";
+    try { luu = JSON.stringify(JSON.parse(localStorage.getItem(ngan(f)) || "{}") || {}); } catch { /* dữ liệu hỏng thì bắt đầu lại */ }
+    f.srcdoc = f.dataset.ma!.replace("__LUU__", () => luu.replace(/</g, "\\u003c"));
+  }
 </script>
