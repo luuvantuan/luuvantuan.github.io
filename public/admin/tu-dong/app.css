@@ -385,7 +385,7 @@ details.panel summary{cursor:pointer;font-weight:600}
 .od-kq{margin:4px 0 8px;font-size:12px;color:#17602d}.od-kq.xau{color:var(--bad);background:#fdf0ee;border-radius:6px;padding:7px 10px}
 #od-sdt .btn{height:auto;white-space:normal;text-align:left;margin-bottom:8px}.od-tra{margin:8px 0}.od-tong{font-size:14px;margin:8px 0 4px}.od-tong b{font-size:17px}.od-loi{color:var(--bad);font-weight:600;margin:6px 0}
 @media (max-width:700px){.od-m{grid-template-columns:minmax(0,1fr) 60px 32px}.od-m [data-o=n]{grid-column:1/-1}.od-m{border-bottom:1px solid var(--line);padding-bottom:8px}.od-m [data-o=p]{grid-column:1;grid-row:2}.od-m [data-o=q]{grid-column:2;grid-row:2}.od-m input{font-size:16px}}
-.ib-kenh{margin:4px 0 8px}.ib-kenh a{flex:none;color:var(--mut);text-decoration:none;padding:6px 12px;border-bottom:2px solid transparent;outline-offset:-3px}.ib-kenh a:hover{color:var(--fg)}.ib-kenh a.on{color:var(--pri);font-weight:600;border-bottom-color:var(--pri)}
+.ib-kenh{margin:4px 0 8px}.ib-kenh span{font-size:12px;font-weight:400;opacity:.75}.ib-kenh a{flex:none;color:var(--mut);text-decoration:none;padding:6px 12px;border-bottom:2px solid transparent;outline-offset:-3px}.ib-kenh a:hover{color:var(--fg)}.ib-kenh a.on{color:var(--pri);font-weight:600;border-bottom-color:var(--pri)}
 /* Chatbot: danh sách bot, trình tạo bot nhiều bước, khung thử (bot.js) */
 .bt-hai{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
 .bt-ed{display:grid;grid-template-columns:160px minmax(0,1fr) 320px;gap:16px;align-items:start}

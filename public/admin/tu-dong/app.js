@@ -1160,20 +1160,36 @@
   }
 
   const zalo = (c) => (c.phone ? `https://zalo.me/${esc(c.phone.replace(/^\+?84/, "0").replace(/\D/g, ""))}` : "");
+  // Danh bạ chia theo cách liên lạc được; một người có nhiều cách thì nằm ở nhiều thẻ
+  const LL = {
+    sdt: ["📞 Số điện thoại", (x) => x.gt("phone", ""), "Chưa có ai để lại số điện thoại. Khách đặt hàng là có số ngay."],
+    email: ["✉️ Email", (x) => x.gt("email", ""), "Chưa có ai có email."],
+    messenger: ["💙 Messenger", (x) => x.not("meta->>psid", "is", null), "Chưa có ai nhắn Trang Facebook."],
+    zalo: ["🔵 Zalo", (x) => x.not("meta->>zalo_id", "is", null), 'Chưa có ai nhắn Zalo OA. Nếu chưa nối thì vào <a href="#/ket-noi">Kết nối</a>. Người có số điện thoại vẫn bấm được nút Zalo ở thẻ Số điện thoại.'],
+  };
   async function contacts() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    const ll = Object.hasOwn(LL, q.get("ll") || "") ? q.get("ll") : "";
+    const toi = (k) => { const p = new URLSearchParams(q); p.delete("ll"); if (k) p.set("ll", k); return "#/khach" + (p.size ? "?" + p : ""); };
     const main = shell("khach", `<div class="head"><h1>Danh bạ</h1><div class="row"><button class="btn" id="imp">Nhập file</button><button class="btn" id="csv">Tải CSV</button><button class="btn primary" id="add">+ Thêm khách</button></div></div>
+      <div class="tabs ib-kenh">${[["", "Tất cả"], ...Object.entries(LL).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<a class="${ll === k ? "on" : ""}" href="${esc(toi(k))}">${t} <span data-dem="${k}"></span></a>`).join("")}</div>
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
         <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
         <input id="dm" type="number" min="0" placeholder="Điểm từ" class="w90" value="${esc(q.get("dm") || "")}" title="Điểm: đăng ký +5, xác nhận email +10, đặt hàng +20, thanh toán +50, mở thư +1, bấm link trong thư +3">
         <select id="sx" aria-label="Xếp theo">${[["", "Mới nhất"], ["ten", "Theo tên"], ["diem", "Theo điểm"]].map(([k, t]) => `<option value="${k}" ${(q.get("sx") || "") === k ? "selected" : ""}>${t}</option>`).join("")}</select></div><div id="list">Đang tải…</div>`);
-    let query = sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at, score", { count: "exact" }).eq("workspace_id", W()).is("deleted_at", null).order({ diem: "score", ten: "name" }[q.get("sx")] || "created_at", { ascending: q.get("sx") === "ten", nullsFirst: false }).limit(200);
     const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
-    if (s) query = query.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
-    if (q.get("st")) query = query.eq("status", q.get("st"));
-    if (q.get("tg")) query = query.contains("tags", [q.get("tg")]);
-    if (Number(q.get("dm")) > 0) query = query.gte("score", Number(q.get("dm")));
+    const loc = (x, k) => {
+      x = x.eq("workspace_id", W()).is("deleted_at", null);
+      if (s) x = x.or(`name.ilike.%${s}%,email.ilike.%${s}%,phone.ilike.%${s}%`);
+      if (q.get("st")) x = x.eq("status", q.get("st"));
+      if (q.get("tg")) x = x.contains("tags", [q.get("tg")]);
+      if (Number(q.get("dm")) > 0) x = x.gte("score", Number(q.get("dm")));
+      return k ? LL[k][1](x) : x;
+    };
+    // Số người ở mỗi thẻ, tính theo đúng bộ lọc đang chọn
+    for (const k of ["", ...Object.keys(LL)]) loc(sb.from("td_contacts").select("id", { count: "exact", head: true }), k).then((r) => { const el = $(`[data-dem="${k}"]`, main); if (el && r.count != null) el.textContent = r.count; });
+    const query = loc(sb.from("td_contacts").select("id, name, email, phone, status, tags, source, created_at, score, meta", { count: "exact" }), ll).order({ diem: "score", ten: "name" }[q.get("sx")] || "created_at", { ascending: q.get("sx") === "ten", nullsFirst: false }).limit(200);
     const { data: rows, count, error } = await query;
     if (error) return toast(error.message, true);
     // nhiệm vụ đang mở của từng người, việc gần hạn nhất đứng trước
@@ -1186,10 +1202,10 @@
     };
     $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><div class="bulk" id="bulk" hidden><b></b><button class="btn sm primary" data-b="cd">Cho vào chiến dịch</button><button class="btn sm" data-b="gan">Gắn nhãn</button><button class="btn sm" data-b="bo">Bỏ nhãn</button><button class="btn sm danger" data-b="xoa">Bỏ vào thùng rác</button></div><table class="tbl book"><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="Chọn tất cả khách đang hiện"></th><th>Tên</th><th>Liên lạc</th><th>Trạng thái</th>${q.get("sx") === "diem" ? "<th>Điểm</th>" : ""}<th>Nhãn</th><th>Nhiệm vụ</th><th></th></tr></thead><tbody>
       ${rows.map((c) => `<tr><td class="ck"><input type="checkbox" data-ck="${c.id}" aria-label="Chọn ${esc(cname(c))}"></td><td><a class="who" href="#/khach/${c.id}"><i class="av">${esc(initials(cname(c)))}</i><b>${esc(c.name || cname(c) || "(chưa có tên)")}</b></a></td>
-        <td>${[c.email, c.phone].filter(Boolean).map(esc).join(" · ")}</td><td>${pill(c.status)}</td>${q.get("sx") === "diem" ? `<td><b>${c.score || 0}</b></td>` : ""}
+        <td>${[c.phone, c.email, c.meta?.psid && "Messenger", c.meta?.zalo_id && "Zalo"].filter(Boolean).map(esc).join(" · ")}</td><td>${pill(c.status)}</td>${q.get("sx") === "diem" ? `<td><b>${c.score || 0}</b></td>` : ""}
         <td>${(c.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td class="nv">${nv(c)}</td>
-        <td class="right nw"><button class="btn sm" data-task="${c.id}">Nhiệm vụ</button> ${c.email ? `<button class="btn sm" data-mail="${c.id}">Email</button> ` : ""}${zalo(c) ? `<a class="btn sm" target="_blank" rel="noopener" href="${zalo(c)}">Zalo</a> ` : ""}<button class="btn sm" data-note="${c.id}">Ghi chú</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có khách nào${s || q.get("st") || q.get("tg") ? " khớp bộ lọc" : ""}.</div>`;
-    const apply = () => { const p = new URLSearchParams(); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); if (Number($("#dm").value) > 0) p.set("dm", $("#dm").value); if ($("#sx").value) p.set("sx", $("#sx").value); location.hash = "#/khach?" + p; };
+        <td class="right nw"><button class="btn sm" data-task="${c.id}">Nhiệm vụ</button> ${c.email ? `<button class="btn sm" data-mail="${c.id}">Email</button> ` : ""}${c.meta?.psid ? `<a class="btn sm" href="#/hop-thu/${c.id}?kenh=messenger">Messenger</a> ` : ""}${c.meta?.zalo_id ? `<a class="btn sm" href="#/hop-thu/${c.id}?kenh=zalo">Zalo</a> ` : zalo(c) ? `<a class="btn sm" target="_blank" rel="noopener" href="${zalo(c)}">Zalo</a> ` : ""}<button class="btn sm" data-note="${c.id}">Ghi chú</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty">${ll && !(s || q.get("st") || q.get("tg") || q.get("dm")) ? LL[ll][2] : `Chưa có khách nào${s || q.get("st") || q.get("tg") || q.get("dm") ? " khớp bộ lọc" : ""}.`}</div>`;
+    const apply = () => { const p = new URLSearchParams(); if (ll) p.set("ll", ll); if ($("#s").value) p.set("s", $("#s").value); if ($("#st").value) p.set("st", $("#st").value); if ($("#tg").value) p.set("tg", $("#tg").value); if (Number($("#dm").value) > 0) p.set("dm", $("#dm").value); if ($("#sx").value) p.set("sx", $("#sx").value); location.hash = "#/khach?" + p; };
     $("#s").addEventListener("change", apply); $("#st").addEventListener("change", apply); $("#tg").addEventListener("change", apply); $("#dm").addEventListener("change", apply); $("#sx").addEventListener("change", apply);
     $("#add").addEventListener("click", addContact);
     $("#list", main).addEventListener("click", (e) => {
@@ -1200,12 +1216,12 @@
     bindBulk(rows);
     $("#imp").addEventListener("click", importContacts);
     $("#csv").addEventListener("click", async () => {
-      const all = await must(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).is("deleted_at", null).order("created_at").limit(10000));
+      const all = await must((ll ? LL[ll][1] : (x) => x)(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).is("deleted_at", null)).order("created_at").limit(10000));
       const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const csv = "\ufeffTên,Email,SĐT,Trạng thái,Nhãn,Nguồn,Ngày đăng ký,Ngày xác nhận\n" + all.map((c) => [c.name, c.email, c.phone, STATUS[c.status]?.[0] || c.status, (c.tags || []).join(" "), c.source, c.created_at, c.confirmed_at].map(cell).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      a.download = `khach-hang-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `khach-hang-${ll ? ll + "-" : ""}${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     });
   }
