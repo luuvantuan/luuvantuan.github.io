@@ -1,0 +1,28 @@
+---
+// Trang nhỏ cho nút "Chia sẻ lên Facebook" của Bánh xe cuộc đời: Facebook lấy tên, lời và hình quẻ ở đây.
+// Không cho Google lập chỉ mục (64 trang ngắn giống nhau), khách bấm vào thì được mời lắc quẻ của mình.
+import Base from "../../layouts/Base.astro";
+import Window from "../../components/Window.astro";
+import { QUE, trangBanhXe } from "../../que";
+export const getStaticPaths = () => QUE.map((q) => ({ params: { so: String(q.so) }, props: { q } }));
+const { q } = Astro.props;
+---
+<Base rawTitle={`Mình lắc được quẻ ${q.ten}`} description={`${q.loi} Lắc thử quẻ của bạn xem sao.`} image={`/images/que/${q.so}.png`} hreflang={false} chiVi noindex>
+  <Window title={`Quẻ số ${q.so}`} icon="note">
+    <div class="que-cs">
+      <h1>{q.ten}</h1>
+      <div class="hao" aria-hidden="true">{[...q.hao].reverse().map((h) => <i class:list={{ am: h === "0" }}></i>)}</div>
+      <p class="loi">{q.loi}</p>
+      <p><a class="btn98 btn98-big" href={trangBanhXe} target="_self">🔮 Lắc quẻ của bạn</a></p>
+      <p><small>Chấm điểm bánh xe cuộc đời của mình rồi lắc, ra một trong 64 quẻ. Miễn phí, để vui và để soi lại mình.</small></p>
+    </div>
+  </Window>
+</Base>
+<style>
+  .que-cs { text-align: center; padding: 10px 0; }
+  .que-cs h1 { margin: 0 0 14px; font-size: 1.8rem; }
+  .hao { width: 170px; margin: 0 auto 16px; display: grid; gap: 9px; }
+  .hao i { height: 13px; background: #d97706; }
+  .hao .am { background: linear-gradient(90deg, #d97706 42%, transparent 42% 58%, #d97706 58%); }
+  .loi { font-size: 1.15rem; }
+</style>

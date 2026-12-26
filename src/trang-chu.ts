@@ -19,7 +19,7 @@ export function cacKhoi(vi: boolean): Khoi[] {
 export const laMa = (s = "") => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s);
 
 // Đường dẫn đẹp của từng ô tự viết: lấy từ tên ("Bánh xe cuộc đời" → banh-xe-cuoc-doi), không trùng bài blog hay trang có sẵn.
-const DA_CO = [...CO_SAN, "blog", "tag", "en", "es", "zh-hans", "zh-hant", "404", "huy-thu", "admin", "app", "go", "fonts", "icons", "images", "videos", "chinh-sach-quyen-rieng", "dieu-khoan", "xoa-du-lieu", "goc-tuoi-tho", "choi-game", "ket-ban",
+const DA_CO = [...CO_SAN, "blog", "tag", "en", "es", "zh-hans", "zh-hant", "404", "huy-thu", "que", "admin", "app", "go", "fonts", "icons", "images", "videos", "chinh-sach-quyen-rieng", "dieu-khoan", "xoa-du-lieu", "goc-tuoi-tho", "choi-game", "ket-ban",
   ...Object.keys(import.meta.glob("./content/blog/*.{md,mdx}")).map((f) => f.split("/").pop()!.replace(/\.mdx?$/, ""))];
 const duong = new Map<string, string>();
 // Ô đã có đường dẫn riêng được giữ chỗ trước, để đổi thứ tự ô không làm đổi link
