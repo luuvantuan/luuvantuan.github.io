@@ -1137,6 +1137,16 @@
       toast(`Đã cho ${n} người vào "${cp.name}"`); route();
     });
   }
+  // Gửi một thư cho những người đã tick: tạo đợt gửi nháp rồi mở ra soạn
+  async function guiNhom(list) {
+    const co = list.filter((c) => c.status === "dang-nhan" && c.email), cho = list.filter((c) => c.status === "cho-xac-nhan").length, huy = list.filter((c) => c.status === "da-huy").length, chua = list.length - co.length - cho - huy;
+    const vi = [chua && `${chua} người chưa đồng ý nhận thư`, cho && `${cho} người chưa bấm link xác nhận`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ");
+    const m = modal(co.length ? `Gửi email cho ${co.length}/${list.length} người` : "Chưa gửi hàng loạt được cho nhóm này", `${vi ? `<p>${co.length ? "Bỏ qua: " : ""}${vi}.</p>` : ""}<p class="muted">${co.length ? "Bấm Soạn thư để viết, xem lại rồi mới gửi." : "Thư hàng loạt chỉ gửi cho người đã đồng ý, để thư của shop không bị báo rác. Cần nhắn riêng ai thì bấm nút Email ở dòng của người đó."}</p>`, async () => {
+      const b = await must(sb.from("td_broadcasts").insert({ workspace_id: W(), name: `${co.length} người chọn từ Danh bạ ${new Date().toLocaleDateString("vi-VN")}`, subject: "", body: "Chào {ten},\n\n", contact_ids: co.map((c) => c.id) }).select("id").single());
+      location.hash = `#/hang-loat/${b.id}`;
+    }, "Soạn thư");
+    if (!co.length) $("button.primary", m).hidden = true;
+  }
   function bindBulk(rows) {
     const bar = $("#bulk"); if (!bar) return;
     const picked = () => $$("[data-ck]:checked").map((x) => rows.find((r) => r.id === Number(x.dataset.ck)));
@@ -1150,6 +1160,7 @@
         if (confirm(`Bỏ ${list.length} khách vào thùng rác? Chuỗi email đang chạy của họ sẽ dừng. Lấy lại được ở Thùng rác.`)) each(list, (c) => upd(c, { deleted_at: new Date().toISOString() })).then(route);
         return;
       }
+      if (k === "mail") { guiNhom(list).catch((err) => { console.error(err); toast(err.message, true); }); return; }
       if (k === "cd") { toCampaign(list).catch((err) => console.error(err)); return; }
       const add = k === "gan";
       modal(`${add ? "Gắn" : "Bỏ"} nhãn cho ${list.length} khách`, `<label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="t" required></label>${add ? '<p class="muted">Chiến dịch đang bật mà bắt đầu bằng nhãn này sẽ chạy cho các khách đã chọn.</p>' : ""}`, async (m) => {
@@ -1200,7 +1211,7 @@
       const tre = t.due_at && new Date(t.due_at) < new Date();
       return `<a href="#/khach/${c.id}" data-nv="${c.id}" class="${tre ? "late" : ""}">${esc(t.title)}${t.due_at ? " · " + new Date(t.due_at).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric" }) : ""}</a>${l.length > 1 ? ` <span class="muted">+${l.length - 1}</span>` : ""}`;
     };
-    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><div class="bulk" id="bulk" hidden><b></b><button class="btn sm primary" data-b="cd">Cho vào chiến dịch</button><button class="btn sm" data-b="gan">Gắn nhãn</button><button class="btn sm" data-b="bo">Bỏ nhãn</button><button class="btn sm danger" data-b="xoa">Bỏ vào thùng rác</button></div><table class="tbl book"><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="Chọn tất cả khách đang hiện"></th><th>Tên</th><th>Liên lạc</th><th>Trạng thái</th>${q.get("sx") === "diem" ? "<th>Điểm</th>" : ""}<th>Nhãn</th><th>Nhiệm vụ</th><th></th></tr></thead><tbody>
+    $("#list", main).innerHTML = rows.length ? `<div class="muted">${count} khách${count > 200 ? " (hiện 200 người mới nhất)" : ""}</div><div class="bulk" id="bulk" hidden><b></b><button class="btn sm primary" data-b="mail">Gửi email</button><button class="btn sm" data-b="cd">Cho vào chiến dịch</button><button class="btn sm" data-b="gan">Gắn nhãn</button><button class="btn sm" data-b="bo">Bỏ nhãn</button><button class="btn sm danger" data-b="xoa">Bỏ vào thùng rác</button></div><table class="tbl book"><thead><tr><th class="ck"><input type="checkbox" id="ckAll" aria-label="Chọn tất cả khách đang hiện"></th><th>Tên</th><th>Liên lạc</th><th>Trạng thái</th>${q.get("sx") === "diem" ? "<th>Điểm</th>" : ""}<th>Nhãn</th><th>Nhiệm vụ</th><th></th></tr></thead><tbody>
       ${rows.map((c) => `<tr><td class="ck"><input type="checkbox" data-ck="${c.id}" aria-label="Chọn ${esc(cname(c))}"></td><td><a class="who" href="#/khach/${c.id}"><i class="av">${esc(initials(cname(c)))}</i><b>${esc(c.name || cname(c) || "(chưa có tên)")}</b></a></td>
         <td>${[c.phone, c.email, c.meta?.psid && "Messenger", c.meta?.zalo_id && "Zalo"].filter(Boolean).map(esc).join(" · ")}</td><td>${pill(c.status)}</td>${q.get("sx") === "diem" ? `<td><b>${c.score || 0}</b></td>` : ""}
         <td>${(c.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td><td class="nv">${nv(c)}</td>
@@ -2655,7 +2666,7 @@
         <label class="f">Tên đợt (chỉ shop thấy)<input name="name" value="${esc(b.name)}" ${dis}></label>
         <label class="f">Tiêu đề thư<input name="subject" value="${esc(b.subject)}" ${dis} required></label>
         <label class="f">Nội dung<textarea name="body" rows="10" ${dis}>${esc(b.body)}</textarea><small>Gõ {ten} để chèn tên khách. Dòng trống để xuống đoạn. Link https:// tự bấm được.</small></label>
-        <div class="row"><label class="f grow">Gửi cho khách có nhãn (cách nhau dấu phẩy, để trống là tất cả)<input name="tags" value="${esc((b.tags || []).join(", "))}" ${dis}></label>
+        ${b.contact_ids ? `<p>Gửi cho những người anh đã chọn trong Danh bạ.</p>` : ""}<div class="row" ${b.contact_ids ? "hidden" : ""}><label class="f grow">Gửi cho khách có nhãn (cách nhau dấu phẩy, để trống là tất cả)<input name="tags" value="${esc((b.tags || []).join(", "))}" ${dis}></label>
           <label class="f">Điểm từ<input name="min" type="number" min="0" value="${b.min_score || 0}" style="width:100px" ${dis}></label></div>
         <p class="muted" id="cnt">Đang đếm người nhận…</p>
         ${locked ? "" : `<div class="row"><button class="btn">Lưu nháp</button><button type="button" class="btn" id="test">Gửi thử cho tôi</button><span class="grow"></span>
@@ -2677,6 +2688,7 @@
       const v = vals();
       let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).eq("status", "dang-nhan").is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
       if (v.tags.length) q = q.overlaps("tags", v.tags);
+      if (b.contact_ids) q = q.in("id", b.contact_ids);
       const { count: c } = await q;
       n = c || 0;
       $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} khách đã xác nhận nhận thư.` : `Sẽ gửi cho ${n} khách đã xác nhận nhận thư.${howLong(await quota)}`;
