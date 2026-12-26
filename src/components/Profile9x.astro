@@ -5,8 +5,8 @@ import Window from "./Window.astro";
 import { TX } from "../truongxua";
 import type { Lang } from "../i18n";
 
-interface Props { lang: Lang; phan: "ho-so" | "album"; ten?: string }
-const { lang, phan, ten } = Astro.props;
+interface Props { lang: Lang; phan: "ho-so" | "album"; ten?: string; icon?: string }
+const { lang, phan, ten, icon } = Astro.props;
 const s = TX[lang];
 type Row = { label: string; value: string };
 type Photo = { src: string; caption?: string; year?: string };
@@ -14,14 +14,14 @@ const profile = data.profile as Row[];
 const album = data.album as Photo[];
 ---
 {phan === "ho-so" && profile.length > 0 && (
-  <Window title={ten || s.profile} icon="letter">
+  <Window title={ten || s.profile} icon={icon || "letter"}>
     <dl class="profile9x" lang="vi">
       {profile.map((r) => (<><dt>{r.label}</dt><dd>{r.value}</dd></>))}
     </dl>
   </Window>
 )}
 {phan === "album" && album.length > 0 && (
-  <Window title={ten || s.album} icon="camera">
+  <Window title={ten || s.album} icon={icon || "camera"}>
     <div class="album">
       {album.map((p) => (
         <figure>

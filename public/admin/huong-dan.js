@@ -5,6 +5,8 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Đổi chỗ các ô", `Mở <a href="#/trang-chu">Trang chủ</a>, nắm ⠿ kéo lên xuống.`],
       ["Ẩn một ô", "Bỏ tick <b>Hiện</b>. Tick lại là ô quay về."],
       ["Thêm ô mới", "Bấm <b>+ Thêm ô</b>, chọn Chữ, Ảnh, Video hoặc Nút mời rồi điền."],
+      ["Dán mã HTML", "Bấm <b>+ Thêm ô</b>, chọn <b>Mã HTML</b>, đặt tên, dán cả mã vào ô Nội dung rồi Lưu."],
+      ["Đổi hình nhỏ", `Ô trên trang chủ: bấm tên ô, chọn <b>Hình nhỏ</b> hoặc <b>Tải hình của mình</b> (ảnh nào cũng được, kể cả hình anh tự làm sau này). Biểu tượng menu: mở <a href="#/settings">Cài đặt</a>, mục <b>Hình trên trang chủ</b> của từng nút.`],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],
       ["Đưa lên web", "Bấm <b>Lưu và đưa lên web</b>. Chưa bấm thì web chưa đổi, bản đang sửa vẫn giữ trên máy anh."],
       ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/settings">Cài đặt</a>. Nút menu và nút chân trang (Facebook, TikTok…) kéo ⠿ để đổi chỗ, bỏ tick <b>Hiện trên web</b> để ẩn.`],

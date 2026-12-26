@@ -3022,6 +3022,7 @@
           <button class="btn small" type="button" data-remove title="Xoá nút">🗑</button>
         </div>
         <label class="checkbox"><input type="checkbox" data-m="an" ${m.an ? "" : "checked"} /> Hiện trên web</label>
+        ${withHighlight ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label>Hình trên trang chủ <select data-m="icon">${[["", "Tự chọn theo link"], ["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"], ...((m.icon || "").startsWith("/") ? [[m.icon, "Ảnh của anh"]] : [])].map(([v, t]) => `<option value="${esc(v)}" ${(m.icon || "") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${(m.icon || "").startsWith("/") ? `<img src="${esc(mediaSrc(m.icon))}" alt="" width="32" height="32" style="object-fit:contain">` : ""}<button class="btn small" type="button" data-hinh>Tải hình của mình</button></div>` : ""}
         ${withHighlight ? `<label class="checkbox"><input type="checkbox" data-m="highlight" ${m.highlight ? "checked" : ""} /> Làm nổi (nút màu)</label>` : ""}
         <details><summary>Tên bằng ngôn ngữ khác</summary>
           <div style="display:grid;gap:6px;margin-top:6px">${LANGS.map((l) => `<label>${esc(l.label)}<br /><input data-lang="${l.code}" maxlength="30" value="${esc(m.i18n?.[l.code] || "")}" placeholder="Để trống: dùng tên tiếng Việt" style="width:100%" /></label>`).join("")}</div>
@@ -3038,6 +3039,7 @@
       $$("[data-lang]", row).forEach((input) => input.addEventListener("input", () => {
         items[i].i18n = { ...items[i].i18n, [input.dataset.lang]: input.value };
       }));
+      $("[data-hinh]", row)?.addEventListener("click", () => openImageDialog(null, (p) => { items[i].icon = p; renderMenuRows(boxId, items, withHighlight); }));
       $("[data-remove]", row).addEventListener("click", () => {
         const [x] = items.splice(i, 1);
         if (x.label.trim() || x.url.trim()) menuRac.unshift({ o: withHighlight ? "menu" : "chan", v: x });
@@ -3059,6 +3061,7 @@
   // Dòng để trống hoàn toàn thì bỏ qua.
   const readMenu = (list = menuItems) => list.filter((m) => m.label.trim() || m.url.trim()).map((m) => {
     const item = { label: m.label.trim(), url: safeUrl(m.url), i18n: Object.fromEntries(Object.entries(m.i18n || {}).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)) };
+    if (m.icon) item.icon = m.icon;
     if (m.highlight) item.highlight = true;
     if (m.an) item.an = true;
     return item;

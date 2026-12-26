@@ -25,6 +25,11 @@ window.TrangChuUI = (h) => {
   let d, moc, sha, mo = "", ban = false;
   const chep = (x) => JSON.parse(JSON.stringify(x)), chuoi = (x) => JSON.stringify(x, null, 2) + "\n", ds = (id) => d[DS[id][0]][DS[id][1]];
   const tenO = (k) => (CO[k.id] ? k.ten || CO[k.id][0] : k.ten || "Ô mới chưa đặt tên"), doi = () => Object.keys(FILE).filter((f) => chuoi(d[f]) !== moc[f]);
+  const laMa = (s) => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s || "");
+  // Hình mặc định của ô có sẵn (đúng với src/views/Home.astro)
+  const MAC_DINH = { "gioi-thieu": "lamp", "bai-viet": "notebook", "ho-so": "letter", album: "camera", "tuoi-tho": "cassette", "luu-but": "letter", "truong-xua": "bag", "cua-hang": "shop" };
+  const oHinh = (k) => { const rieng = (k.icon || "").startsWith("/"), chon = rieng ? "anh" : k.icon || (CO[k.id] ? "" : "note");
+    return `<div class="tc-hang"><label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${CO[k.id] ? `<option value="">Mặc định (${ICON.find(([v]) => v === MAC_DINH[k.id])?.[1] || "có sẵn"})</option>` : ""}${rieng ? `<option value="${esc(k.icon)}" selected>Ảnh của anh</option>` : ""}${ICON.map(([v, t]) => `<option value="${v}" ${chon === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${rieng ? `<img src="${esc(mediaSrc(k.icon))}" alt="" width="40" height="40" style="object-fit:contain">` : ""}<button type="button" class="btn small" data-hinh>Tải hình của mình</button></div>`; };
   const maYt = (u) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))[\w-]{11}/.test(u || "");
   const linkOk = (u) => /^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)|#|mailto:|tel:)/i.test(String(u || "").trim());
 
@@ -62,10 +67,12 @@ window.TrangChuUI = (h) => {
   }
   function than(k) {
     if (CO[k.id]) return `<p class="hint">${CO[k.id][1]}</p>${o("Tên ô trên web", "ten", k.ten, `maxlength="60" placeholder="${esc(CO[k.id][0])}"`)}
+      ${oHinh(k)}
       ${CO[k.id][2] ? `<label class="tc-f">Lời mời<textarea class="textarea" data-k="chu" rows="2" maxlength="400" placeholder="Để trống là dùng lời có sẵn">${esc(k.chu || "")}</textarea></label>${o("Chữ trên nút", "nut", k.nut, 'maxlength="40" placeholder="Để trống là dùng chữ có sẵn"')}` : ""}
       ${DS[k.id] ? danhSach(k.id) : ""}<p class="hint">Tên và lời sửa ở đây dùng cho trang tiếng Việt.</p>`;
-    return `<div class="tc-hang">${o("Tên ô", "ten", k.ten, 'maxlength="60"')}<label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${ICON.map(([v, t]) => `<option value="${v}" ${(k.icon || "note") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
-      <label class="tc-f">Nội dung (cách một dòng trống là sang đoạn mới)<textarea class="textarea" data-k="chu" rows="5" maxlength="4000">${esc(k.chu || "")}</textarea></label>
+    return `${o("Tên ô", "ten", k.ten, 'maxlength="60"')}${oHinh(k)}
+      <label class="tc-f">Nội dung: gõ chữ (cách một dòng trống là sang đoạn mới) hoặc dán cả mã HTML<textarea class="textarea" data-k="chu" rows="${laMa(k.chu) ? 12 : 5}" ${laMa(k.chu) ? 'spellcheck="false" style="font-family:monospace;font-size:12px"' : ""}>${esc(k.chu || "")}</textarea></label>
+      ${laMa(k.chu) ? `<p class="hint">Đang là mã HTML (${k.chu.length.toLocaleString("vi-VN")} ký tự), lên web sẽ chạy trong một khung riêng.${/<html[\s>]/i.test(k.chu) && !/<\/html>/i.test(k.chu) ? " <b>Mã này bị thiếu phần cuối, xoá ô này đi rồi dán lại cả mã.</b>" : ""}</p>` : ""}
       <div class="tc-hang"><button type="button" class="tc-anh lon" data-anh>${k.anh ? `<img src="${esc(mediaSrc(k.anh))}" alt="">` : "+ Ảnh"}</button>${k.anh ? `${o("Mô tả ảnh", "alt", k.alt, 'maxlength="160"')}<button type="button" class="btn small" data-boanh>Gỡ ảnh</button>` : ""}</div>
       ${o("Link video YouTube (không bắt buộc)", "video", k.video, 'placeholder="https://www.youtube.com/watch?v=…"')}
       <div class="tc-hang">${o("Chữ trên nút (không bắt buộc)", "nut", k.nut, 'maxlength="40"')}${o("Bấm nút thì mở", "link", k.link, 'placeholder="https://… hoặc /ten-bai/"')}</div>
@@ -118,7 +125,7 @@ window.TrangChuUI = (h) => {
       else if (t.dataset.k) { const v = t.type === "checkbox" ? t.checked : t.value; if (v) k[t.dataset.k] = v; else delete k[t.dataset.k]; if (t.dataset.k === "ten") $(".tc-ten b", t.closest(".tc-o")).textContent = tenO(k); }
       else return; nutLuu();
     });
-    B.addEventListener("change", (e) => { if (!e.target.matches("[data-hien]")) return; const k = kh(e); if (e.target.checked) delete k.an; else k.an = true; ve(); });
+    B.addEventListener("change", (e) => { if (e.target.matches('[data-k="icon"], [data-k="chu"]')) return ve(); if (!e.target.matches("[data-hien]")) return; const k = kh(e); if (e.target.checked) delete k.an; else k.an = true; ve(); });
     B.addEventListener("click", (e) => {
       const k = kh(e), c = (s) => e.target.closest(s); if (!k) return; const dong = c(".tc-d");
       if (c("[data-mo]")) { mo = mo === k.id ? "" : k.id; ve(); }
@@ -128,6 +135,7 @@ window.TrangChuUI = (h) => {
       else if (c("[data-themds]")) { ds(k.id).push(Object.fromEntries(DS[k.id][3].map(([x]) => [x, ""]))); ve(); $$(".tc-d", B).at(-1)?.querySelector("input")?.focus(); }
       else if (c("[data-anhds]")) openImageDialog(null, (p, alt) => { const r = ds(k.id)[+dong.dataset.i]; r.src = p; r.caption ||= alt; ve(); });
       else if (c("[data-anh]")) openImageDialog(null, (p, alt) => { k.anh = p; k.alt ||= alt; ve(); });
+      else if (c("[data-hinh]")) openImageDialog(null, (p) => { k.icon = p; ve(); });
       else if (c("[data-boanh]")) { delete k.anh; delete k.alt; ve(); }
     });
     $("#tc-rac").addEventListener("click", (e) => {
@@ -137,9 +145,9 @@ window.TrangChuUI = (h) => {
       ve(); toast(`Đã đưa "${tenRac(r)}" về lại, nhớ bấm Lưu`);
     });
     $("#tc-them").addEventListener("click", () => {
-      const f = openDialog("Thêm ô mới", `<div class="tc-mau">${[["chu", "Chữ", "Lời nhắn, thông báo"], ["anh", "Ảnh", "Một ảnh và vài dòng"], ["video", "Video", "Video YouTube của anh"], ["nut", "Nút mời", "Lời mời kèm nút bấm"]].map(([v, t, g]) => `<button type="button" data-mau="${v}"><b>${t}</b><span>${g}</span></button>`).join("")}</div>`, `<button class="btn" value="cancel" formnovalidate>Đóng</button>`);
-      f.addEventListener("click", (e) => { const m = e.target.closest("[data-mau]")?.dataset.mau; if (!m) return; const k = { id: ma(), loai: "tu-viet", icon: { chu: "note", anh: "camera", video: "cassette", nut: "letter" }[m] }; d.tc.khoi.unshift(k); mo = k.id; closeDialog(); ve();
-        const x = $(`.tc-o[data-id="${k.id}"]`); x.scrollIntoView({ block: "center" }); $(`[data-k=ten]`, x).focus({ preventScroll: true }); if (m === "anh") $("[data-anh]", x).click(); });
+      const f = openDialog("Thêm ô mới", `<div class="tc-mau">${[["chu", "Chữ", "Lời nhắn, thông báo"], ["anh", "Ảnh", "Một ảnh và vài dòng"], ["video", "Video", "Video YouTube của anh"], ["nut", "Nút mời", "Lời mời kèm nút bấm"], ["ma", "Mã HTML", "Dán mã vào là chạy"]].map(([v, t, g]) => `<button type="button" data-mau="${v}"><b>${t}</b><span>${g}</span></button>`).join("")}</div>`, `<button class="btn" value="cancel" formnovalidate>Đóng</button>`);
+      f.addEventListener("click", (e) => { const m = e.target.closest("[data-mau]")?.dataset.mau; if (!m) return; const k = { id: ma(), loai: "tu-viet", icon: { chu: "note", anh: "camera", video: "cassette", nut: "letter", ma: "floppy" }[m] }; d.tc.khoi.unshift(k); mo = k.id; closeDialog(); ve();
+        const x = $(`.tc-o[data-id="${k.id}"]`); x.scrollIntoView({ block: "center" }); $(`[data-k=ten]`, x).focus({ preventScroll: true }); if (m === "anh") $("[data-anh]", x).click(); if (m === "ma") $("[data-k=chu]", x).placeholder = "Dán mã HTML vào đây"; });
     });
     $("#tc-luu").addEventListener("click", luu);
     $("#tc-bo").addEventListener("click", () => { if (!confirm("Bỏ hết thay đổi chưa lưu, quay về bản đang trên web?")) return; try { localStorage.removeItem(NHAP); } catch { /* không sao */ } mo_(); });

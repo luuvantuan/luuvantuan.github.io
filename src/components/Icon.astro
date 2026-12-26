@@ -1,0 +1,13 @@
+---
+// Hình nhỏ của ô và nút: tên một hình pixel (src/retro.ts) hoặc đường dẫn ảnh anh tự tải lên (/images/…).
+import Pixel from "./Pixel.astro";
+import Logo from "./Logo.astro";
+import { ICONS } from "../retro";
+
+interface Props { icon: string; size: number }
+const { icon, size } = Astro.props;
+---
+{icon.startsWith("/")
+  ? <img src={icon} width={size} height={size} alt="" style="object-fit:contain;flex:none" />
+  : icon === "lamp" ? <Logo size={size} />
+  : <Pixel art={ICONS[icon] ?? ICONS.floppy} size={size} />}

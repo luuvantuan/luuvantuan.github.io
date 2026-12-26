@@ -7,10 +7,10 @@ import settings from "../data/settings.json";
 import { getPosts } from "../utils";
 import { LANGS, LANG_INFO, T, localize, splitPath } from "../i18n";
 import Window from "../components/Window.astro";
-import Pixel from "../components/Pixel.astro";
+import Icon from "../components/Icon.astro";
 import Toys from "../components/Toys.astro";
 import TapeDeck from "../components/TapeDeck.astro";
-import { ICONS, RETRO, iconFor } from "../retro";
+import { RETRO, iconFor } from "../retro";
 import Guestbook from "../components/Guestbook.astro";
 import Cassette from "../components/Cassette.astro";
 import tape from "../data/cat-xet.json";
@@ -41,10 +41,10 @@ const r = RETRO[lang];
 const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 // Biểu tượng trên "màn hình": chính là các link trong menu (Quản trị → Cài đặt).
-type Link = { label: string; url: string; an?: boolean; i18n?: Record<string, string> };
+type Link = { label: string; url: string; an?: boolean; icon?: string; i18n?: Record<string, string> };
 const icons = ((settings as { menu?: Link[] }).menu ?? []).filter((m) => !m.an).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
-  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: iconFor(m.url) };
+  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: m.icon || iconFor(m.url) };
 });
 const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
@@ -77,7 +77,7 @@ const jsonLd = {
 const hasTracks = tape.bai.length > 0;
 // Trường cũ của anh Tuấn (src/data/hoso9x.json), hiện trong cửa sổ "Trường xưa"
 // Thứ tự, ẩn hiện, tên và chữ từng ô: Quản trị → Trang chủ (src/data/trang-chu.json). Chữ sửa ở đó chỉ dùng cho trang tiếng Việt.
-const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id }) as typeof k);
+const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon }) as typeof k);
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
@@ -91,7 +91,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
     <nav class="desk-icons" aria-label={t.nav.main}>
       {icons.map((i) => (
         <a class="desk-icon" href={i.href} target={i.external ? "_blank" : "_self"} rel={i.external ? "noopener" : undefined}>
-          <Pixel art={ICONS[i.icon]} size={40} />
+          <Icon icon={i.icon} size={40} />
           <span>{i.text}</span>
         </a>
       ))}
@@ -101,7 +101,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
       {khoi.map((k) => {
         switch (k.id) {
           case "gioi-thieu": return (
-          <Window title={k.ten || heading || SITE.title} icon="lamp">
+          <Window title={k.ten || heading || SITE.title} icon={k.icon || "lamp"}>
             <section class="intro hero98">
               <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
               <p class="buddy">
@@ -116,7 +116,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           );
           case "bai-viet": return (
           years.length > 0 && (
-            <Window title={k.ten || r.posts} icon="notebook" class="posts-win">
+            <Window title={k.ten || r.posts} icon={k.icon || "notebook"} class="posts-win">
               {years.map((year) => (
                 <>
                   <h2 class="year">{year}</h2>
@@ -127,9 +127,9 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           )
           );
           case "ho-so":
-          case "album": return <Profile9x lang={lang} phan={k.id} ten={k.ten} />;
+          case "album": return <Profile9x lang={lang} phan={k.id} ten={k.ten} icon={k.icon} />;
           case "tuoi-tho": return (
-          <Window title={k.ten || r.toys} icon="cassette" paper={false} id="goc-tuoi-tho">
+          <Window title={k.ten || r.toys} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho">
             <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
             <BrickGame lang={lang} />
             <TankGame lang={lang} />
@@ -140,12 +140,12 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           </Window>
           );
           case "luu-but": return (
-          <Window title={k.ten || x.gb} icon="letter" id="luu-but">
+          <Window title={k.ten || x.gb} icon={k.icon || "letter"} id="luu-but">
             <Guestbook lang={lang} />
           </Window>
           );
           case "truong-xua": return (
-          <Window title={k.ten || x.schools} icon="bag" id="truong-xua">
+          <Window title={k.ten || x.schools} icon={k.icon || "bag"} id="truong-xua">
             <span id="ket-ban"></span>
             {schools.length > 0 && (
               <>
@@ -162,7 +162,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           </Window>
           );
           case "cua-hang": return (
-          <Window title={k.ten || SHOP[lang].title} icon="shop" id="cua-hang">
+          <Window title={k.ten || SHOP[lang].title} icon={k.icon || "shop"} id="cua-hang">
             <p class="friends">{k.chu || SHOP[lang].text}</p>
             <p><a class="btn98 btn98-big" href={SHOP_URL} target="_blank" rel="noopener">★ {k.nut || SHOP[lang].btn}</a></p>
           </Window>
