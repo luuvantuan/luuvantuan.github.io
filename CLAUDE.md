@@ -21,6 +21,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Ô "Nhận thư từ Tuấn" trong Lưu bút tick sẵn (anh dặn 19/12/2026):** ai không muốn nhận thì tự bỏ tick. Mọi thư gửi người viết lưu bút phải có link huỷ nhận.
 - **Lưu bút chống gửi dồn (anh quyết 24/12/2026):** spam thì chặn và báo, không spam thì cho gửi. Giữ nguyên các giới hạn trên Supabase (10 phút một lần, 3 lần một ngày, cả trang 30 lưu bút / 10 phút).
 - **Tự làm SEO cho mọi thứ thêm lên web (anh dặn 26/12/2026: "tu dong seo cai nay luon", "luu lai"):** thêm app, ô, trang hay bài mới thì phải có luôn đường dẫn đẹp, tiêu đề, mô tả, dữ liệu có cấu trúc và nằm trong sitemap, không đợi anh nhắc.
+- **Mặc định đẩy lên luôn (anh dặn 26/12/2026: "mac dinh day len luon nhe"):** việc anh nhờ làm xong, đã thử và dựng web không lỗi, thì commit rồi đẩy lên `main` luôn, không hỏi lại; xong báo kết quả trên web.
 - **Giữ giao diện 9x (anh dặn 19/12/2026):** sửa tính năng thì giữ nguyên giao diện "thế giới 9x" hiện có, không làm lại giao diện khi anh chưa bảo.
 - **Không ăn vào hạn mức Claude Code của anh (anh dặn 17/12/2026):** Claude Duet (trên đám mây) không được dùng hạn mức Claude Code thường của anh. Sắp chạm giới hạn thì đẩy hết việc lên GitHub, ghi việc đang làm, nhánh, bước kế tiếp vào mục "Tình hình hiện tại" bên dưới, rồi dừng để Claude Code trên máy anh làm tiếp.
 - **Mọi điều anh dặn đều ghi vào đây (anh dặn 19/12/2026):** quy tắc mới anh đưa thì thêm ngay vào mục này trong cùng đợt việc, để Claude trên máy anh cũng biết.
