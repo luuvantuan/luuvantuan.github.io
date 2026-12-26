@@ -1137,14 +1137,17 @@
       toast(`Đã cho ${n} người vào "${cp.name}"`); route();
     });
   }
-  // Gửi một thư cho những người đã tick: tạo đợt gửi nháp rồi mở ra soạn
+  // Gửi một thư cho những người đã tick: vào thẳng màn soạn. Học viên trang học thì gửi được cả khi chưa tick đồng ý (máy chủ kiểm lại, migration 51)
   async function guiNhom(list) {
-    const co = list.filter((c) => c.status === "dang-nhan" && c.email), cho = list.filter((c) => c.status === "cho-xac-nhan").length, huy = list.filter((c) => c.status === "da-huy").length, chua = list.length - co.length - cho - huy;
-    const vi = [chua && `${chua} người chưa đồng ý nhận thư`, cho && `${cho} người chưa bấm link xác nhận`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ");
-    const m = modal(co.length ? `Gửi email cho ${co.length}/${list.length} người` : "Chưa gửi hàng loạt được cho nhóm này", `${vi ? `<p>${co.length ? "Bỏ qua: " : ""}${vi}.</p>` : ""}<p class="muted">${co.length ? "Bấm Soạn thư để viết, xem lại rồi mới gửi." : "Thư hàng loạt chỉ gửi cho người đã đồng ý, để thư của shop không bị báo rác. Cần nhắn riêng ai thì bấm nút Email ở dòng của người đó."}</p>`, async () => {
+    const co = list.filter((c) => c.email && (c.status === "dang-nhan" || (["chi-luu", "cho-xac-nhan"].includes(c.status) && (c.tags || []).includes("thanh-vien-hoc")))), bo = list.length - co.length;
+    const soan = async () => {
       const b = await must(sb.from("td_broadcasts").insert({ workspace_id: W(), name: `${co.length} người chọn từ Danh bạ ${new Date().toLocaleDateString("vi-VN")}`, subject: "", body: "Chào {ten},\n\n", contact_ids: co.map((c) => c.id) }).select("id").single());
       location.hash = `#/hang-loat/${b.id}`;
-    }, "Soạn thư");
+    };
+    if (!bo) return soan();
+    const khong = list.filter((c) => !c.email).length, huy = list.filter((c) => c.email && c.status === "da-huy").length, chua = bo - khong - huy;
+    const vi = [khong && `${khong} người không có email`, chua && `${chua} người chưa đồng ý nhận thư`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ");
+    const m = modal(co.length ? `Gửi email cho ${co.length}/${list.length} người` : "Chưa gửi được cho nhóm này", `<p>${co.length ? "Bỏ qua: " : ""}${vi}.</p>`, soan, "Soạn thư");
     if (!co.length) $("button.primary", m).hidden = true;
   }
   function bindBulk(rows) {
@@ -2686,12 +2689,13 @@
     };
     const count = async () => {
       const v = vals();
-      let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).eq("status", "dang-nhan").is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
+      let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
+      q = b.contact_ids ? q.or("status.eq.dang-nhan,and(status.in.(chi-luu,cho-xac-nhan),tags.cs.{thanh-vien-hoc})") : q.eq("status", "dang-nhan");
       if (v.tags.length) q = q.overlaps("tags", v.tags);
       if (b.contact_ids) q = q.in("id", b.contact_ids);
       const { count: c } = await q;
       n = c || 0;
-      $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} khách đã xác nhận nhận thư.` : `Sẽ gửi cho ${n} khách đã xác nhận nhận thư.${howLong(await quota)}`;
+      $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} người nhận được thư.` : `Sẽ gửi cho ${n} người.${howLong(await quota)}`;
     };
     count();
     f.elements.tags.addEventListener("change", count); f.elements.min.addEventListener("change", count);
