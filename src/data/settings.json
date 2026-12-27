@@ -52,6 +52,16 @@
       }
     },
     {
+      "label": "Trò chơi",
+      "url": "/#choi-game",
+      "i18n": {
+        "en": "Game",
+        "zh-hans": "游戏",
+        "zh-hant": "遊戲",
+        "es": "Juego"
+      }
+    },
+    {
       "label": "Lưu bút",
       "url": "/#luu-but",
       "i18n": {
@@ -62,14 +72,9 @@
       }
     },
     {
-      "label": "Trò chơi",
-      "url": "/#choi-game",
-      "i18n": {
-        "en": "Game",
-        "zh-hans": "游戏",
-        "zh-hant": "遊戲",
-        "es": "Juego"
-      }
+      "label": "BXCĐ",
+      "url": "https://luuvantuan.com/banh-xe-cuoc-doi/",
+      "i18n": {}
     },
     {
       "label": "Trường xưa",
@@ -105,6 +110,16 @@
       }
     },
     {
+      "label": "Trò chơi",
+      "url": "/#choi-game",
+      "i18n": {
+        "en": "Game",
+        "zh-hans": "游戏",
+        "zh-hant": "遊戲",
+        "es": "Juego"
+      }
+    },
+    {
       "label": "Lưu bút",
       "url": "/#luu-but",
       "i18n": {
@@ -115,14 +130,9 @@
       }
     },
     {
-      "label": "Trò chơi",
-      "url": "/#choi-game",
-      "i18n": {
-        "en": "Game",
-        "zh-hans": "游戏",
-        "zh-hant": "遊戲",
-        "es": "Juego"
-      }
+      "label": "BXCĐ",
+      "url": "https://luuvantuan.com/banh-xe-cuoc-doi/",
+      "i18n": {}
     },
     {
       "label": "Trường xưa",
@@ -197,5 +207,6 @@
         "es": "Instagram"
       }
     }
-  ]
+  ],
+  "menuRac": []
 }
