@@ -421,6 +421,7 @@ dialog::backdrop { background: rgba(31, 29, 26, .45); }
 .media-item:hover { border-color: var(--line-strong); }
 .media-item.sel { border-color: var(--accent); }
 .media-item img, .media-item video { width: 100%; aspect-ratio: 1; object-fit: cover; background: #f1ede6; display: block; }
+.media-nhac { display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: #f1ede6; font-size: 48px; }
 .media-meta { font-size: 11.5px; color: var(--muted); padding: 6px 8px; line-height: 1.4; word-break: break-all; }
 .link-pick { display: grid; gap: 4px; max-height: 160px; overflow: auto; }
 .dlg-tabs { padding: 0; }

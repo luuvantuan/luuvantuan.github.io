@@ -19,6 +19,8 @@
   const DICH_DIR = "src/content/dich";
   const IMAGES_DIR = "public/images";
   const VIDEOS_DIR = "public/videos";
+  const MUSIC_DIR = "public/music";
+  const TAPE_FILE = "src/data/cat-xet.json"; // bài của băng cát-xét ở trang chủ
   const TOPICS_FILE = "src/data/topics.json";
   const SITE_URL = "https://luuvantuan.com";
   const SITE_NAME = "Lưu Văn Tuấn";
@@ -28,6 +30,7 @@
   const SECRETS_URL = "https://supabase.com/dashboard/project/gncrtwkdjihtwyfnudxw/functions/secrets";
   const FORGOT_URL = "https://hoc.luuvantuan.com/forgot-password";
   const MAX_UPLOAD_MB = 3; // giữ nhỏ cho nhanh (file đi qua hàm Supabase dưới dạng base64)
+  const MAX_MUSIC_MB = 6; // một bài nhạc 128 kbps dài khoảng 6 phút
   const MAX_IMAGE_SIDE = 2000; // ảnh lớn hơn sẽ được thu nhỏ trước khi tải lên
   const OLD_TOKEN_KEY = "lvt-admin-token"; // cách đăng nhập cũ (token trên trình duyệt) — tự chuyển lên máy chủ rồi xoá
   const LANGS = [
@@ -288,14 +291,15 @@
       if (m) (state.trans[m[2]] ||= {})[m[1]] = { path: f.path, sha: f.sha };
     }
     state.media = files
-      .filter((f) => f.path.startsWith(IMAGES_DIR + "/") || f.path.startsWith(VIDEOS_DIR + "/"))
+      .filter((f) => f.path.startsWith(IMAGES_DIR + "/") || f.path.startsWith(VIDEOS_DIR + "/") || f.path.startsWith(MUSIC_DIR + "/"))
+      .filter((f) => !f.path.startsWith(IMAGES_DIR + "/que/")) // 64 hình quẻ do máy vẽ, không để lẫn vào thư viện
       .filter((f) => !/\/\.gitkeep$/.test(f.path))
       .map((f) => ({
         path: f.path,
         public: f.path.replace(/^public/, ""),
         sha: f.sha,
         size: f.size,
-        kind: f.path.startsWith(VIDEOS_DIR) ? "video" : "image",
+        kind: f.path.startsWith(VIDEOS_DIR) ? "video" : f.path.startsWith(MUSIC_DIR) ? "audio" : "image",
       }));
     state.rac = files.map((f) => ({ ...f, m: f.path.match(/^thung-rac\/(\d+)\/(.+)$/) })).filter((f) => f.m).map((f) => ({ path: f.path, sha: f.sha, size: f.size, luc: Number(f.m[1]), cu: f.m[2] })).sort((a, b) => b.luc - a.luc);
     const posts = await Promise.all(
@@ -677,7 +681,7 @@
             <a href="#/posts?published"><b>${by("published").length}</b>bài đã đăng</a>
             <a href="#/posts?draft"><b>${by("draft").length}</b>bản nháp</a>
             <a href="#/posts?scheduled"><b>${scheduled.length}</b>bài hẹn giờ</a>
-            <a href="#/media"><b>${state.media.length}</b>ảnh &amp; video</a>
+            <a href="#/media"><b>${state.media.length}</b>ảnh, video, nhạc</a>
             <a href="#/luu-but" id="lb-dash"><b>${state.lbPending ?? "…"}</b>lưu bút chờ duyệt</a>
             <a href="#/posts"><b>${nTrans}</b>bản dịch</a>
           </div>
@@ -1932,13 +1936,14 @@
   }
 
   async function uploadMedia(file, dir, publicDir) {
-    if (file.size > MAX_UPLOAD_MB * 1048576) throw new Error(`File ${fmtSize(file.size)}, vượt quá ${MAX_UPLOAD_MB}MB.`);
+    const max = dir === MUSIC_DIR ? MAX_MUSIC_MB : MAX_UPLOAD_MB;
+    if (file.size > max * 1048576) throw new Error(`File ${fmtSize(file.size)}, vượt quá ${max}MB.`);
     const name = mediaName(file);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const res = await putFile(`${dir}/${name}`, bytesToB64(bytes), `Tải lên: ${name}`);
     const publicPath = `${publicDir}/${name}`;
     localMedia.set(publicPath, URL.createObjectURL(file));
-    state.media.unshift({ path: `${dir}/${name}`, public: publicPath, sha: res.content.sha, size: file.size, kind: dir === VIDEOS_DIR ? "video" : "image" });
+    state.media.unshift({ path: `${dir}/${name}`, public: publicPath, sha: res.content.sha, size: file.size, kind: dir === VIDEOS_DIR ? "video" : dir === MUSIC_DIR ? "audio" : "image" });
     return { publicPath, commit: res.commit.sha };
   }
 
@@ -2081,6 +2086,10 @@
   // ===== Thư viện Media =====
   const usedIn = (m) => (state.posts || []).filter((p) => p.body.includes(m.public) || p.data.image === m.public);
 
+  // Băng cát-xét đọc lại từ kho mỗi lần cần, để không đè lên chỗ vừa sửa ở mục Trang chủ
+  const docBang = async () => JSON.parse(b64ToText((await getFile(TAPE_FILE)).content));
+  const laNhac = (f) => f.type.startsWith("audio/") || /\.(mp3|m4a)$/i.test(f.name);
+
   function renderMedia() {
     editor = null;
     const items = state.media.filter((m) => state.mediaFilter === "all" || m.kind === state.mediaFilter);
@@ -2091,17 +2100,17 @@
       <div id="deploy-slot">${deployHtml()}</div>
       <div class="page-head"><h1>Thư viện Media</h1><button class="btn primary" id="m-upload" type="button">${ICONS.plus}Tải lên</button></div>
       <div class="toolbar-row">
-        <div class="tabs">${[["all", "Tất cả"], ["image", "Ảnh"], ["video", "Video"]]
+        <div class="tabs">${[["all", "Tất cả"], ["image", "Ảnh"], ["video", "Video"], ["audio", "Nhạc"]]
           .map(([k, l]) => `<button class="tab ${state.mediaFilter === k ? "active" : ""}" data-mf="${k}" type="button">${l}<span class="count">(${k === "all" ? state.media.length : state.media.filter((m) => m.kind === k).length})</span></button>`).join("")}</div>
         <span class="hint">Tổng dung lượng: ${fmtSize(total)}</span>
       </div>
-      <div id="m-drop-wrap" hidden style="margin-bottom:16px">${pickerHtml("med", "image/*,video/mp4,video/webm", "<strong>Bấm để chọn file</strong> hoặc kéo thả nhiều ảnh / video vào đây", true)}</div>
+      <div id="m-drop-wrap" hidden style="margin-bottom:16px">${pickerHtml("med", "image/*,video/mp4,video/webm,audio/mpeg,audio/mp4,.mp3,.m4a", "<strong>Bấm để chọn file</strong> hoặc kéo thả nhiều ảnh, video, nhạc (mp3, m4a) vào đây", true)}</div>
       ${items.length
         ? `<div class="media-grid">${items.map((m) => {
             const n = usedIn(m).length;
             return `<button type="button" class="media-item" data-open="${esc(m.path)}">
-              ${m.kind === "video" ? `<video muted preload="metadata" src="${esc(mediaSrc(m.public))}"></video>` : `<img loading="lazy" src="${esc(mediaSrc(m.public))}" alt="" />`}
-              <span class="media-meta">${esc(m.public.split("/").pop())}<br>${fmtSize(m.size || 0)} · ${n ? `dùng trong ${n} bài` : "chưa dùng"}</span>
+              ${m.kind === "video" ? `<video muted preload="metadata" src="${esc(mediaSrc(m.public))}"></video>` : m.kind === "audio" ? `<span class="media-nhac" aria-hidden="true">🎵</span>` : `<img loading="lazy" src="${esc(mediaSrc(m.public))}" alt="" />`}
+              <span class="media-meta">${esc(m.public.split("/").pop())}<br>${fmtSize(m.size || 0)} ${n ? ` · dùng trong ${n} bài` : m.kind === "audio" ? "" : " · chưa dùng"}</span>
             </button>`;
           }).join("")}</div>`
         : '<div class="card empty">Chưa có file nào.</div>'}`,
@@ -2114,10 +2123,12 @@
       let last;
       for (const f0 of files) {
         const isVid = f0.type.startsWith("video/");
-        const f = isVid ? f0 : await shrinkImage(f0);
+        const isAud = laNhac(f0);
+        if (isAud && !/\.(mp3|m4a)$/i.test(f0.name)) { toast(`${f0.name}: chỉ nhận nhạc mp3 hoặc m4a.`, true); continue; }
+        const f = isVid || isAud ? f0 : await shrinkImage(f0);
         $("#med-picked").innerHTML = `<div class="hint">Đang tải ${esc(f.name)}…</div><div class="progress"><div></div></div>`;
         try {
-          last = await uploadMedia(f, isVid ? VIDEOS_DIR : IMAGES_DIR, isVid ? "/videos" : "/images");
+          last = await uploadMedia(f, isAud ? MUSIC_DIR : isVid ? VIDEOS_DIR : IMAGES_DIR, isAud ? "/music" : isVid ? "/videos" : "/images");
         } catch (e) {
           toast(`${f.name}: ${e.message}`, true);
         }
@@ -2128,24 +2139,38 @@
     $$("[data-open]").forEach((b) => b.addEventListener("click", () => openMediaDetail(state.media.find((m) => m.path === b.dataset.open))));
   }
 
-  function openMediaDetail(m) {
-    const posts = usedIn(m);
+  async function openMediaDetail(m) {
+    const posts = usedIn(m), nhac = m.kind === "audio";
+    let bang = null;
+    if (nhac) try { bang = await docBang(); } catch (e) { return toast(e.message, true); }
+    const trongBang = nhac && bang.bai.some((b) => b.url === m.public);
     const url = SITE_URL + m.public;
     const form = openDialog(
       m.public.split("/").pop(),
-      `${m.kind === "video" ? `<video class="thumb" controls src="${esc(mediaSrc(m.public))}"></video>` : `<img class="thumb" src="${esc(mediaSrc(m.public))}" alt="" />`}
+      `${m.kind === "video" ? `<video class="thumb" controls src="${esc(mediaSrc(m.public))}"></video>` : nhac ? `<audio controls preload="metadata" style="width:100%" src="${esc(mediaSrc(m.public))}"></audio>` : `<img class="thumb" src="${esc(mediaSrc(m.public))}" alt="" />`}
        <div class="field" style="margin-top:12px"><label class="label">Đường dẫn</label>
          <div class="row-gap"><input class="input" readonly value="${esc(url)}" id="m-url" /><button class="btn small" type="button" id="m-copy">Sao chép</button></div>
-         <div class="hint">Trong bài dùng: <code>${esc(m.kind === "video" ? `<video src="${m.public}" controls playsinline></video>` : `![mô tả](${m.public})`)}</code></div></div>
+         <div class="hint">Trong bài dùng: <code>${esc(nhac ? `<audio src="${m.public}" controls></audio>` : m.kind === "video" ? `<video src="${m.public}" controls playsinline></video>` : `![mô tả](${m.public})`)}</code></div></div>
        <div class="field"><label class="label">Dung lượng</label>${fmtSize(m.size || 0)}</div>
-       <div class="field"><label class="label">Dùng trong</label>${posts.length ? posts.map((p) => `<a href="#/edit/${encodeURIComponent(p.slug)}">${esc(p.data.title)}</a>`).join("<br>") : '<span class="hint">Chưa bài nào dùng.</span>'}</div>`,
+       <div class="field"><label class="label">Dùng trong</label>${posts.length ? posts.map((p) => `<a href="#/edit/${encodeURIComponent(p.slug)}">${esc(p.data.title)}</a>`).join("<br>") : `<span class="hint">Chưa bài nào dùng.</span>`}</div>
+       ${nhac ? `<div class="field"><label class="label">Băng cát-xét ở trang chủ</label>${trongBang ? `<span class="hint">Đang có trong băng. Đổi tên bài hoặc bỏ ra ở mục <a href="#/trang-chu">Trang chủ</a>, ô Góc tuổi thơ.</span>` : `<button class="btn small" type="button" id="m-bang">Cho vào băng cát-xét</button>`}</div>` : ""}`,
       `<button class="btn danger" type="button" id="m-del" style="margin-right:auto">Bỏ vào thùng rác</button><button class="btn" value="cancel" formnovalidate>Đóng</button>`,
       true,
     );
     $("img, video", form)?.addEventListener("error", mediaFallback, { once: true });
     $$("a", form).forEach((a) => a.addEventListener("click", closeDialog));
     $("#m-copy").addEventListener("click", () => { navigator.clipboard?.writeText(url); toast("Đã sao chép đường dẫn."); });
+    $("#m-bang")?.addEventListener("click", async (e) => {
+      e.target.disabled = true;
+      try {
+        const d = await docBang(), ten = m.public.split("/").pop().replace(/\.[^.]+$/, "").replace(/-[a-z0-9]{8}$/, "").replace(/-+/g, " ");
+        if (!d.bai.some((b) => b.url === m.public)) d.bai.push({ title: ten.charAt(0).toUpperCase() + ten.slice(1), by: "luuvantuan.com", url: m.public });
+        const sha = await commitChanges([{ path: TAPE_FILE, content: JSON.stringify(d, null, 2) + "\n" }], `Băng cát-xét: thêm ${m.public}`);
+        closeDialog(); toast("Đã cho vào băng. Sửa tên bài ở mục Trang chủ."); watchDeploy(sha);
+      } catch (err) { e.target.disabled = false; toast(err.message, true); }
+    });
     $("#m-del").addEventListener("click", async () => {
+      if (trongBang) return toast("Bài này đang ở băng cát-xét. Bỏ ra khỏi băng ở mục Trang chủ trước rồi hãy xoá.", true);
       const warn = posts.length ? `\n\nFile đang dùng trong ${posts.length} bài, xoá đi bài sẽ bị mất ảnh/video.` : "";
       if (!confirm(`Bỏ ${m.public} vào thùng rác?${warn}`)) return;
       try {
@@ -2359,10 +2384,10 @@
   function renderTrash() {
     editor = null;
     const dot = new Map(); for (const f of state.rac || []) dot.set(f.luc, [...(dot.get(f.luc) || []), f]);
-    const loai = (f) => (f.cu === "chu-de.json" ? "Chủ đề" : f.cu.startsWith(POSTS_DIR + "/") ? "Bài viết" : f.cu.startsWith(DICH_DIR + "/") ? `Bản ${langLabel(f.cu.split("/")[3])}` : f.cu.startsWith(VIDEOS_DIR) ? "Video" : f.cu.startsWith(IMAGES_DIR) ? "Ảnh" : "File");
+    const loai = (f) => (f.cu === "chu-de.json" ? "Chủ đề" : f.cu.startsWith(POSTS_DIR + "/") ? "Bài viết" : f.cu.startsWith(DICH_DIR + "/") ? `Bản ${langLabel(f.cu.split("/")[3])}` : f.cu.startsWith(VIDEOS_DIR) ? "Video" : f.cu.startsWith(MUSIC_DIR) ? "Nhạc" : f.cu.startsWith(IMAGES_DIR) ? "Ảnh" : "File");
     const ten = (f) => f.cu.split("/").pop().replace(/\.mdx?$/, "");
     app.innerHTML = shell("rac", `<div id="deploy-slot">${deployHtml()}</div><div class="page-head"><h1>Thùng rác</h1></div>
-      <p class="hint">Bài viết, bản dịch, ảnh, video, chủ đề đã xoá. Ô trang chủ đã xoá nằm ở cuối mục <a href="#/trang-chu">Trang chủ</a>; món hàng, bot, khách ở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.</p>
+      <p class="hint">Bài viết, bản dịch, ảnh, video, nhạc, chủ đề đã xoá. Ô trang chủ đã xoá nằm ở cuối mục <a href="#/trang-chu">Trang chủ</a>; món hàng, bot, khách ở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.</p>
       ${dot.size ? [...dot].map(([luc, fs]) => `<div class="card" style="padding:12px 16px;margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap" data-luc="${luc}">
         <div style="min-width:0;flex:1">${fs.map((f) => `<div style="overflow-wrap:anywhere">${loai(f)}: <b data-ten="${esc(f.path)}">${esc(ten(f))}</b></div>`).join("")}<span class="hint">Xoá ${new Date(luc).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}</span></div>
         <button class="btn" type="button" data-kp="${luc}">Khôi phục</button></div>`).join("") : `<div class="card empty">Thùng rác trống.</div>`}`);

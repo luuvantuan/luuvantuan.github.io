@@ -11,7 +11,7 @@ window.TrangChuUI = (h) => {
   const CO = {
     "gioi-thieu": ["Lời giới thiệu", `Lời chào, đoạn giới thiệu, biểu tượng sửa ở <a href="#/settings">Cài đặt</a>.`], "bai-viet": ["Bài viết", `Tự lấy các bài đã đăng. Viết và sửa ở <a href="#/posts">Tất cả bài</a>.`],
     "ho-so": ["Hồ sơ 9x", "Chưa có dòng nào thì ô này tự ẩn trên web."], album: ["Album ảnh xưa", "Chưa có ảnh nào thì ô này tự ẩn trên web."],
-    "tuoi-tho": ["Góc tuổi thơ", "Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc file nhạc của trang dạng /music/ten-bai.mp3."], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
+    "tuoi-tho": ["Góc tuổi thơ", `Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc bài trong <a href="#/media">Thư viện Media</a> (mở bài, bấm Cho vào băng cát-xét).`], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
     "truong-xua": ["Trường xưa", "Danh sách trường và lời mời học cùng.", true], "cua-hang": ["Cửa hàng", "Lời mời vào shop. Món hàng sửa ở Tự động hoá → Sản phẩm.", true],
   };
   const ICON = [["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"]];
