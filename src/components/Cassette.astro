@@ -1,4 +1,5 @@
 ---
+// Bài có url bắt đầu bằng "/" là file nhạc của trang, phát bằng thẻ audio; chỉ có một bài thì bấm nữa là tắt, hết bài phát lại.
 // Máy cát-xét chạy ẩn: bấm băng ở đầu trang lần đầu là phát, mỗi lần bấm tiếp là đổi bài (ngẫu nhiên). Hết bài tự chuyển.
 // Trình phát SoundCloud chính thức nằm ngoài màn hình; chỉ hiện một dòng nhỏ ghi tên bài, ca sĩ, link SoundCloud và nút tắt
 // (SoundCloud yêu cầu ghi nguồn). Danh sách ở src/data/cat-xet.json.
@@ -30,13 +31,14 @@ const s = TX[lang];
     const song = mini.querySelector(".tape-song");
     const holder = document.querySelector(".tape-player");
     const buttons = document.querySelectorAll("[data-tape-open]");
-    let api = null, widget = null, ready = false, i = -1, on = false, loaded = 0, fails = 0;
+    const nha = (t) => t.url.startsWith("/"); // file nhạc của trang
+    let may = null, api = null, widget = null, ready = false, i = -1, on = false, loaded = 0, fails = 0;
     const playing = (v) => {
       on = v;
       document.documentElement.classList.toggle("tape-on", v);
       buttons.forEach((b) => b.setAttribute("aria-pressed", String(v)));
     };
-    const stop = () => { playing(false); mini.hidden = true; if (widget && ready) widget.pause(); };
+    const stop = () => { playing(false); mini.hidden = true; if (may) may.pause(); if (widget && ready) widget.pause(); };
     const skip = () => { if (++fails < 5) play(i + 1); else stop(); };
     // Nạp bài đang chọn vào trình phát (khi trình phát đã sẵn sàng).
     const load = () => {
@@ -59,7 +61,7 @@ const s = TX[lang];
       f.allow = "autoplay; encrypted-media";
       f.title = "SoundCloud";
       f.tabIndex = -1;
-      loaded = Math.max(i, 0);
+      loaded = i >= 0 && !nha(tracks[i]) ? i : tracks.findIndex((t) => !nha(t));
       f.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(tracks[loaded].url) + "&auto_play=false";
       holder.append(f);
       widget = window.SC.Widget(f);
@@ -67,26 +69,40 @@ const s = TX[lang];
       widget.bind(E.READY, () => {
         if (ready) return;
         ready = true;
-        if (on) { if (i !== loaded) load(); else widget.play(); }
+        if (on && !nha(tracks[i])) { if (i !== loaded) load(); else widget.play(); }
       });
-      widget.bind(E.PLAY, () => { fails = 0; if (!on) widget.pause(); });
-      widget.bind(E.FINISH, () => { if (on) play(i + 1); });
-      widget.bind(E.ERROR, () => { if (on) setTimeout(skip, 800); });
+      widget.bind(E.PLAY, () => { fails = 0; if (!on || nha(tracks[i])) widget.pause(); });
+      widget.bind(E.FINISH, () => { if (on && !nha(tracks[i])) play(i + 1); });
+      widget.bind(E.ERROR, () => { if (on && !nha(tracks[i])) setTimeout(skip, 800); });
     }));
     const play = (n) => {
       i = (n + tracks.length) % tracks.length;
       const t = tracks[i];
       song.textContent = t.title + " · " + t.by;
-      song.href = t.url;
+      if (nha(t)) song.removeAttribute("href"); else song.href = t.url;
+      mini.querySelector("small").hidden = nha(t);
       mini.hidden = false; playing(true);
+      if (may) may.pause();
+      if (nha(t)) {
+        if (widget && ready) widget.pause();
+        if (!may) {
+          may = new Audio();
+          may.addEventListener("playing", () => { fails = 0; });
+          may.addEventListener("ended", () => { if (on) play(i + 1); });
+          may.addEventListener("error", () => { if (on && nha(tracks[i])) setTimeout(skip, 800); });
+        }
+        may.src = t.url;
+        may.play().catch((e) => { if (e.name === "NotAllowedError") stop(); });
+        return;
+      }
       if (widget && ready) { if (i === loaded) widget.play(); else load(); }
       else init().catch(stop);
     };
     // Bấm băng: lần đầu phát, các lần sau đổi bài (thứ tự ngẫu nhiên).
-    buttons.forEach((b) => b.addEventListener("click", () => play(i + 1)));
+    buttons.forEach((b) => b.addEventListener("click", () => (on && tracks.length === 1 ? stop() : play(i + 1))));
     mini.querySelector(".tape-off").addEventListener("click", stop);
     // Máy cát-xét vừa lăn tới màn hình thì chuẩn bị trình phát.
-    if (buttons.length && window.IntersectionObserver) {
+    if (buttons.length && window.IntersectionObserver && tracks.some((t) => !nha(t))) {
       const seen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { seen.disconnect(); init().catch(() => {}); } });
       buttons.forEach((b) => seen.observe(b));
     }

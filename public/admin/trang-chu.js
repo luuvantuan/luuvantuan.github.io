@@ -11,7 +11,7 @@ window.TrangChuUI = (h) => {
   const CO = {
     "gioi-thieu": ["Lời giới thiệu", `Lời chào, đoạn giới thiệu, biểu tượng sửa ở <a href="#/settings">Cài đặt</a>.`], "bai-viet": ["Bài viết", `Tự lấy các bài đã đăng. Viết và sửa ở <a href="#/posts">Tất cả bài</a>.`],
     "ho-so": ["Hồ sơ 9x", "Chưa có dòng nào thì ô này tự ẩn trên web."], album: ["Album ảnh xưa", "Chưa có ảnh nào thì ô này tự ẩn trên web."],
-    "tuoi-tho": ["Góc tuổi thơ", "Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc ở dưới, chỉ nhận link SoundCloud chính chủ."], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
+    "tuoi-tho": ["Góc tuổi thơ", "Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc file nhạc của trang dạng /music/ten-bai.mp3."], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
     "truong-xua": ["Trường xưa", "Danh sách trường và lời mời học cùng.", true], "cua-hang": ["Cửa hàng", "Lời mời vào shop. Món hàng sửa ở Tự động hoá → Sản phẩm.", true],
   };
   const ICON = [["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"]];
@@ -20,7 +20,7 @@ window.TrangChuUI = (h) => {
     "ho-so": ["hoso", "profile", "dòng", [["label", "Mục", "Quê"], ["value", "Nội dung", "Thanh Chương, Nghệ An"]]],
     album: ["hoso", "album", "ảnh", [["src", "Ảnh"], ["caption", "Chú thích"], ["year", "Năm"]]],
     "truong-xua": ["hoso", "schools", "trường", [["name", "Tên trường"], ["years", "Năm học", "1998-2003"], ["note", "Ghi chú", "lớp 5A"]]],
-    "tuoi-tho": ["nhac", "bai", "bài nhạc", [["title", "Tên bài"], ["by", "Ca sĩ"], ["url", "Link SoundCloud", "https://soundcloud.com/…"]]],
+    "tuoi-tho": ["nhac", "bai", "bài nhạc", [["title", "Tên bài"], ["by", "Ca sĩ"], ["url", "Link nhạc", "https://soundcloud.com/… hoặc /music/ten-bai.mp3"]]],
   };
   let d, moc, sha, mo = "", ban = false;
   const chep = (x) => JSON.parse(JSON.stringify(x)), chuoi = (x) => JSON.stringify(x, null, 2) + "\n", ds = (id) => d[DS[id][0]][DS[id][1]];
@@ -55,7 +55,7 @@ window.TrangChuUI = (h) => {
       ds(k.id).forEach((r, i) => {
         const thieu = cot.slice(0, k.id === "album" || k.id === "truong-xua" ? 1 : cot.length).find(([c]) => !String(r[c] || "").trim());
         if (thieu) co(k.id, `${tenO(k)}: ${ten} số ${i + 1} chưa có ${thieu[1].toLowerCase()}`);
-        else if (k.id === "tuoi-tho" && !/^https:\/\/(www\.|m\.|on\.)?soundcloud\.com\//.test(r.url)) co(k.id, `${tenO(k)}: "${r.title}" phải dùng link https://soundcloud.com/…`);
+        else if (k.id === "tuoi-tho" && !/^(https:\/\/(www\.|m\.|on\.)?soundcloud\.com\/|\/music\/[\w.-]+\.(mp3|m4a)$)/.test(r.url)) co(k.id, `${tenO(k)}: "${r.title}" phải dùng link https://soundcloud.com/… hoặc /music/ten-bai.mp3`);
       });
     }
     return l;

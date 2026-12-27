@@ -123,7 +123,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           case "gioi-thieu": return (
           <Window title={k.ten || heading || SITE.title} icon={k.icon || "lamp"}>
             <section class="intro hero98">
-              <TapeDeck tapeName={x.tape} tapeHint={x.tapeHint} tapeEmpty={x.tapeEmpty} />
+              <TapeDeck tapeName={x.tape} tapeHint={tape.bai.length === 1 ? x.tapeHint1 : x.tapeHint} tapeEmpty={x.tapeEmpty} />
               <p class="buddy">
                 <span class="dot" aria-hidden="true"></span>
                 <b>{SITE.title}</b> <span class="status">· {r.online}</span>
