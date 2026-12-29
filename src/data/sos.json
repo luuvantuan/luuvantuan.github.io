@@ -1,0 +1,30 @@
+{
+  "_ghichu": "Số khẩn cấp ở trang /sos/ và ô SOS trang chủ. Từ 1/11/2026 (Thông tư 42/2026/TT-BYT) 113 nhận cả cấp cứu y tế; 114, 115 vẫn gọi được trong lúc chuyển tiếp. Đề án gộp cả ba về 113 (Quyết định 1166/QĐ-TTg ngày 29/6/2026) dự kiến xong năm 2027, lúc đó nhớ sửa lại. Ba số đầu hiện ở trang chủ.",
+  "so": [
+    {
+      "so": "114",
+      "ten": "Cứu nạn, cứu hộ, cháy",
+      "khi": "Kẹt trong lũ, sạt lở, cháy, tai nạn, đuối nước"
+    },
+    {
+      "so": "115",
+      "ten": "Cấp cứu y tế",
+      "khi": "Bị thương nặng, bất tỉnh, khó thở. Không gọi được thì gọi 113"
+    },
+    {
+      "so": "113",
+      "ten": "Công an, cấp cứu",
+      "khi": "Mất an toàn, bị đe doạ. Nhận cả yêu cầu cấp cứu"
+    },
+    {
+      "so": "112",
+      "ten": "Tìm kiếm cứu nạn",
+      "khi": "Thiên tai, thảm hoạ. Gọi khi các số trên bận"
+    },
+    {
+      "so": "111",
+      "ten": "Bảo vệ trẻ em",
+      "khi": "Trẻ bị lạc, bị bỏ rơi, bị xâm hại"
+    }
+  ]
+}

@@ -3,8 +3,17 @@
 const CACHE = "lvt-v1";
 const OFFLINE = "/offline.html";
 
+// Trang SOS lưu sẵn cùng kiểu chữ của nó, để chưa từng mở mà mất mạng vẫn dùng được
+async function luuSos(c) {
+  const res = await fetch("/sos/", { cache: "reload" });
+  if (!res.ok) return;
+  const html = await res.clone().text();
+  await c.put("/sos/", res);
+  await Promise.all([...html.matchAll(/<link[^>]+href="(\/[^"]+\.css)"/g)].map((m) => c.add(m[1])));
+}
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.add(OFFLINE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.add(OFFLINE).then(() => luuSos(c).catch(() => {}))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

@@ -24,6 +24,7 @@ import GameMenu from "../components/GameMenu.astro";
 import TuViet from "../components/TuViet.astro";
 import { cacKhoi, duongO, type Khoi } from "../trang-chu";
 import trangChu from "../data/trang-chu.json";
+import sos from "../data/sos.json";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
 
 const { lang } = splitPath(Astro.url.pathname);
@@ -42,7 +43,8 @@ const r = RETRO[lang];
 const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 type Link = { label: string; url: string; an?: boolean; icon?: string; i18n?: Record<string, string> };
-const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => {
+// Link dán cả "https://luuvantuan.com/…" vẫn là trang của mình
+const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => ({ ...m, url: m.url.replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") })).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
   return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: m.icon || iconFor(m.url), an: m.an, url: m.url };
 });
@@ -83,9 +85,9 @@ const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon
 const oTuViet = trangChu.khoi as Khoi[];
 const oCuaLink = (u: string) =>
   oTuViet.find((k) => k.loai && [`/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
-  u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
+  u === "/sos/" || u === "/#sos" ? "sos" : u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
 const MAC_DINH: Record<string, [string, string]> = {
-  "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
+  sos: ["SOS", "sos"], "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
   "luu-but": [x.gb, "letter"], "truong-xua": [x.schools, "bag"], "cua-hang": [SHOP[lang].title, "shop"],
 };
 const coGi = (id: string) => id !== "gioi-thieu" && (id !== "ho-so" || hoso9x.profile.length > 0) && (id !== "album" || hoso9x.album.length > 0);
@@ -132,6 +134,15 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
               {intro.map((line) => <p class="intro-line">{line}</p>)}
               {note && <p class="note98"><span class="new-badge" aria-hidden="true">NEW!</span> {note}</p>}
             </section>
+          </Window>
+          );
+          case "sos": return (
+          <Window title={k.ten || "SOS · Cứu trợ khẩn cấp"} icon={k.icon || "sos"} id="sos">
+            <p class="friends">{k.chu || "Đang nguy hiểm thì bấm gọi ngay. Trang SOS có tin cầu cứu kèm vị trí, còi, đèn báo và việc cần làm khi lũ, cháy, đuối nước. Mất mạng vẫn mở được."}</p>
+            <p class="sos-goi">
+              {sos.so.slice(0, 3).map((s) => <a class="btn98 btn98-big sos-so" href={`tel:${s.so.replace(/[^\d+]/g, "")}`} target="_self">{s.so} <small>{s.ten}</small></a>)}
+            </p>
+            <p><a class="btn98 btn98-big" href="/sos/" target="_self">{k.nut || "Mở trang SOS"}</a></p>
           </Window>
           );
           case "bai-viet": return (

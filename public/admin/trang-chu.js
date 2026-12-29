@@ -6,17 +6,19 @@
 window.TrangChuUI = (h) => {
   "use strict";
   const { $, $$, esc, app, shell, bindShell, getFile, commitChanges, b64ToText, toast, openDialog, closeDialog, openImageDialog, mediaSrc, mediaFallback, watchDeploy, deployHtml } = h;
-  const FILE = { tc: "src/data/trang-chu.json", hoso: "src/data/hoso9x.json", nhac: "src/data/cat-xet.json" }, NHAP = "lvt-trang-chu-nhap";
+  const FILE = { tc: "src/data/trang-chu.json", hoso: "src/data/hoso9x.json", nhac: "src/data/cat-xet.json", sos: "src/data/sos.json" }, NHAP = "lvt-trang-chu-nhap";
   // [tên mặc định, giải thích, có sửa được chữ và nút không]
   const CO = {
     "gioi-thieu": ["Lời giới thiệu", `Lời chào, đoạn giới thiệu, biểu tượng sửa ở <a href="#/settings">Cài đặt</a>.`], "bai-viet": ["Bài viết", `Tự lấy các bài đã đăng. Viết và sửa ở <a href="#/posts">Tất cả bài</a>.`],
+    sos: ["SOS · Cứu trợ khẩn cấp", `Ba số đầu hiện ở trang chủ, đủ số ở <a href="https://luuvantuan.com/sos/" target="_blank" rel="noopener">trang SOS</a>. Sửa số thì gọi thử hoặc xem báo chính thống trước.`, true],
     "ho-so": ["Hồ sơ 9x", "Chưa có dòng nào thì ô này tự ẩn trên web."], album: ["Album ảnh xưa", "Chưa có ảnh nào thì ô này tự ẩn trên web."],
     "tuoi-tho": ["Góc tuổi thơ", `Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc bài trong <a href="#/media">Thư viện Media</a> (mở bài, bấm Cho vào băng cát-xét).`], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
     "truong-xua": ["Trường xưa", "Danh sách trường và lời mời học cùng.", true], "cua-hang": ["Cửa hàng", "Lời mời vào shop. Món hàng sửa ở Tự động hoá → Sản phẩm.", true],
   };
-  const ICON = [["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"]];
+  const ICON = [["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"], ["sos", "Phao cứu sinh"]];
   // Danh sách con: [file, khoá, tên một dòng, các cột]
   const DS = {
+    sos: ["sos", "so", "số khẩn cấp", [["so", "Số gọi", "114"], ["ten", "Tên"], ["khi", "Gọi khi nào"]]],
     "ho-so": ["hoso", "profile", "dòng", [["label", "Mục", "Quê"], ["value", "Nội dung", "Thanh Chương, Nghệ An"]]],
     album: ["hoso", "album", "ảnh", [["src", "Ảnh"], ["caption", "Chú thích"], ["year", "Năm"]]],
     "truong-xua": ["hoso", "schools", "trường", [["name", "Tên trường"], ["years", "Năm học", "1998-2003"], ["note", "Ghi chú", "lớp 5A"]]],
@@ -27,7 +29,7 @@ window.TrangChuUI = (h) => {
   const tenO = (k) => (CO[k.id] ? k.ten || CO[k.id][0] : k.ten || "Ô mới chưa đặt tên"), doi = () => Object.keys(FILE).filter((f) => chuoi(d[f]) !== moc[f]);
   const laMa = (s) => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s || "");
   // Hình mặc định của ô có sẵn (đúng với src/views/Home.astro)
-  const MAC_DINH = { "gioi-thieu": "lamp", "bai-viet": "notebook", "ho-so": "letter", album: "camera", "tuoi-tho": "cassette", "luu-but": "letter", "truong-xua": "bag", "cua-hang": "shop" };
+  const MAC_DINH = { sos: "sos", "gioi-thieu": "lamp", "bai-viet": "notebook", "ho-so": "letter", album: "camera", "tuoi-tho": "cassette", "luu-but": "letter", "truong-xua": "bag", "cua-hang": "shop" };
   const oHinh = (k) => { const rieng = (k.icon || "").startsWith("/"), chon = rieng ? "anh" : k.icon || (CO[k.id] ? "" : "note");
     return `<div class="tc-hang"><label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${CO[k.id] ? `<option value="">Mặc định (${ICON.find(([v]) => v === MAC_DINH[k.id])?.[1] || "có sẵn"})</option>` : ""}${rieng ? `<option value="${esc(k.icon)}" selected>Ảnh của anh</option>` : ""}${ICON.map(([v, t]) => `<option value="${v}" ${chon === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${rieng ? `<img src="${esc(mediaSrc(k.icon))}" alt="" width="40" height="40" style="object-fit:contain">` : ""}<button type="button" class="btn small" data-hinh>Tải hình của mình</button></div>`; };
   // Giống slugify ở src/duong.ts. Lưu lần đầu là chốt đường dẫn, sau này đổi tên ô thì link cũ vẫn chạy.
@@ -55,6 +57,7 @@ window.TrangChuUI = (h) => {
       ds(k.id).forEach((r, i) => {
         const thieu = cot.slice(0, k.id === "album" || k.id === "truong-xua" ? 1 : cot.length).find(([c]) => !String(r[c] || "").trim());
         if (thieu) co(k.id, `${tenO(k)}: ${ten} số ${i + 1} chưa có ${thieu[1].toLowerCase()}`);
+        else if (k.id === "sos" && !/^\+?[\d .]{3,16}$/.test(r.so)) co(k.id, `${tenO(k)}: "${r.so}" không phải số điện thoại`);
         else if (k.id === "tuoi-tho" && !/^(https:\/\/(www\.|m\.|on\.)?soundcloud\.com\/|\/music\/[\w.-]+\.(mp3|m4a)$)/.test(r.url)) co(k.id, `${tenO(k)}: "${r.title}" phải dùng link https://soundcloud.com/… hoặc /music/ten-bai.mp3`);
       });
     }
@@ -87,7 +90,7 @@ window.TrangChuUI = (h) => {
       ${oSeo(k)}
       <label class="checkbox"><input type="checkbox" data-k="chiVi" ${k.chiVi ? "checked" : ""}> Chỉ hiện ở trang tiếng Việt</label>`;
   }
-  const RAC = { khoi: "Ô", profile: "Dòng hồ sơ", album: "Ảnh", schools: "Trường", bai: "Bài nhạc" }, tenRac = (r) => r.v.ten || r.v.name || r.v.title || r.v.caption || (r.v.label && `${r.v.label}: ${r.v.value}`) || r.v.src?.split("/").pop() || "không tên";
+  const RAC = { khoi: "Ô", profile: "Dòng hồ sơ", album: "Ảnh", schools: "Trường", bai: "Bài nhạc", so: "Số khẩn cấp" }, tenRac = (r) => r.v.ten || r.v.name || r.v.title || r.v.caption || (r.v.label && `${r.v.label}: ${r.v.value}`) || r.v.src?.split("/").pop() || "không tên";
   function ve() {
     const loi = soat(); $("#tc-ds").innerHTML = d.tc.khoi.map((k) => { const x = loi.filter((y) => y.id === k.id), rong = ["ho-so", "album"].includes(k.id) && !ds(k.id).length;
       return `<div class="card tc-o ${mo === k.id ? "mo" : ""} ${k.an ? "an" : ""}" data-id="${esc(k.id)}"><div class="tc-dau"><button type="button" class="keo-tay o" aria-label="Kéo để đổi thứ tự">⠿</button>
@@ -125,7 +128,7 @@ window.TrangChuUI = (h) => {
     moc = Object.fromEntries(Object.keys(FILE).map((f) => [f, chuoi(d[f])]));
     d.tc.rac ||= []; for (const id of Object.keys(CO)) if (!d.tc.khoi.some((k) => k.id === id)) d.tc.khoi.push({ id });
     let n; try { n = JSON.parse(localStorage.getItem(NHAP) || "null"); } catch { n = null; }
-    if (n?.d?.tc?.khoi && (JSON.stringify(n.sha) === JSON.stringify(sha) || confirm("Có bản nháp chưa lưu trên máy này, nhưng web đã đổi từ lúc đó. Dùng bản nháp? Bấm Huỷ là lấy bản đang trên web."))) { d = n.d; toast("Đã mở lại bản anh đang sửa dở"); }
+    if (n?.d?.tc?.khoi && (JSON.stringify(n.sha) === JSON.stringify(sha) || confirm("Có bản nháp chưa lưu trên máy này, nhưng web đã đổi từ lúc đó. Dùng bản nháp? Bấm Huỷ là lấy bản đang trên web."))) { d = { ...d, ...n.d }; toast("Đã mở lại bản anh đang sửa dở"); }
     app.innerHTML = shell("trangchu", `<div id="deploy-slot">${deployHtml()}</div><div class="page-head"><h1>Trang chủ</h1><button class="btn" type="button" id="tc-them">+ Thêm ô</button></div>
       <p class="hint">Nắm ⠿ kéo lên xuống để đổi chỗ. Bấm tên ô để sửa. Bỏ tick Hiện là ẩn khỏi web.</p><div id="tc-ds"></div><div class="card" id="tc-rac"></div>
       <div class="tc-duoi"><button class="btn primary" type="button" id="tc-luu">Lưu và đưa lên web</button><button class="btn" type="button" id="tc-bo" hidden>Bỏ thay đổi</button><span class="hint" id="tc-tt" role="status"></span><a class="btn" href="https://luuvantuan.com/" target="_blank" rel="noopener">Xem web</a></div>`);

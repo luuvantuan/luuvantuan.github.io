@@ -7,13 +7,13 @@ export type Khoi = {
   loai?: string; icon?: string; anh?: string; alt?: string; video?: string; link?: string; chiVi?: boolean; // ô tự viết
   duong?: string; seoTen?: string; seoMoTa?: string; bai?: string; // trang riêng: đường dẫn, tiêu đề và mô tả cho Google, bài giới thiệu
 };
-export const CO_SAN = ["gioi-thieu", "bai-viet", "ho-so", "album", "tuoi-tho", "luu-but", "truong-xua", "cua-hang"];
+export const CO_SAN = ["gioi-thieu", "sos", "bai-viet", "ho-so", "album", "tuoi-tho", "luu-but", "truong-xua", "cua-hang"];
 
 /** Ô có sẵn mà file lỡ thiếu thì tự thêm vào cuối, để không ô nào biến mất vì sửa nhầm. */
 export function cacKhoi(vi: boolean): Khoi[] {
   const ds = (data.khoi as Khoi[]).filter((k) => k && k.id && (CO_SAN.includes(k.id) || k.loai === "tu-viet"));
   const du = [...ds, ...CO_SAN.filter((id) => !ds.some((k) => k.id === id)).map((id) => ({ id }))];
-  return du.filter((k) => !k.an && (vi || !k.chiVi));
+  return du.filter((k) => !k.an && (vi || (!k.chiVi && k.id !== "sos")));
 }
 /** Nội dung mở đầu bằng một thẻ (<div>, <!doctype html>…) là mã HTML. */
 export const laMa = (s = "") => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s);

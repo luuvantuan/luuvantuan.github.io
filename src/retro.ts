@@ -57,6 +57,28 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
+  // Phao cứu sinh: SOS
+  sos: {
+    colors: { R: "#d6262b", W: "#ffffff", K: "#5f0b0b" },
+    rows: [
+      ".....KKKKKK.....",
+      "...KKWWRRWWKK...",
+      "..KWWWRRRRWWWK..",
+      ".KWWWRRRRRRWWWK.",
+      ".KRRWWKKKKWWRRK.",
+      "KWRRRK....KRRRWK",
+      "KRRRK......KRRRK",
+      "KRRWK......KWRRK",
+      "KRRWK......KWRRK",
+      "KRRRK......KRRRK",
+      "KWRRRK....KRRRWK",
+      ".KRRWWKKKKWWRRK.",
+      ".KWWWRRRRRRWWWK.",
+      "..KWWWRRRRWWWK..",
+      "...KKWWRRWWKK...",
+      ".....KKKKKK.....",
+    ],
+  },
   // Đĩa mềm: phần mềm
   floppy: {
     colors: { B: "#1f3f9a", S: "#c8c8c8", K: "#3a3a3a", W: "#fffdf0", L: "#9aa0c8" },
@@ -260,6 +282,7 @@ export const ICONS: Record<string, PixelArt> = {
 /** Chọn hình cho một link trong menu (theo địa chỉ). */
 export function iconFor(url: string): string {
   // Các mục trên trang chủ (menu "/#...")
+  if (url === "/sos/") return "sos";
   if (url === "/#luu-but") return "letter";
   if (url === "/#choi-game") return "game";
   if (url === "/#truong-xua") return "bag";
