@@ -3,6 +3,7 @@
 const CACHE = "lvt-v1";
 const OFFLINE = "/offline.html";
 
+// (bản 2, 29/12/2026: đổi số này khi muốn mọi máy lưu lại trang SOS mới)
 // Trang SOS lưu sẵn cùng kiểu chữ của nó, để chưa từng mở mà mất mạng vẫn dùng được
 async function luuSos(c) {
   const res = await fetch("/sos/", { cache: "reload" });

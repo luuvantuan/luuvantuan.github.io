@@ -51,7 +51,7 @@ const VIEC: [string, string[]][] = [
   ["Chảy máu nhiều", ["Lấy vải sạch ép thật chặt lên vết thương, ép liên tục, đừng mở ra xem.", "Máu thấm qua thì đặt thêm vải lên trên rồi ép tiếp. Gọi 115 hoặc 113.", "Vật cắm sâu thì để yên, ép xung quanh, không rút ra."]],
 ];
 ---
-<Base title="SOS: cứu trợ khẩn cấp, số gọi ngay và tin cầu cứu" description={moTa} image="/images/sos.png" jsonLd={jsonLd} hreflang={false} chiVi wide>
+<Base title="SOS: cứu trợ khẩn cấp, số gọi ngay và tin cầu cứu" description={moTa} image="/images/sos.png" jsonLd={jsonLd} hreflang={false} chiVi wide ungDung={{ manifest: "/sos.webmanifest", hinh: "/icons/sos-180.png", ten: "SOS" }}>
   <div class="sos">
     <h1>SOS · Cứu trợ khẩn cấp</h1>
     <p class="nhac"><b>Đang nguy hiểm thì gọi ngay.</b> Trang này không có người trực và không báo tin thay bạn.</p>
@@ -59,6 +59,14 @@ const VIEC: [string, string[]][] = [
       {sos.so.map((s) => <a href={`tel:${s.so.replace(/[^\d+]/g, "")}`} target="_self"><b>{s.so}</b><span><strong>{s.ten}</strong>{s.khi}</span></a>)}
     </div>
     <p class="en" lang="en">In Vietnam, call 113 for police, 114 for fire and rescue, 115 for an ambulance.</p>
+
+    <section class="luu" id="luu-may">
+      <button type="button" data-luu>
+        <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#e01b1b"/><path d="M0 62H512" stroke="#fff" stroke-width="46"/><path d="M0 62H512" stroke="#7a0f0f" stroke-width="46" stroke-dasharray="64 128" stroke-dashoffset="-32"/><path d="M0 450H512" stroke="#fff" stroke-width="46"/><path d="M0 450H512" stroke="#7a0f0f" stroke-width="46" stroke-dasharray="64 128" stroke-dashoffset="-32"/><g fill="none" stroke="#fff" stroke-width="21" stroke-linecap="round" transform="translate(256 256) scale(1.68) translate(-122 -46)"><path d="M57 21C51 3 7 3 7 26C7 49 57 41 57 66C57 90 9 90 3 70"/><ellipse cx="122" cy="46" rx="31" ry="38"/><path d="M57 21C51 3 7 3 7 26C7 49 57 41 57 66C57 90 9 90 3 70" transform="translate(184 0)"/></g></svg>
+        <span><strong>Lưu SOS ra màn hình chính</strong>Mất mạng vẫn mở được. Làm ngay lúc đang yên ổn.</span>
+      </button>
+      <div class="luu-cach" role="status" aria-live="polite"></div>
+    </section>
 
     <Window title="Tin cầu cứu kèm vị trí" icon="sos">
       <form id="sos-tin" autocomplete="on">
@@ -95,7 +103,7 @@ const VIEC: [string, string[]][] = [
       {VIEC.map(([ten, ds]) => <details><summary>{ten}</summary><ul>{ds.map((d) => <li>{d}</li>)}</ul></details>)}
       <p class="nho">Soạn theo khuyến cáo chung của UNICEF, FEMA và hướng dẫn sơ cứu cơ bản. Khi có người hướng dẫn qua điện thoại thì làm theo họ. Tin mưa bão: <a href="https://nchmf.gov.vn" target="_blank" rel="noopener">Trung tâm Dự báo khí tượng thủy văn quốc gia</a>.</p>
     </Window>
-    <p class="nho">Mở trang này một lần khi còn mạng thì lúc mất mạng vẫn mở lại được. Nên lưu ra màn hình chính điện thoại từ bây giờ.</p>
+    <p class="nho">Mở trang này một lần khi còn mạng thì lúc mất mạng vẫn mở lại được. Lưu ra màn hình chính xong, nhớ mở thử một lần từ hình SOS khi còn mạng.</p>
   </div>
   <div id="sos-den" hidden role="button" tabindex="0" aria-label="Chạm để tắt đèn"><span>Chạm để tắt</span></div>
 
@@ -111,6 +119,14 @@ const VIEC: [string, string[]][] = [
     .sos .goi span { font-size: 15px; line-height: 1.35; }
     .sos .goi strong { display: block; font-size: 17px; }
     .sos .en, .sos .nho { font-size: 14.5px; opacity: .85; }
+    .sos .luu button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.35; text-align: left; background: #fde68a; color: #111; border: 2px solid #222; box-shadow: 3px 3px 0 #222; cursor: pointer; }
+    .sos .luu button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #222; }
+    .sos .luu svg { width: 88px; height: 88px; flex: none; border-radius: 19px; }
+    .sos .luu strong { display: block; font-size: 19px; line-height: 1.25; }
+    .sos .luu-cach:not(:empty) { background: #fff; color: #111; border: 2px solid #222; border-top: 0; padding: 12px 16px; }
+    .sos .luu-cach p { margin: 0; }
+    .sos .luu-cach ol { margin: 6px 0; padding-left: 1.3em; }
+    .sos .luu-cach li { margin: 6px 0; }
     .sos form { display: grid; gap: 12px; }
     .sos form p { margin: 0; }
     .sos form label { display: grid; gap: 4px; }
@@ -188,6 +204,23 @@ const VIEC: [string, string[]][] = [
       if (navigator.share) { const b = $("[data-chiase]"); b.hidden = false; b.addEventListener("click", () => { soan(); navigator.share({ text: f.elements.tin.value }).catch(() => {}); }); }
       $("[data-goinha]").addEventListener("click", () => { const n = so(f.elements.nhan.value); if (!n) { kq.textContent = "Hãy gõ Số người nhận tin trước."; f.elements.nhan.focus(); return; } location.href = "tel:" + n; });
       $("[data-xoa]").addEventListener("click", () => { try { localStorage.removeItem(KHOA); } catch (e) {} f.reset(); toaDo = null; vt.textContent = ""; soan(); kq.textContent = "Đã xoá khỏi máy."; });
+
+      // Lưu ra màn hình chính: Android, máy tính có hộp cài sẵn; iPhone không cho trang web tự lưu nên chỉ từng bước
+      const khoi = document.getElementById("luu-may"), cach = khoi.querySelector(".luu-cach"), ua = navigator.userAgent; let hoi = null;
+      const iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) khoi.hidden = true;
+      addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); hoi = e; });
+      const xongLuu = "<p><b>Đã lưu.</b> Bây giờ mở thử một lần từ hình SOS ngoài màn hình chính khi còn mạng.</p>";
+      addEventListener("appinstalled", () => { cach.innerHTML = xongLuu; });
+      khoi.querySelector("[data-luu]").addEventListener("click", async () => {
+        if (hoi) { const h = hoi; hoi = null; h.prompt(); const c = await h.userChoice; cach.innerHTML = c.outcome === "accepted" ? xongLuu : "<p>Chưa lưu. Muốn lưu thì bấm lại nút trên.</p>"; return; }
+        const buoc = (...b) => "<ol>" + b.map((x) => "<li>" + x + "</li>").join("") + "</ol>";
+        const cuoi = "<p>Lưu xong, mở thử một lần từ hình SOS khi còn mạng.</p>";
+        if (/FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|Messenger/i.test(ua)) cach.innerHTML = "<p>Bạn đang xem trong Zalo hoặc Facebook nên chưa lưu được.</p>" + buoc("Bấm nút <b>⋯</b> hoặc <b>⋮</b> ở góc màn hình.", "Chọn <b>Mở bằng trình duyệt</b>.", "Bấm lại nút Lưu này.");
+        else if (iOS) cach.innerHTML = buoc("Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên) của trình duyệt. Không thấy thì bấm <b>⋯</b> trước.", "Kéo xuống, chọn <b>Thêm vào MH chính</b>.", "Bấm <b>Thêm</b>.") + cuoi;
+        else if (/Android/i.test(ua)) cach.innerHTML = buoc("Bấm nút <b>⋮</b> hoặc <b>☰</b> của trình duyệt.", "Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.", "Bấm <b>Thêm</b> hoặc <b>Cài đặt</b>.") + cuoi;
+        else cach.innerHTML = "<p>Mở <b>sos.luuvantuan.com</b> trên điện thoại rồi bấm nút này.</p>";
+      });
 
       // Còi và đèn cùng nhịp SOS: 3 ngắn, 3 dài, 3 ngắn. Một nhịp 250 ms, nháy tối đa 2 lần một giây.
       const NHIP = [1, 1, 1, 1, 1, 3, 3, 1, 3, 1, 3, 3, 1, 1, 1, 1, 1, 7], U = 250; // bật, tắt, bật, tắt…

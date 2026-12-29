@@ -1,0 +1,30 @@
+{
+  "id": "/sos/",
+  "name": "SOS cứu trợ khẩn cấp",
+  "short_name": "SOS",
+  "description": "Gọi khẩn cấp, tin cầu cứu kèm vị trí, còi và đèn báo. Mất mạng vẫn mở được.",
+  "lang": "vi",
+  "start_url": "/sos/?app=1",
+  "scope": "/sos/",
+  "display": "standalone",
+  "background_color": "#e01b1b",
+  "theme_color": "#c81e1e",
+  "icons": [
+    {
+      "src": "/icons/sos-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/sos-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/sos-day-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
