@@ -43,7 +43,7 @@ const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
 const home = localize("/", lang);
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
-// Menu do anh đặt, chân trang dùng chung danh sách này (anh dặn 29/12/2026), sửa ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
+// Menu do anh đặt, chân trang dùng chung danh sách này (anh dặn 29/12/2026), sửa ở Quản trị → Trang chủ. Link "/" là trang chủ của ngôn ngữ đang xem.
 type Link = { label: string; url: string; highlight?: boolean; an?: boolean; i18n?: Record<string, string> };
 const conf = settings as { menu?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);

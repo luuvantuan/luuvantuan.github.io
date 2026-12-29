@@ -610,8 +610,7 @@
           <div class="nav-list" id="nav-list">
           ${nav("dash", "#/", ICONS.dash, "Bảng tin")}
           ${nav("trangchu", "#/trang-chu", ICONS.web, "Trang chủ")}
-          ${nav("posts", "#/posts", ICONS.posts, "Tất cả bài")}
-          ${nav("new", "#/new", ICONS.plus, "Viết bài mới")}
+          ${nav("posts", "#/posts", ICONS.posts, "Bài viết")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
           <a class="nav ${active === "luubut" ? "active" : ""}" href="#/luu-but">${ICONS.book}Lưu bút<span class="nav-badge" id="lb-count" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></a>
           ${nav("hocvien", "#/hoc-vien", ICONS.book, "Học viên")}
@@ -619,7 +618,6 @@
           ${nav("media", "#/media", ICONS.media, "Thư viện Media")}
           ${nav("rac", "#/thung-rac", ICONS.media, "Thùng rác")}
           ${nav("huongdan", "#/huong-dan", ICONS.book, "Hướng dẫn")}
-          ${nav("settings", "#/settings", ICONS.gear, "Cài đặt")}
           ${nav("security", "#/security", ICONS.lock, "Bảo mật")}
           <a class="nav" href="${SITE_URL}" target="_self">${ICONS.web}Xem web</a>
           <div class="spacer"></div>
@@ -1217,7 +1215,7 @@
          <span class="grow"></span>
          ${viewUrl ? `<a class="btn small" href="${viewUrl}" target="_blank" rel="noopener">Xem trên web ↗</a>` : ""}
          <button class="btn primary" id="btn-publish" type="button">${existing ? "Cập nhật bản dịch" : "Lưu bản dịch"}</button>`
-      : `<a class="btn ghost small" href="#/posts">← Tất cả bài</a>
+      : `<a class="btn ghost small" href="#/posts">← Bài viết</a>
          ${status ? STATUS[status][0] : '<span class="pill draft">Bài mới</span>'}
          <span class="save-state" id="save-state"></span>
          <span class="grow"></span>
@@ -1297,7 +1295,7 @@
           </div>`;
 
     app.innerHTML = shell(
-      isTr || editor.original ? "posts" : "new",
+      "posts",
       `
       <div class="editor-head">${head}</div>
       <div id="deploy-slot">${deployHtml()}</div>
@@ -2707,7 +2705,7 @@
     if (h === "/thung-rac") return renderTrash();
     if (h === "/huong-dan") { editor = null; app.innerHTML = shell("huongdan", window.HUONG_DAN_ADMIN || ""); return bindShell(); }
     if (h === "/security") return renderSecurity();
-    if (h === "/settings") return renderSettings();
+    if (h === "/settings") return location.replace("#/trang-chu"); // link cũ
     if (h === "/luu-but") return renderGuestbook();
     if (h === "/hoc-vien") return renderStudents();
     return renderDashboard();
@@ -2952,8 +2950,6 @@
   }
 
   // ===== Cài đặt chung (như Cài đặt → Tổng quan của WordPress) =====
-  const SETTINGS_FILE = "src/data/settings.json";
-
   // Biểu tượng: SVG giữ nguyên; ảnh khác cắt vuông ở giữa và thu về 512px PNG.
   async function iconFile(file) {
     if (file.type === "image/svg+xml") {
@@ -3021,7 +3017,7 @@
       }
     }
     button.disabled = false;
-    status.textContent = failed.length ? `Chưa dịch được: ${failed.join("; ")}` : "Đã dịch xong. Mở từng ngôn ngữ để xem lại, rồi bấm Lưu thay đổi.";
+    status.textContent = failed.length ? `Chưa dịch được: ${failed.join("; ")}` : "Đã dịch xong. Mở từng ngôn ngữ để xem lại, rồi bấm Lưu và đưa lên web.";
   }
 
   const readTranslations = () => Object.fromEntries(LANGS.map((l) => [l.code, Object.fromEntries(
@@ -3068,7 +3064,7 @@
       $$("[data-lang]", row).forEach((input) => input.addEventListener("input", () => {
         items[i].i18n = { ...items[i].i18n, [input.dataset.lang]: input.value };
       }));
-      $("[data-hinh]", row)?.addEventListener("click", () => openImageDialog(null, (p) => { items[i].icon = p; renderMenuRows(boxId, items, withHighlight); }));
+      $("[data-hinh]", row)?.addEventListener("click", () => openImageDialog(null, (p) => { items[i].icon = p; renderMenuRows(boxId, items, withHighlight); box.dispatchEvent(new Event("input", { bubbles: true })); }));
       $("[data-remove]", row).addEventListener("click", () => {
         const [x] = items.splice(i, 1);
         if (x.label.trim() || x.url.trim()) menuRac.unshift({ o: withHighlight ? "menu" : "chan", v: x });
@@ -3083,7 +3079,7 @@
     box.innerHTML = menuRac.length ? `<details ${$("details", box)?.open ? "open" : ""}><summary>Nút đã xoá (${menuRac.length})</summary>${menuRac.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0"><b>${esc(r.v.label)}</b><button class="btn small" type="button" data-mkp="${i}">Khôi phục</button></div>`).join("")}</details>` : "";
     $$("[data-mkp]", box).forEach((b) => b.addEventListener("click", () => {
       const [r] = menuRac.splice(Number(b.dataset.mkp), 1);
-      menuItems.push(r.v); renderMenuRows(); renderMenuRac(); toast("Đã đưa nút về lại, nhớ bấm Lưu thay đổi.");
+      menuItems.push(r.v); renderMenuRows(); renderMenuRac(); toast("Đã đưa nút về lại, nhớ bấm Lưu và đưa lên web.");
     }));
   }
 
@@ -3096,113 +3092,86 @@
     return item;
   });
 
-  async function renderSettings() {
-    app.innerHTML = shell("settings", `<p class="boot">Đang tải cài đặt…</p>`);
-    bindShell();
-    let data, sha;
-    try {
-      const file = await getFile(SETTINGS_FILE);
-      data = JSON.parse(b64ToText(file.content));
-      sha = file.sha;
-    } catch (e) {
-      app.innerHTML = shell("settings", `<div class="empty">Không đọc được cài đặt: ${esc(e.message)}</div>`);
-      return bindShell();
-    }
-    if (location.hash !== "#/settings") return; // đã chuyển trang khác trong lúc chờ
-    app.innerHTML = shell("settings", `
-      <div class="page-head"><h1>Cài đặt</h1></div>
-      <form id="settings-form" style="max-width:640px;display:grid;gap:16px">
-        <label>Tên trang<br /><input id="s-title" required maxlength="60" style="width:100%" value="${esc(data.title)}" /></label>
-        <label>Slogan<br /><input id="s-tagline" required maxlength="80" style="width:100%" value="${esc(data.tagline)}" /></label>
-        <label>Tiêu đề lớn ở trang chủ<br /><input id="s-heading" maxlength="120" style="width:100%" value="${esc(data.heading || "")}" /></label>
-        <label>Đoạn giới thiệu ở trang chủ (mỗi dòng là một đoạn)<br /><textarea id="s-intro" rows="4" maxlength="1500" style="width:100%">${esc(data.intro || "")}</textarea></label>
-        <label>Dòng hiện khi chưa có bài viết<br /><input id="s-empty" maxlength="200" style="width:100%" value="${esc(data.emptyNote || "")}" /></label>
-        <p class="hint" style="margin:0">Để trống ô nào thì dòng đó ẩn đi. Các ô này áp dụng cho trang tiếng Việt.</p>
-        <label>Mô tả trang (dùng cho Google và khi chia sẻ link)<br /><textarea id="s-desc" rows="3" maxlength="300" style="width:100%">${esc(data.description)}</textarea></label>
-        <div>Biểu tượng trang (ảnh vuông; hiện trên tab trình duyệt)<br />
-          <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain;margin:8px 0" src="${esc(mediaSrc(data.icon))}" /><br />
+  // Phần cài đặt nằm ngay trong trang Trang chủ (anh dặn 29/12/2026: khỏi chạy đi chạy lại). trang-chu.js giữ dữ liệu, bản nháp và nút Lưu chung.
+  let iconMoi = null, iconCu = "";
+  const caiDat = {
+    // Dạng ghi vào file: bỏ dòng trống, sửa link gõ thiếu
+    chuan: (cd) => ({ ...cd, menu: readMenu(cd.menu || []), menuRac: cd.menuRac || [] }),
+    // Hình logo chưa tải lên thì không nằm trong bản nháp
+    nhap: (cd) => (iconMoi ? { ...cd, icon: iconCu } : cd),
+    soat(cd) {
+      const l = [], bad = readMenu(cd.menu || []).find((m) => !m.label || !m.url);
+      if (bad) l.push({ id: "cd-menu", t: bad.label ? `Nút menu "${bad.label}" chưa có link. Gõ link, ví dụ https://… hoặc /blog/.` : `Có một nút menu có link "${bad.url}" nhưng chưa đặt tên.` });
+      if (!cd.title?.trim() || !cd.tagline?.trim()) l.push({ id: "cd-ten", t: "Tên trang và slogan không được để trống." });
+      return l;
+    },
+    html: (data) => `
+      <details class="card tc-cd" id="cd-menu"><summary>Menu và chân trang</summary><div class="tc-than">
+        <p class="hint">Sửa một lần ở đây, thanh đầu trang và chân trang cùng đổi theo. Nắm ⠿ kéo để đổi chỗ.</p>
+        <div id="menu-rows" style="display:grid;gap:8px"></div>
+        <div><button class="btn" id="menu-add" type="button">＋ Thêm nút</button></div>
+        <div id="menu-rac"></div>
+        <label class="tc-f">Chữ sau dấu © và năm<input class="input" id="s-footer" data-cd="footerText" maxlength="120" value="${esc(data.footerText ?? data.title)}" /></label>
+      </div></details>
+      <details class="card tc-cd" id="cd-loi"><summary>Lời chào</summary><div class="tc-than">
+        <label class="tc-f">Tiêu đề lớn<input class="input" id="s-heading" data-cd="heading" maxlength="120" value="${esc(data.heading || "")}" /></label>
+        <label class="tc-f">Đoạn giới thiệu (mỗi dòng là một đoạn)<textarea class="textarea" id="s-intro" data-cd="intro" rows="4" maxlength="1500">${esc(data.intro || "")}</textarea></label>
+        <label class="tc-f">Dòng hiện khi chưa có bài viết<input class="input" id="s-empty" data-cd="emptyNote" maxlength="200" value="${esc(data.emptyNote || "")}" /></label>
+        <p class="hint">Để trống ô nào thì dòng đó ẩn đi. Các ô này dùng cho trang tiếng Việt.</p>
+      </div></details>
+      <details class="card tc-cd" id="cd-ten"><summary>Tên trang và logo</summary><div class="tc-than">
+        <label class="tc-f">Tên trang<input class="input" id="s-title" data-cd="title" maxlength="60" value="${esc(data.title)}" /></label>
+        <label class="tc-f">Slogan<input class="input" id="s-tagline" data-cd="tagline" maxlength="80" value="${esc(data.tagline)}" /></label>
+        <label class="tc-f">Mô tả trang (dùng cho Google và khi chia sẻ link)<textarea class="textarea" id="s-desc" data-cd="description" rows="3" maxlength="300">${esc(data.description)}</textarea></label>
+        <div class="tc-f">Logo (ảnh vuông; đổi một lần là đổi hết mọi chỗ)
+          <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain" src="${esc(mediaSrc(data.icon))}" />
           <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
         </div>
-        <div>
-          <h3 style="margin:8px 0">Menu (thanh đầu trang và chân trang)</h3>
-          <p class="hint" style="margin:0 0 8px">Sửa một lần ở đây, đầu trang và chân trang cùng đổi theo. Nắm ⠿ kéo để đổi chỗ.</p>
-          <div id="menu-rows" style="display:grid;gap:8px"></div>
-          <button class="btn" id="menu-add" type="button" style="margin-top:8px">＋ Thêm nút</button>
-          <div id="menu-rac" style="margin-top:8px"></div>
-        </div>
-        <div>
-          <h3 style="margin:8px 0">Chân trang</h3>
-          <label>Chữ sau dấu © và năm<br /><input id="s-footer" maxlength="120" style="width:100%" value="${esc(data.footerText ?? data.title)}" /></label>
-        </div>
-        <div>
-          <button class="btn" id="s-translate" type="button">🌐 Dịch sang Anh, Trung, Tây Ban Nha</button>
-          <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
-          ${translationHtml(data)}
-        </div>
-        <div><button class="btn primary" id="s-save" type="submit">Lưu thay đổi</button> <span class="hint" id="s-result" role="status"></span></div>
-        <p class="hint">Sau khi lưu, web mất 1–2 phút để cập nhật.</p>
-        <div id="deploy-slot">${deployHtml()}</div>
-      </form>`);
-    bindShell();
-    let icon = null;
-    menuItems = structuredClone(data.menu || []);
-    renderMenuRows();
-    menuRac = structuredClone(data.menuRac || []); renderMenuRac();
-    window.keoXep($("#menu-rows"), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(menuItems, a, b); renderMenuRows(); } });
-    $("#menu-add").addEventListener("click", () => {
-      menuItems.push({ label: "", url: "", i18n: {} });
-      renderMenuRows();
-      $(`#menu-rows [data-row="${menuItems.length - 1}"] [data-m="label"]`).focus();
-    });
-    $("#s-translate").addEventListener("click", (e) => translateAll(e.currentTarget, $("#s-tr-status")));
-    $("#s-icon").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        icon = await iconFile(file);
-        $("#s-preview").src = URL.createObjectURL(new Blob([icon.bytes], { type: icon.ext === "svg" ? "image/svg+xml" : "image/png" }));
-      } catch (err) {
-        icon = null;
-        e.target.value = "";
-        toast(err.message, true);
-      }
-    });
-    $("#settings-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const button = $("#s-save");
-      button.disabled = true;
-      try {
-        const menu = readMenu();
-        const bad = menu.find((m) => !m.label || !m.url);
-        if (bad) throw new Error(bad.label ? `Nút "${bad.label}" chưa có link. Gõ link, ví dụ https://… hoặc /blog/.` : `Có một nút có link "${bad.url}" nhưng chưa đặt tên.`);
-        const next = { ...data, menu, menuRac, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
-        if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
-        if (icon) {
-          // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.
-          const name = `icon-${Date.now()}.${icon.ext}`;
-          await putFile(`${IMAGES_DIR}/${name}`, bytesToB64(icon.bytes), "Đổi biểu tượng trang");
-          next.icon = `/images/${name}`;
+      </div></details>
+      <details class="card tc-cd" id="cd-dich"><summary>Bản dịch Anh, Trung, Tây Ban Nha</summary><div class="tc-than">
+        <div><button class="btn" id="s-translate" type="button">🌐 Dịch tự động</button></div>
+        <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
+        ${translationHtml(data)}
+      </div></details>`,
+    // Gõ gì ghi thẳng vào cd, rồi báo đổi() để hiện nút Lưu
+    gan(cd, hop, doi) {
+      iconMoi = null; iconCu = cd.icon;
+      menuItems = cd.menu ||= []; menuRac = cd.menuRac ||= [];
+      renderMenuRows(); renderMenuRac();
+      const ghiDich = (t) => { const x = ((cd.i18n ||= {})[t.dataset.tr] ||= {}), v = t.value.trim(); if (v) x[t.dataset.key] = v; else delete x[t.dataset.key]; };
+      hop.addEventListener("input", (e) => { const t = e.target; if (t.dataset.cd) cd[t.dataset.cd] = t.value.trim(); else if (t.dataset.tr) ghiDich(t); doi(); });
+      hop.addEventListener("click", () => doi());
+      window.keoXep($("#menu-rows"), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(menuItems, a, b); renderMenuRows(); doi(); } });
+      $("#menu-add").addEventListener("click", () => {
+        menuItems.push({ label: "", url: "", i18n: {} });
+        renderMenuRows();
+        $(`#menu-rows [data-row="${menuItems.length - 1}"] [data-m="label"]`).focus();
+      });
+      $("#s-translate").addEventListener("click", async (e) => { await translateAll(e.currentTarget, $("#s-tr-status")); $$("[data-tr]", hop).forEach(ghiDich); doi(); });
+      $("#s-icon").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          iconMoi = await iconFile(file);
+          // Tên mới mỗi lần để trình duyệt không giữ logo cũ.
+          cd.icon = `/images/icon-${Date.now()}.${iconMoi.ext}`;
+          $("#s-preview").src = URL.createObjectURL(new Blob([iconMoi.bytes], { type: iconMoi.ext === "svg" ? "image/svg+xml" : "image/png" }));
+        } catch (err) {
+          iconMoi = null; cd.icon = iconCu; e.target.value = "";
+          toast(err.message, true);
         }
-        // Lấy mã bản mới nhất ngay trước khi ghi: trang mở lâu thì mã cũ không còn đúng và GitHub từ chối.
-        const latest = await getFile(SETTINGS_FILE);
-        const merged = { ...JSON.parse(b64ToText(latest.content)), ...next };
-        const res = await putFile(SETTINGS_FILE, textToB64(JSON.stringify(merged, null, 2) + "\n"), "Cập nhật cài đặt trang", latest.sha);
-        data = next;
-        sha = res.content.sha;
-        icon = null;
-        $("#s-result").textContent = "Đã lưu ✓ Web cập nhật sau 1–2 phút.";
-        toast("Đã lưu. Web đang cập nhật…");
-        watchDeploy(res.commit.sha);
-      } catch (err) {
-        $("#s-result").textContent = `Chưa lưu được: ${err.message}`;
-        toast(err.message, true);
-      } finally {
-        button.disabled = false;
-      }
-    });
-  }
+        doi();
+      });
+    },
+    // Tải logo mới lên trước khi ghi file cài đặt trỏ tới nó
+    async taiLogo(cd) {
+      if (!iconMoi) return;
+      await putFile(`public${cd.icon}`, bytesToB64(iconMoi.bytes), "Đổi biểu tượng trang");
+      iconMoi = null; iconCu = cd.icon;
+    },
+  };
 
-  const trangChu = window.TrangChuUI({ $, $$, esc, app, shell, bindShell, getFile, commitChanges, b64ToText, toast, openDialog, closeDialog, openImageDialog, mediaSrc, mediaFallback, watchDeploy, deployHtml });
+  const trangChu = window.TrangChuUI({ $, $$, esc, app, shell, bindShell, getFile, commitChanges, b64ToText, toast, openDialog, closeDialog, openImageDialog, mediaSrc, mediaFallback, watchDeploy, deployHtml, caiDat });
 
   // ===== Khởi động =====
   (async () => {

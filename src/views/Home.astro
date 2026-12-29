@@ -32,7 +32,7 @@ const t = T[lang];
 const posts = await getPosts();
 const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
 
-// Chữ giới thiệu tiếng Việt sửa ở Quản trị → Cài đặt (để trống là ẩn dòng đó). Ngôn ngữ khác dùng bản dịch sẵn.
+// Chữ giới thiệu tiếng Việt sửa ở Quản trị → Trang chủ (để trống là ẩn dòng đó). Ngôn ngữ khác dùng bản dịch sẵn.
 const vi = lang === "vi";
 // Ô tiếng Việt để trống thì ẩn ở mọi ngôn ngữ; ô dịch để trống thì dùng chữ có sẵn.
 const tr = (settings as { i18n?: Record<string, Record<string, string>> }).i18n?.[lang];
