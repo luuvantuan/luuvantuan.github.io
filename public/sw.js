@@ -3,7 +3,7 @@
 const CACHE = "lvt-v1";
 const OFFLINE = "/offline.html";
 
-// /sos/ có mạng thì dẫn sang sos.luuvantuan.com; mất mạng thì mở bản trang đó đã lưu sẵn ở đây (bản 4, 29/12/2026: đổi số này là mọi máy lưu lại)
+// /sos/ có mạng thì dẫn sang sos.luuvantuan.com; mất mạng thì mở bản trang đó đã lưu sẵn ở đây (bản 5, 29/12/2026: đổi số này là mọi máy lưu lại)
 async function luuSos(c) {
   const res = await fetch("https://sos.luuvantuan.com/", { cache: "no-cache" });
   if (res.ok) await c.put("/sos/", new Response(await res.text(), { headers: { "content-type": "text/html; charset=utf-8" } }));
