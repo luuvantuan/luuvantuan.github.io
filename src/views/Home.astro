@@ -140,7 +140,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           <Window title={k.ten || "SOS · Cứu trợ khẩn cấp"} icon={k.icon || "sos"} id="sos">
             <p class="friends">{k.chu || "Đang nguy hiểm thì bấm gọi ngay. Trang SOS có tin cầu cứu kèm vị trí, còi, đèn báo và việc cần làm khi lũ, cháy, đuối nước. Mất mạng vẫn mở được."}</p>
             <p class="sos-goi">
-              {sos.so.slice(0, 3).map((s) => <a class="btn98 btn98-big sos-so" href={`tel:${s.so.replace(/[^\d+]/g, "")}`} target="_self">{s.so} <small>{s.ten}</small></a>)}
+              {sos.so.map((s) => <a class="btn98 btn98-big sos-so" href={`tel:${s.so.replace(/[^\d+]/g, "")}`} target="_self">{s.so} <small>{s.ten}</small></a>)}
             </p>
             <p><a class="btn98 btn98-big" href="/sos/" target="_self">{k.nut || "Mở trang SOS"}</a></p>
           </Window>

@@ -19,7 +19,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Đăng, ẩn, xoá nhiều bài", "Tick các bài, chọn việc ở ô <b>Hành động hàng loạt</b>, bấm Áp dụng. Ẩn bài là Chuyển về nháp."],
       ["Chủ đề", `Mở <a href="#/topics">Chủ đề</a> để thêm, sửa, xoá.`],
       ["Ảnh, video", `Mở <a href="#/media">Thư viện Media</a>, kéo thả file vào. Mỗi file tối đa 3 MB; video dài thì đăng YouTube rồi dán link.`],
-      ["Trang SOS", `Số khẩn cấp và lời mời sửa ở <a href="#/trang-chu">Trang chủ</a>, bấm tên ô <b>SOS</b>. Kéo để xếp thứ tự, ba số đầu hiện ở trang chủ. Bỏ tick Hiện là ẩn ô, trang <a href="https://sos.luuvantuan.com/" target="_blank" rel="noopener">sos.luuvantuan.com</a> vẫn còn.`],
+      ["Trang SOS", `Số khẩn cấp và lời mời sửa ở <a href="#/trang-chu">Trang chủ</a>, bấm tên ô <b>SOS</b>. Kéo để xếp thứ tự. Trang chủ và trang SOS cùng hiện các số này. Bỏ tick Hiện là ẩn ô, trang <a href="https://sos.luuvantuan.com/" target="_blank" rel="noopener">sos.luuvantuan.com</a> vẫn còn.`],
       ["Nhạc cho băng cát-xét", `Tải file mp3 hoặc m4a (tối đa 6 MB) vào <a href="#/media">Thư viện Media</a>, bấm vào bài rồi bấm <b>Cho vào băng cát-xét</b>. Đổi tên, xếp thứ tự, bỏ bài ra ở <a href="#/trang-chu">Trang chủ</a>, ô Góc tuổi thơ. Chỉ dùng nhạc tự làm hoặc được phép dùng.`],
     ]],
     ["Lấy lại thứ đã xoá", [
