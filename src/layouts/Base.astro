@@ -43,9 +43,9 @@ const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
 const home = localize("/", lang);
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
-// Menu và chân trang do anh đặt ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
+// Menu do anh đặt, chân trang dùng chung danh sách này (anh dặn 29/12/2026), sửa ở Quản trị → Cài đặt. Link "/" là trang chủ của ngôn ngữ đang xem.
 type Link = { label: string; url: string; highlight?: boolean; an?: boolean; i18n?: Record<string, string> };
-const conf = settings as { menu?: Link[]; footerLinks?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
+const conf = settings as { menu?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
 const toLink = (goc: Link) => {
   const item = { ...goc, url: goc.url.replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") }; // link dán cả tên miền của mình vẫn mở tại chỗ
@@ -63,7 +63,6 @@ const toLink = (goc: Link) => {
 };
 const menu = (conf.menu ?? []).filter((m) => !m.an).map(toLink);
 const r = RETRO[lang];
-const footerLinks = (conf.footerLinks ?? []).filter((m) => !m.an).map(toLink);
 // Mục "Quản trị" trên menu: ẩn sẵn, chỉ hiện khi trình duyệt này đang đăng nhập admin (đủ 2 lớp) ở /admin.
 const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-hans": "管理", "zh-hant": "管理", es: "Admin" };
 ---
@@ -173,7 +172,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
       <div class="wrap">
         <a class="start" href={home} target="_self"><Logo size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
         <div class="task-links">
-          {footerLinks.map((m) => (
+          {menu.map((m) => (
             <a href={m.href} target={m.external ? "_blank" : "_self"} rel={m.external ? "noopener" : undefined}>{m.text}</a>
           ))}
         </div>

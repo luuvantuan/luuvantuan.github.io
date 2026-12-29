@@ -11,7 +11,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Đổi hình nhỏ", `Ô trên trang chủ: bấm tên ô, chọn <b>Hình nhỏ</b> hoặc <b>Tải hình của mình</b> (ảnh nào cũng được, kể cả hình anh tự làm sau này). Biểu tượng menu: mở <a href="#/settings">Cài đặt</a>, mục <b>Hình trên trang chủ</b> của từng nút.`],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],
       ["Đưa lên web", "Bấm <b>Lưu và đưa lên web</b>. Chưa bấm thì web chưa đổi, bản đang sửa vẫn giữ trên máy anh."],
-      ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/settings">Cài đặt</a>. Nút menu và nút chân trang (Facebook, TikTok…) kéo ⠿ để đổi chỗ, bỏ tick <b>Hiện trên web</b> để ẩn.`],
+      ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/settings">Cài đặt</a>. Nút menu sửa một lần, đầu trang và chân trang cùng đổi. Kéo ⠿ để đổi chỗ, bỏ tick <b>Hiện trên web</b> để ẩn.`],
     ]],
     ["Blog", [
       ["Viết bài", `Bấm <a href="#/new">Viết bài mới</a>, viết xong bấm <b>Đăng</b>. Muốn hẹn giờ thì chọn ngày sau hôm nay.`],
@@ -25,7 +25,7 @@ window.HUONG_DAN_ADMIN = (() => {
     ["Lấy lại thứ đã xoá", [
       ["Bài, bản dịch, ảnh, chủ đề", `Mở <a href="#/thung-rac">Thùng rác</a>, bấm <b>Khôi phục</b>.`],
       ["Ô trên trang chủ", `Cuối mục <a href="#/trang-chu">Trang chủ</a> có thùng rác riêng. Khôi phục xong nhớ bấm Lưu.`],
-      ["Nút menu", `Trong <a href="#/settings">Cài đặt</a>, dưới phần chân trang có <b>Nút đã xoá</b>.`],
+      ["Nút menu", `Trong <a href="#/settings">Cài đặt</a>, ngay dưới danh sách menu có <b>Nút đã xoá</b>.`],
       ["Bot, món hàng, khách, chiến dịch", `Mở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.`],
     ]],
     ["Bot, cửa hàng, chiến dịch", [["Hướng dẫn riêng", `Mở <a href="/admin/tu-dong/#/huong-dan">Tự động hoá → Hướng dẫn</a>.`]]],

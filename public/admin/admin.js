@@ -3011,11 +3011,10 @@
           for (const line of source.split("\n")) lines.push(line.trim() ? await translator.translate(line.trim()) : "");
           $(`[data-tr="${l.code}"][data-key="${key}"]`).value = lines.join("\n").trim();
         }
-        for (const item of [...menuItems, ...footerItems]) {
+        for (const item of menuItems) {
           if (item.label.trim() && !item.i18n?.[l.code]) item.i18n = { ...item.i18n, [l.code]: await translator.translate(item.label.trim()) };
         }
         renderMenuRows();
-        renderMenuRows("#footer-rows", footerItems, false);
         translator.destroy?.();
       } catch (e) {
         failed.push(/user gesture/i.test(e.message) ? `${l.label} (bấm nút Dịch thêm một lần)` : `${l.label} (${e.message})`);
@@ -3030,7 +3029,6 @@
 
   // ===== Menu trên thanh đầu trang =====
   let menuItems = [];
-  let footerItems = [];
   const safeUrl = (u) => {
     const v = u.trim();
     if (!v) return "";
@@ -3040,7 +3038,7 @@
     return /^[^/\s]+\.[a-z]{2,}(\/|$)/i.test(v) ? `https://${v}` : `/${v}`;
   };
 
-  // Dùng chung cho menu đầu trang và link chân trang.
+  // Một danh sách dùng chung cho thanh đầu trang và chân trang.
   function renderMenuRows(boxId = "#menu-rows", menuItems_ = menuItems, withHighlight = true) {
     const items = menuItems_;
     const box = $(boxId);
@@ -3082,10 +3080,10 @@
   let menuRac = [];
   function renderMenuRac() {
     const box = $("#menu-rac"); if (!box) return;
-    box.innerHTML = menuRac.length ? `<details ${$("details", box)?.open ? "open" : ""}><summary>Nút đã xoá (${menuRac.length})</summary>${menuRac.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0"><span>${r.o === "menu" ? "Menu" : "Chân trang"}: <b>${esc(r.v.label)}</b></span><button class="btn small" type="button" data-mkp="${i}">Khôi phục</button></div>`).join("")}</details>` : "";
+    box.innerHTML = menuRac.length ? `<details ${$("details", box)?.open ? "open" : ""}><summary>Nút đã xoá (${menuRac.length})</summary>${menuRac.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0"><b>${esc(r.v.label)}</b><button class="btn small" type="button" data-mkp="${i}">Khôi phục</button></div>`).join("")}</details>` : "";
     $$("[data-mkp]", box).forEach((b) => b.addEventListener("click", () => {
-      const [r] = menuRac.splice(Number(b.dataset.mkp), 1), menu = r.o === "menu";
-      (menu ? menuItems : footerItems).push(r.v); renderMenuRows(menu ? "#menu-rows" : "#footer-rows", menu ? menuItems : footerItems, menu); renderMenuRac(); toast("Đã đưa nút về lại, nhớ bấm Lưu thay đổi.");
+      const [r] = menuRac.splice(Number(b.dataset.mkp), 1);
+      menuItems.push(r.v); renderMenuRows(); renderMenuRac(); toast("Đã đưa nút về lại, nhớ bấm Lưu thay đổi.");
     }));
   }
 
@@ -3126,16 +3124,15 @@
           <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
         </div>
         <div>
-          <h3 style="margin:8px 0">Menu trên thanh đầu trang</h3>
+          <h3 style="margin:8px 0">Menu (thanh đầu trang và chân trang)</h3>
+          <p class="hint" style="margin:0 0 8px">Sửa một lần ở đây, đầu trang và chân trang cùng đổi theo. Nắm ⠿ kéo để đổi chỗ.</p>
           <div id="menu-rows" style="display:grid;gap:8px"></div>
           <button class="btn" id="menu-add" type="button" style="margin-top:8px">＋ Thêm nút</button>
+          <div id="menu-rac" style="margin-top:8px"></div>
         </div>
         <div>
           <h3 style="margin:8px 0">Chân trang</h3>
           <label>Chữ sau dấu © và năm<br /><input id="s-footer" maxlength="120" style="width:100%" value="${esc(data.footerText ?? data.title)}" /></label>
-          <div id="footer-rows" style="display:grid;gap:8px;margin-top:8px"></div>
-          <button class="btn" id="footer-add" type="button" style="margin-top:8px">＋ Thêm link</button>
-          <div id="menu-rac" style="margin-top:8px"></div>
         </div>
         <div>
           <button class="btn" id="s-translate" type="button">🌐 Dịch sang Anh, Trung, Tây Ban Nha</button>
@@ -3149,16 +3146,9 @@
     bindShell();
     let icon = null;
     menuItems = structuredClone(data.menu || []);
-    footerItems = structuredClone(data.footerLinks || []);
     renderMenuRows();
-    renderMenuRows("#footer-rows", footerItems, false);
     menuRac = structuredClone(data.menuRac || []); renderMenuRac();
-    for (const [id, ds, noi] of [["#menu-rows", menuItems, true], ["#footer-rows", footerItems, false]]) window.keoXep($(id), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(ds, a, b); renderMenuRows(id, ds, noi); } });
-    $("#footer-add").addEventListener("click", () => {
-      footerItems.push({ label: "", url: "", i18n: {} });
-      renderMenuRows("#footer-rows", footerItems, false);
-      $(`#footer-rows [data-row="${footerItems.length - 1}"] [data-m="label"]`).focus();
-    });
+    window.keoXep($("#menu-rows"), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(menuItems, a, b); renderMenuRows(); } });
     $("#menu-add").addEventListener("click", () => {
       menuItems.push({ label: "", url: "", i18n: {} });
       renderMenuRows();
@@ -3183,10 +3173,9 @@
       button.disabled = true;
       try {
         const menu = readMenu();
-        const footerLinks = readMenu(footerItems);
-        const bad = [...menu, ...footerLinks].find((m) => !m.label || !m.url);
+        const bad = menu.find((m) => !m.label || !m.url);
         if (bad) throw new Error(bad.label ? `Nút "${bad.label}" chưa có link. Gõ link, ví dụ https://… hoặc /blog/.` : `Có một nút có link "${bad.url}" nhưng chưa đặt tên.`);
-        const next = { ...data, menu, footerLinks, menuRac, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
+        const next = { ...data, menu, menuRac, footerText: $("#s-footer").value.trim(), i18n: readTranslations(), heading: $("#s-heading").value.trim(), intro: $("#s-intro").value.trim(), emptyNote: $("#s-empty").value.trim(), title: $("#s-title").value.trim(), tagline: $("#s-tagline").value.trim(), description: $("#s-desc").value.trim(), icon: data.icon };
         if (!next.title || !next.tagline) throw new Error("Tên trang và slogan không được để trống.");
         if (icon) {
           // Tên mới mỗi lần để trình duyệt không giữ biểu tượng cũ.

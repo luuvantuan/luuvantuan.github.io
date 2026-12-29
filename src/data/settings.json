@@ -103,63 +103,6 @@
     }
   ],
   "footerText": "Lưu Văn Tuấn",
-  "footerLinks": [
-    {
-      "label": "Blog",
-      "url": "/",
-      "i18n": {
-        "zh-hans": "博客",
-        "zh-hant": "部落格",
-        "en": "Blog",
-        "es": "Blog"
-      }
-    },
-    {
-      "label": "Trò chơi",
-      "url": "/#choi-game",
-      "i18n": {
-        "en": "Game",
-        "zh-hans": "游戏",
-        "zh-hant": "遊戲",
-        "es": "Juego"
-      }
-    },
-    {
-      "label": "Lưu bút",
-      "url": "/#luu-but",
-      "i18n": {
-        "en": "Guestbook",
-        "zh-hans": "留言簿",
-        "zh-hant": "留言簿",
-        "es": "Libro de visitas"
-      }
-    },
-    {
-      "label": "BXCĐ",
-      "url": "https://luuvantuan.com/banh-xe-cuoc-doi/",
-      "i18n": {}
-    },
-    {
-      "label": "Trường xưa",
-      "url": "/#truong-xua",
-      "i18n": {
-        "en": "Old schools",
-        "zh-hans": "母校",
-        "zh-hant": "母校",
-        "es": "Mis escuelas"
-      }
-    },
-    {
-      "label": "Cửa hàng",
-      "url": "https://shop.luuvantuan.com",
-      "i18n": {
-        "en": "Shop",
-        "zh-hans": "商店",
-        "zh-hant": "商店",
-        "es": "Tienda"
-      }
-    }
-  ],
   "_ghichuSocialCu": "Các link mạng xã hội cũ của menu và chân trang (13/12/2026). Muốn đưa lại: chép từng mục vào menu hoặc footerLinks, hoặc thêm lại ở Quản trị → Cài đặt.",
   "socialLinksCu": [
     {
