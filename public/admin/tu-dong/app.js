@@ -2923,13 +2923,15 @@
       <div class="chips">${[["mo", "Đang mở"], ["chua-doc", "Chưa đọc"], ...(nhom ? [["cua-toi", "Của tôi"]] : []), ["xong", "Đã xong"], ["tat-ca", "Tất cả"]].map(([k, t]) => `<a class="chip ${loc === k ? "on" : ""}" href="#/hop-thu${cid ? "/" + cid : ""}${duoi(kenh, k)}">${t}</a>`).join("")}</div>
       <div class="inbox"><div class="ib-list" id="ibList">Đang tải…</div><div class="ib-chat" id="ibChat">${cid ? "Đang tải…" : `<p class="muted">Chọn một cuộc trò chuyện bên trái.</p>`}</div></div>`);
     const pname = (u) => ppl.find((p) => p.user_id === u)?.name || "";
+    const conMoi = (luc, tin) => !!luc && new Date(luc) >= new Date(tin || 0); // có tin mới hơn thì câu soạn sẵn đã cũ
     async function drawList() {
       const rows = [].concat((await sb.rpc("td_inbox", { p_ws: W(), p_loc: kenh ? kenh + ":" + loc : loc, p_limit: 150 })).data || []);
+      const san = Object.fromEntries([].concat((await sb.from("td_inbox_state").select("contact_id, nhap_luc").eq("workspace_id", W()).not("nhap", "is", null)).data || []).map((x) => [x.contact_id, x.nhap_luc]));
       const el = $("#ibList"); if (!el) return [];
       el.innerHTML = rows.length ? rows.map((r) => `<a class="ib-item ${r.contact_id === cid ? "on" : ""} ${r.unread ? "new" : ""}" href="#/hop-thu/${r.contact_id}${qs}">
         <b>${esc(cname(r))}</b>${r.unread ? `<span class="badge">${r.unread}</span>` : ""}
         <div class="muted">${KENH[r.channel] || esc(r.channel)} · ${fmtDate(r.last_at)}${r.assignee ? " · " + esc(pname(r.assignee)) : ""}</div>
-        <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc(cheKhoa(r.last_text).slice(0, 90))}</div></a>`).join("")
+        <div class="ib-last">${r.last_dir === "ra" ? "Bạn: " : ""}${esc(cheKhoa(r.last_text).slice(0, 90))}</div>${r.last_dir === "vao" && conMoi(san[r.contact_id], r.last_at) ? `<span class="pill ok">Đã soạn sẵn</span>` : ""}</a>`).join("")
         : `<p class="muted">${kenh && loc === "tat-ca" ? { email: "Chưa có email nào của người trong danh bạ.", messenger: "Chưa có ai nhắn Trang Facebook.", zalo: `Chưa có tin Zalo. Nếu chưa nối Zalo OA thì vào <a href="#/ket-noi">Kết nối</a>.` }[kenh] : loc === "mo" && !kenh ? "Chưa có tin nhắn nào. Email của người trong danh bạ, tin nhắn Trang Facebook và Zalo OA đã nối sẽ hiện ở đây." : "Không có cuộc trò chuyện nào."}</p>`;
       return rows;
     }
@@ -2955,9 +2957,19 @@
       <div class="ib-msgs" id="ibMsgs"></div>
       ${kenhs.length ? `<form id="ibForm" class="ib-form"><div class="row"><select name="kenh">${kenhs.map((k) => `<option value="${k}" ${k === pick ? "selected" : ""}>${KENH[k]}</option>`).join("")}</select>
         <input name="subject" placeholder="Tiêu đề email" style="display:${pick === "email" ? "" : "none"}" class="grow"></div>
+        <p class="muted sm" id="ibSan" hidden>Câu này soạn sẵn, chưa gửi. Xem lại, sửa rồi bấm Gửi.</p>
         <textarea name="text" rows="3" placeholder="Nhập câu trả lời… (Ctrl+Enter để gửi)" required></textarea>
         <div class="row"><span class="muted sm" id="ibNote"></span><span class="grow"></span><button class="btn primary">Gửi</button></div></form>`
         : `<p class="muted">Khách này chưa có kênh nào để trả lời (chưa nhắn Messenger, Zalo và chưa có email).</p>`}`;
+    // Câu trả lời soạn sẵn: điền vào ô khi ô đang trống, mỗi câu một lần. Không tự gửi.
+    let daDien = null;
+    async function dienSan(cuoi) {
+      const d = (await sb.from("td_inbox_state").select("nhap, nhap_kenh, nhap_luc").eq("workspace_id", W()).eq("contact_id", cid).maybeSingle()).data, f = $("#ibForm");
+      if (!f || !d?.nhap || d.nhap_luc === daDien || f.text.value || cuoi?.direction === "ra" || !conMoi(d.nhap_luc, cuoi?.created_at)) return;
+      daDien = d.nhap_luc; f.text.value = d.nhap; f.text.rows = Math.min(10, Math.max(3, Math.ceil(d.nhap.length / 70) + d.nhap.split("\n").length));
+      if (kenhs.includes(d.nhap_kenh)) { f.kenh.value = d.nhap_kenh; f.kenh.dispatchEvent(new Event("change")); }
+      $("#ibSan").hidden = false;
+    }
     async function drawMsgs() {
       const ms = await must(sb.from("td_bot_messages").select("channel, direction, subject, text, created_at, sent_by, ext_id").eq("workspace_id", W()).eq("contact_id", cid).order("created_at", { ascending: false }).limit(200));
       const el = $("#ibMsgs"); if (!el) return;
@@ -2966,6 +2978,7 @@
         <span class="muted">${KENH[m.channel] || esc(m.channel)} · ${fmtDate(m.created_at)}${m.direction === "ra" ? " · " + (m.sent_by ? esc(pname(m.sent_by)) : m.ext_id ? "Gmail" : "🤖 bot") : ""}</span></div>`).join("") || `<p class="muted">Chưa có tin nhắn.</p>`;
       const cu = [...ms].reverse().find((m) => m.subject), td = $("#ibForm [name=subject]"); // ms đã đảo: cũ trước, mới sau
       if (cu && td && !td.value) td.value = /^re:/i.test(cu.subject) ? cu.subject : "Re: " + cu.subject;
+      await dienSan(ms.at(-1));
       if (atBottom || !el.dataset.done) { el.scrollTop = el.scrollHeight; el.dataset.done = "1"; }
       await sb.from("td_inbox_state").upsert({ workspace_id: W(), contact_id: cid, read_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     }
@@ -2992,7 +3005,7 @@
       e.preventDefault(); const btn = $("button.primary", f); btn.disabled = true;
       try {
         if (f.kenh.value === "email") await guiThu(cid, f.subject.value.trim() || `${state.ws?.name || "Shop"} trả lời bạn`, f.text.value);
-        else await fn("tra-loi", { contact_id: cid, kenh: f.kenh.value, text: f.text.value, subject: f.subject.value }); f.text.value = ""; toast("Đã gửi"); await drawMsgs(); drawList(); }
+        else await fn("tra-loi", { contact_id: cid, kenh: f.kenh.value, text: f.text.value, subject: f.subject.value }); f.text.value = ""; $("#ibSan").hidden = true; toast("Đã gửi"); await drawMsgs(); drawList(); }
       catch (err) { toast(err.message, true); }
       btn.disabled = false;
     });
