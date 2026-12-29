@@ -3,14 +3,10 @@
 const CACHE = "lvt-v1";
 const OFFLINE = "/offline.html";
 
-// (bản 2, 29/12/2026: đổi số này khi muốn mọi máy lưu lại trang SOS mới)
-// Trang SOS lưu sẵn cùng kiểu chữ của nó, để chưa từng mở mà mất mạng vẫn dùng được
+// /sos/ có mạng thì dẫn sang sos.luuvantuan.com; mất mạng thì mở bản trang đó đã lưu sẵn ở đây (bản 3, 29/12/2026: đổi số này là mọi máy lưu lại)
 async function luuSos(c) {
-  const res = await fetch("/sos/", { cache: "reload" });
-  if (!res.ok) return;
-  const html = await res.clone().text();
-  await c.put("/sos/", res);
-  await Promise.all([...html.matchAll(/<link[^>]+href="(\/[^"]+\.css)"/g)].map((m) => c.add(m[1])));
+  const res = await fetch("https://sos.luuvantuan.com/", { cache: "no-cache" });
+  if (res.ok) await c.put("/sos/", new Response(await res.text(), { headers: { "content-type": "text/html; charset=utf-8" } }));
 }
 
 self.addEventListener("install", (e) => {
@@ -24,7 +20,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/admin") || req.headers.has("range")) return;
   e.respondWith(
     fetch(req).then((res) => {
-      if (res.ok && res.type === "basic") { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy))); }
+      if (url.pathname === "/sos/") e.waitUntil(caches.open(CACHE).then(luuSos).catch(() => {}));
+      else if (res.ok && res.type === "basic") { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy))); }
       return res;
     }).catch(async () => (await caches.match(req, { ignoreSearch: req.mode === "navigate" })) || (req.mode === "navigate" ? caches.match(OFFLINE) : Response.error()))
   );

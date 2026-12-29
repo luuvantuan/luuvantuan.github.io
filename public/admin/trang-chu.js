@@ -10,7 +10,7 @@ window.TrangChuUI = (h) => {
   // [tên mặc định, giải thích, có sửa được chữ và nút không]
   const CO = {
     "gioi-thieu": ["Lời giới thiệu", `Lời chào, đoạn giới thiệu, biểu tượng sửa ở <a href="#/settings">Cài đặt</a>.`], "bai-viet": ["Bài viết", `Tự lấy các bài đã đăng. Viết và sửa ở <a href="#/posts">Tất cả bài</a>.`],
-    sos: ["SOS · Cứu trợ khẩn cấp", `Ba số đầu hiện ở trang chủ, đủ số ở <a href="https://luuvantuan.com/sos/" target="_blank" rel="noopener">trang SOS</a>. Sửa số thì gọi thử hoặc xem báo chính thống trước.`, true],
+    sos: ["SOS · Cứu trợ khẩn cấp", `Ba số đầu hiện ở trang chủ, đủ số ở <a href="https://sos.luuvantuan.com/" target="_blank" rel="noopener">trang SOS</a>. Sửa số thì gọi thử hoặc xem báo chính thống trước.`, true],
     "ho-so": ["Hồ sơ 9x", "Chưa có dòng nào thì ô này tự ẩn trên web."], album: ["Album ảnh xưa", "Chưa có ảnh nào thì ô này tự ẩn trên web."],
     "tuoi-tho": ["Góc tuổi thơ", `Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc bài trong <a href="#/media">Thư viện Media</a> (mở bài, bấm Cho vào băng cát-xét).`], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
     "truong-xua": ["Trường xưa", "Danh sách trường và lời mời học cùng.", true], "cua-hang": ["Cửa hàng", "Lời mời vào shop. Món hàng sửa ở Tự động hoá → Sản phẩm.", true],
