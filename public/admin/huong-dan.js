@@ -9,6 +9,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Cho Google tìm thấy", "Ô có mã HTML, video hoặc bài dài tự có trang riêng với đường dẫn theo tên ô, ví dụ luuvantuan.com/banh-xe-cuoc-doi/. Muốn sửa tiêu đề, mô tả thì bấm tên ô, mở mục <b>Tìm trên Google</b>. Tiêu đề và mô tả của chính trang chủ nằm ở đầu trang, mục <b>Tên trang và logo</b>."],
       ["Trang riêng của Trò chơi, Lưu bút, Trường xưa", "Bấm tên ô Góc tuổi thơ, Lưu bút hoặc Trường xưa, mở mục <b>Tìm trên Google</b> để sửa tiêu đề, mô tả, bài viết và ảnh khi gửi link. Ẩn ô khỏi trang chủ thì trang riêng vẫn còn."],
       ["Đường dẫn ngắn", "Trong mục <b>Tìm trên Google</b> của ô, điền <b>Đường dẫn phụ</b>, ví dụ bxcd. Ai gõ luuvantuan.com/bxcd cũng tới đúng trang."],
+      ["Bánh xe cuộc đời có miền riêng", "Trang chính là banhxecuocdoi.luuvantuan.com. Vẫn sửa ở ô Bánh xe cuộc đời trong mục Trang chủ, lưu xong khoảng 10 phút là miền đó đổi theo. Ô này cứ để nguyên, xoá hay ẩn đi là miền riêng hết trang."],
       ["Dán mã HTML", "Bấm <b>+ Thêm ô</b>, chọn <b>Mã HTML</b>, đặt tên, dán cả mã vào ô Nội dung rồi Lưu."],
       ["Đổi hình nhỏ", `Ô trên trang chủ: bấm tên ô, chọn <b>Hình nhỏ</b> hoặc <b>Tải hình của mình</b> (ảnh nào cũng được, kể cả hình anh tự làm sau này). Biểu tượng menu: mở <a href="#/trang-chu">Trang chủ</a>, mục <b>Hình trên trang chủ</b> của từng nút.`],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],

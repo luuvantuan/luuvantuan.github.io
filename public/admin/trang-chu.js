@@ -38,7 +38,7 @@ window.TrangChuUI = (h) => {
   // Ô có sẵn có trang riêng, giống TRANG_RIENG ở src/trang-chu.ts
   const TRANG = { "tuoi-tho": "game-tuoi-tho", "luu-but": "luu-but", "truong-xua": "hoc-truc-tuyen" };
   const oSeo = (k) => `<details class="tc-seo" ${k.seoTen || k.seoMoTa || k.bai ? "open" : ""}><summary>Tìm trên Google (tự làm sẵn, anh sửa nếu muốn)</summary>
-      ${TRANG[k.id] ? `<p class="hint">Ô này có trang riêng: <a href="https://luuvantuan.com/${TRANG[k.id]}/" target="_blank" rel="noopener">luuvantuan.com/${TRANG[k.id]}/</a></p>` : `<p class="hint">Ô có mã HTML, video hoặc bài dài tự có trang riêng: luuvantuan.com/${esc(duongTu(k.duong || k.ten) || "ten-o")}/</p>
+      ${TRANG[k.id] ? `<p class="hint">Ô này có trang riêng: <a href="https://luuvantuan.com/${TRANG[k.id]}/" target="_blank" rel="noopener">luuvantuan.com/${TRANG[k.id]}/</a></p>` : k.mien ? `<p class="hint">Trang chính của ô này là miền riêng: <a href="https://${esc(k.mien)}/" target="_blank" rel="noopener">${esc(k.mien)}</a>. Sửa ở đây, lưu xong khoảng 10 phút là miền đó đổi theo.</p>` : `<p class="hint">Ô có mã HTML, video hoặc bài dài tự có trang riêng: luuvantuan.com/${esc(duongTu(k.duong || k.ten) || "ten-o")}/</p>
       ${o("Đường dẫn (đổi thì link cũ đã gửi sẽ hỏng)", "duong", k.duong, `maxlength="80" placeholder="${esc(duongTu(k.ten))}"`)}`}
       ${o("Đường dẫn phụ, gõ vào cũng tới trang này (cách nhau bằng dấu phẩy)", "duongPhu", k.duongPhu, 'maxlength="160" placeholder="bxcd, banhxecuocdoi"')}
       ${o("Tiêu đề trên Google", "seoTen", k.seoTen, `maxlength="70" placeholder="${esc(k.ten || "")}"`)}
@@ -157,7 +157,7 @@ window.TrangChuUI = (h) => {
       const k = kh(e), c = (s) => e.target.closest(s); if (!k) return; const dong = c(".tc-d");
       if (c("[data-mocd]")) moCd(c("[data-mocd]").dataset.mocd);
       else if (c("[data-mo]")) { mo = mo === k.id ? "" : k.id; ve(); }
-      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; delete m.duong; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
+      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; delete m.duong; delete m.mien; delete m.duongPhu; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
       else if (c("[data-xoa]")) { d.tc.khoi = d.tc.khoi.filter((x) => x !== k); vutRac("khoi", k); ve(); toast(`Đã bỏ "${tenO(k)}" vào thùng rác ở cuối trang`); }
       else if (c("[data-xoads]")) { const [v] = ds(k.id).splice(+dong.dataset.i, 1); if (Object.values(v).some((x) => String(x || "").trim())) vutRac(DS[k.id][1], v); ve(); }
       else if (c("[data-themds]")) { ds(k.id).push(Object.fromEntries(DS[k.id][3].map(([x]) => [x, ""]))); ve(); $$(".tc-d", B).at(-1)?.querySelector("input")?.focus(); }
