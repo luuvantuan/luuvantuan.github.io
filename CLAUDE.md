@@ -47,7 +47,9 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
   - Tiêu đề, mô tả, ảnh chia sẻ của trang chủ: `seoTen`, `description`, `anhChiaSe` trong `settings.json`, sửa ở mục Tên trang và logo.
   - `scripts/chuyen-huong.mjs` tạo trang chuyển hướng lúc build: đường dẫn phụ (`/bxcd/`, `/banhxecuocdoi/`…) và 2193 link bài học cũ `luuvantuan.com/posts/…` (Google còn giữ, trước đó báo 404) sang trang học. Danh sách: `src/data/bai-hoc-cu.txt`.
   - Địa chỉ trang học chỉ ghi ở `src/dia-chi-hoc.mjs`: trang học dời sang truongxua.luuvantuan.com thì đổi dòng `HOC` ở đó. Nút Trường xưa trên menu ra thẳng trang chủ của trang học (anh dặn 30/12/2026: "bam truong xua tren menu thi ra luon trang chinh truongxua.luuvantuan.com"); `settings.json` đã ghi địa chỉ mới, `doiHoc` tạm đổi về địa chỉ đang chạy. `/hoc-truc-tuyen/` là trang cho người tìm "học trực tuyến" trên Google, dẫn vào trang học.
-  - `bxcd.luuvantuan.com`, `banhxecuocdoi.luuvantuan.com`: Cloudflare chuyển hướng 301 về `/banh-xe-cuoc-doi/` (Redirect Rules), không phải trang riêng, để Google chỉ thấy một bản.
+  - **Đang làm dở:** anh dặn 30/12/2026 đặt `banhxecuocdoi.luuvantuan.com` làm trang chính của Bánh xe cuộc đời, `bxcd.luuvantuan.com` và link cũ đều về đó. Mã đã xong và đã thử giả lập ở nhánh `bxcd-mien-rieng` (Worker `cloudflare/banh-xe.js`, trường `mien` trong `trang-chu.json`). Còn chờ tạo Worker trên Cloudflare và gắn hai miền; miền trả lời được rồi mới gộp nhánh vào `main`, gộp sớm là link và Google trỏ vào chỗ chưa có gì.
+  - Trang SOS (repo `sos.luuvantuan.com`) có thêm ô "SOS là gì, ra hiệu thế nào?", tên các ô là tiêu đề thật.
+  - Search Console của luuvantuan.com đã xác minh sẵn (bản ghi TXT trên Cloudflare).
   - Trang `/blog/` tự noindex và ra khỏi sitemap khi chưa có bài nào đã đăng; có bài là tự vào lại.
   - Quay lại như trước: `git revert` các commit SEO ngày 30/12/2026.
 - **Thùng rác**: xoá bài, bản dịch, ảnh, video, chủ đề là chuyển file vào `thung-rac/<lúc xoá>/<đường dẫn cũ>` (không lên web), khôi phục ở Quản trị → Thùng rác. Đừng xoá thư mục này. Nút menu đã xoá nằm trong `menuRac` của `settings.json`; ẩn một nút là `an: true`.
