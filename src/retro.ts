@@ -281,6 +281,7 @@ export const ICONS: Record<string, PixelArt> = {
 
 /** Chọn hình cho một link trong menu (theo địa chỉ). */
 export function iconFor(url: string): string {
+  if (/^https:\/\/(hoc|truongxua)\.luuvantuan\.com/.test(url)) return "bag";
   // Các mục trên trang chủ (menu "/#...")
   if (url === "/sos/") return "sos";
   if (url === "/#luu-but" || url === "/luu-but/") return "letter";

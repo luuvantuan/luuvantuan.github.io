@@ -8,6 +8,7 @@ import Logo from "../components/Logo.astro";
 import { ICONS, RETRO } from "../retro";
 import { SUPABASE_URL, SUPABASE_KEY } from "../truongxua";
 import { neoCua } from "../trang-chu";
+import { doiHoc } from "../dia-chi-hoc.mjs";
 
 interface Props {
   title?: string;
@@ -49,7 +50,7 @@ type Link = { label: string; url: string; highlight?: boolean; an?: boolean; i18
 const conf = settings as { menu?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
 const toLink = (goc: Link) => {
-  const item = { ...goc, url: goc.url.replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") }; // link dán cả tên miền của mình vẫn mở tại chỗ
+  const item = { ...goc, url: doiHoc(goc.url).replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") }; // link dán cả tên miền của mình vẫn mở tại chỗ
   const external = /^[a-z]+:/i.test(item.url);
   // "/#luu-but" = một mục trên trang chủ của ngôn ngữ đang xem.
   const hash = item.url.startsWith("/#");

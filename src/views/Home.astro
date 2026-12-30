@@ -25,6 +25,7 @@ import TuViet from "../components/TuViet.astro";
 import TrangRieng from "../components/TrangRieng.astro";
 import { cacKhoi, duongO, neoCua, TRANG_RIENG, type Khoi } from "../trang-chu";
 import trangChu from "../data/trang-chu.json";
+import { HOC, doiHoc } from "../dia-chi-hoc.mjs";
 import sos from "../data/sos.json";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
 
@@ -45,7 +46,7 @@ const x = TX[lang];
 const tagline = vi ? settings.tagline : (tr?.tagline || settings.tagline);
 type Link = { label: string; url: string; an?: boolean; icon?: string; i18n?: Record<string, string> };
 // Link dán cả "https://luuvantuan.com/…" vẫn là trang của mình
-const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => ({ ...m, url: m.url.replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") })).map((m) => {
+const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => ({ ...m, url: doiHoc(m.url).replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") })).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
   return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : !vi && neoCua(m.url) ? `${localize("/", lang)}#${neoCua(m.url)}` : m.url.startsWith("/blog/") ? localize(m.url, lang) : m.url, external, icon: m.icon || iconFor(m.url), an: m.an, url: m.url };
 });
@@ -85,7 +86,7 @@ const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon
 // Biểu tượng bên trái tự đi theo các ô bên phải: thêm, ẩn, xoá, đổi chỗ, đổi tên, đổi hình ở Quản trị → Trang chủ là trái đổi theo.
 // Ô có nút menu tương ứng thì dùng link và tên của nút đó; nút menu không thuộc ô nào thì xếp cuối.
 const oTuViet = trangChu.khoi as Khoi[];
-const oCuaLink = (u: string) =>
+const oCuaLink = (u: string) => u.startsWith(HOC) ? "truong-xua" :
   Object.keys(TRANG_RIENG).find((id) => u === `/${TRANG_RIENG[id].duong}/`) ??
   oTuViet.find((k) => k.loai && [`/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
   u === "/sos/" || u === "/#sos" ? "sos" : u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");

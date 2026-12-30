@@ -31,6 +31,7 @@ export default function chuyenHuong() {
           if (!k.duongPhu || !existsSync(`${goc}${chinh}/index.html`)) continue;
           for (const p of k.duongPhu.split(/[,\n]/).map(slug).filter(Boolean)) if (!ghi(p, `${SITE}/${chinh}/`) && p !== chinh) logger.warn(`Đường dẫn phụ /${p}/ trùng trang có sẵn, bỏ qua`);
         }
+        ghi("truong-xua", `${HOC}/`);
         for (const s of readFileSync("src/data/bai-hoc-cu.txt", "utf8").split("\n").map((x) => x.trim())) if (/^[a-z0-9-]+$/.test(s)) ghi(`posts/${s}`, `${HOC}/posts/${s}/`);
         logger.info(`${n} trang chuyển hướng`);
       },
