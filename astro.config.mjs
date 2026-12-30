@@ -13,6 +13,8 @@ const untranslated = (page) => {
 
 // Blog chưa có bài nào đã đăng thì trang /blog/ còn trống: chưa mời Google vào (src/views/BlogIndex.astro cũng đặt noindex).
 const homNay = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+// Trang có miền riêng thì chỉ miền đó nằm trên Google.
+const mienRieng = JSON.parse(readFileSync("./src/data/trang-chu.json", "utf8")).khoi.filter((k) => k.mien).map((k) => `/${k.duong}/`);
 const coBai = readdirSync("./src/content/blog").some((f) => {
   const dau = /\.mdx?$/.test(f) ? readFileSync(`./src/content/blog/${f}`, "utf8").split(/^---\s*$/m)[1] || "" : "";
   return dau && !/^draft:\s*true/m.test(dau) && (dau.match(/^date:\s*["']?(\d{4}-\d\d-\d\d)/m)?.[1] ?? "9999") <= homNay;
@@ -25,7 +27,7 @@ export default defineConfig({
     chuyenHuong(),
     sitemap({
       // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch, trang duyệt lưu bút của admin.
-      filter: (page) => !/\/(404|sos|huy-thu)\/?$|\/que\/\d+\/?$/.test(page) && (coBai || !/\/blog\/?$/.test(page)) && !untranslated(page),
+      filter: (page) => !/\/(404|sos|huy-thu)\/?$|\/que\/\d+\/?$/.test(page) && !mienRieng.some((d) => page.endsWith(d)) && (coBai || !/\/blog\/?$/.test(page)) && !untranslated(page),
       // Khai báo các bản ngôn ngữ của cùng một trang (hreflang) cho Google.
       i18n: {
         defaultLocale: "vi",

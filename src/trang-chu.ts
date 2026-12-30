@@ -6,6 +6,7 @@ export type Khoi = {
   id: string; an?: boolean; ten?: string; chu?: string; nut?: string; // ô có sẵn: chữ sửa chỉ áp dụng cho trang tiếng Việt
   loai?: string; icon?: string; anh?: string; alt?: string; video?: string; link?: string; chiVi?: boolean; // ô tự viết
   duong?: string; seoTen?: string; seoMoTa?: string; bai?: string; // trang riêng: đường dẫn, tiêu đề và mô tả cho Google, bài giới thiệu
+  mien?: string; // miền riêng là trang chính ("banhxecuocdoi.luuvantuan.com"), Worker ở cloudflare/banh-xe.js
   duongPhu?: string; // đường dẫn phụ, cách nhau bằng dấu phẩy ("bxcd, banhxecuocdoi"): scripts/chuyen-huong.mjs dẫn về trang riêng
 };
 export const CO_SAN = ["gioi-thieu", "sos", "bai-viet", "ho-so", "album", "tuoi-tho", "luu-but", "truong-xua", "cua-hang"];
@@ -45,6 +46,8 @@ for (const k of [...(data.khoi as Khoi[])].filter((k) => k?.loai === "tu-viet").
   duong.set(k.id, s);
 }
 export const duongO = (k: Khoi) => TRANG_RIENG[k.id]?.duong ?? duong.get(k.id) ?? k.id;
+/** Địa chỉ chính của trang riêng: miền riêng nếu có, không thì đường dẫn trên luuvantuan.com. */
+export const linkTrang = (k: Khoi) => (k.mien ? `https://${k.mien}/` : `/${duongO(k)}/`);
 const chuTron = (s = "") => s.replace(/<(style|script|svg)[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<[^>]+>/gi, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 /** Ô có trang riêng: mã HTML, video, hoặc chữ đủ dài. Ô vài dòng thì không, vì Google chê trang quá mỏng. */
 export const coTrang = (k: Khoi) => k.id in TRANG_RIENG || k.loai === "tu-viet" && !!k.ten && (laMa(k.chu) || !!maYoutube(k.video) || !!k.bai || (k.chu ?? "").length >= 300);

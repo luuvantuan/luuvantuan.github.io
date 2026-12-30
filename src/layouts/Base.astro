@@ -26,6 +26,8 @@ interface Props {
   image?: string;
   /** Đặt canonical về bản tiếng Việt (bài viết chưa dịch). */
   canonicalVi?: boolean;
+  /** Địa chỉ chính nằm ở miền khác (trang có miền riêng). */
+  canonical?: string;
   noindex?: boolean;
   /** Trang chỉ có bản tiếng Việt: không đưa khách sang bản ngôn ngữ khác, nút đổi ngôn ngữ về trang chủ. */
   chiVi?: boolean;
@@ -41,8 +43,8 @@ const t = T[lang];
 const description = Astro.props.description ?? t.description;
 const fullTitle = rawTitle ?? (title ? `${title} · ${SITE.title}` : SITE.title);
 const abs = (l: Lang) => new URL(localize(viPath, l), Astro.site).href;
-const canonical = canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
-const home = localize("/", lang);
+const canonical = Astro.props.canonical ? Astro.props.canonical : canonicalVi ? abs(DEFAULT_LANG) : abs(lang);
+const home = (Astro.props.canonical ? "https://luuvantuan.com" : "") + localize("/", lang); // ở miền riêng thì "/" là chính trang đó
 const blogHref = localize("/", lang); // trang chủ chính là blog
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" : undefined);
 // Menu do anh đặt, chân trang dùng chung danh sách này (anh dặn 29/12/2026), sửa ở Quản trị → Trang chủ. Link "/" là trang chủ của ngôn ngữ đang xem.
