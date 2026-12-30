@@ -23,7 +23,7 @@ import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
 import TuViet from "../components/TuViet.astro";
 import TrangRieng from "../components/TrangRieng.astro";
-import { cacKhoi, duongO, neoCua, TRANG_RIENG, type Khoi } from "../trang-chu";
+import { cacKhoi, duongO, linkTrang, neoCua, TRANG_RIENG, type Khoi } from "../trang-chu";
 import trangChu from "../data/trang-chu.json";
 import { HOC, doiHoc } from "../dia-chi-hoc.mjs";
 import sos from "../data/sos.json";
@@ -88,7 +88,7 @@ const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon
 const oTuViet = trangChu.khoi as Khoi[];
 const oCuaLink = (u: string) => u.startsWith(HOC) ? "truong-xua" :
   Object.keys(TRANG_RIENG).find((id) => u === `/${TRANG_RIENG[id].duong}/`) ??
-  oTuViet.find((k) => k.loai && [`/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
+  oTuViet.find((k) => k.loai && [linkTrang(k), `/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
   u === "/sos/" || u === "/#sos" ? "sos" : u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
 const MAC_DINH: Record<string, [string, string]> = {
   sos: ["SOS", "sos"], "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],

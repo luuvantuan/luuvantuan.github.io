@@ -15,7 +15,7 @@ import hoso9x from "../data/hoso9x.json";
 import { HOC_REGISTER, QUAN, TX } from "../truongxua";
 import { RETRO } from "../retro";
 import { HOC, doiHoc } from "../dia-chi-hoc.mjs";
-import { cacTrang, duongO, laMa, linkSach, moTaO, TRANG_RIENG, type Khoi } from "../trang-chu";
+import { cacTrang, duongO, laMa, linkSach, linkTrang, moTaO, TRANG_RIENG, type Khoi } from "../trang-chu";
 
 export function getStaticPaths() {
   return cacTrang().map((k) => ({ params: { o: duongO(k) }, props: { k } }));
@@ -25,7 +25,7 @@ const x = TX.vi;
 const TEN: Record<string, string> = { "tuoi-tho": RETRO.vi.toys, "luu-but": x.gb, "truong-xua": x.schools };
 const tenO = (o: Khoi) => o.ten || TEN[o.id] || "";
 const ten = tenO(k), coSan = k.id in TRANG_RIENG;
-const url = new URL(`/${duongO(k)}/`, Astro.site).href, moTa = coSan && !k.seoMoTa && !k.bai ? `${ten} · Lưu Văn Tuấn` : moTaO({ ...k, ten });
+const url = new URL(linkTrang(k), Astro.site).href, moTa = coSan && !k.seoMoTa && !k.bai ? `${ten} · Lưu Văn Tuấn` : moTaO({ ...k, ten });
 const anh = [k.anh, k.icon].find((x) => x?.startsWith("/"));
 const nguoi = { "@type": "Person", "@id": "https://luuvantuan.com/#person", name: "Lưu Văn Tuấn", url: "https://luuvantuan.com/" };
 const ungDung = !coSan && laMa(k.chu), game = [QUAN.vi.name, x.snake, x.tank, x.game];
@@ -51,9 +51,10 @@ const manh = (s: string) => s.split(/(\[[^\]]+\]\([^)\s]+\))/).map((m) => {
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
 ---
-<Base title={k.seoTen || ten} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide>
+<Base title={k.seoTen || ten} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide canonical={k.mien ? url : undefined}>
+  {k.mien && <script is:inline slot="head" define:vars={{ mien: k.mien }}>if (/^(www\.)?luuvantuan\.com$/.test(location.hostname)) location.replace("https://" + mien + "/" + location.search + location.hash);</script>}
   <div class="trang-o">
-    <p class="ve"><a href="/">← Trang chủ</a></p>
+    <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a></p>
     <h1>{k.seoTen || ten}</h1>
     {k.seoMoTa && <p class="mo">{k.seoMoTa}</p>}
     {!coSan && <TuViet khoi={k} rieng />}
@@ -89,7 +90,7 @@ const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
     )}
     <Window title="Ghé thêm" icon="friends">
       <ul class="khac">
-        {khac.map((o) => <li><a href={`/${duongO(o)}/`}>{o.seoTen || tenO(o)}</a></li>)}
+        {khac.map((o) => <li><a href={linkTrang(o)}>{o.seoTen || tenO(o)}</a></li>)}
         <li><a href="https://sos.luuvantuan.com/">SOS: số gọi khẩn cấp và tin cầu cứu kèm vị trí</a></li>
       </ul>
     </Window>
