@@ -22,7 +22,8 @@ import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
 import TuViet from "../components/TuViet.astro";
-import { cacKhoi, duongO, type Khoi } from "../trang-chu";
+import TrangRieng from "../components/TrangRieng.astro";
+import { cacKhoi, duongO, neoCua, TRANG_RIENG, type Khoi } from "../trang-chu";
 import trangChu from "../data/trang-chu.json";
 import sos from "../data/sos.json";
 import { TX, QUAN, HOC_REGISTER, SHOP, SHOP_URL } from "../truongxua";
@@ -46,7 +47,7 @@ type Link = { label: string; url: string; an?: boolean; icon?: string; i18n?: Re
 // Link dán cả "https://luuvantuan.com/…" vẫn là trang của mình
 const nutMenu = ((settings as { menu?: Link[] }).menu ?? []).map((m) => ({ ...m, url: m.url.replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") })).map((m) => {
   const external = /^[a-z]+:/i.test(m.url);
-  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : m.url, external, icon: m.icon || iconFor(m.url), an: m.an, url: m.url };
+  return { text: (!vi && m.i18n?.[lang]) || m.label, href: m.url === "/" ? localize("/", lang) : m.url.startsWith("/#") ? localize("/", lang) + m.url.slice(1) : !vi && neoCua(m.url) ? `${localize("/", lang)}#${neoCua(m.url)}` : m.url.startsWith("/blog/") ? localize(m.url, lang) : m.url, external, icon: m.icon || iconFor(m.url), an: m.an, url: m.url };
 });
 const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blog.intro(posts.length);
 
@@ -68,8 +69,9 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": "https://luuvantuan.com/#website",
       url: "https://luuvantuan.com/",
-      name: T.vi.homeTitle,
-      alternateName: [SITE.title, "Sứ giả ánh sáng"],
+      name: SITE.title,
+      alternateName: ["luuvantuan.com", "Sứ giả ánh sáng"],
+      description: T.vi.description,
       inLanguage: LANGS.map((l) => LANG_INFO[l].html),
       author: { "@id": "https://luuvantuan.com/#person" },
       publisher: { "@id": "https://luuvantuan.com/#person" },
@@ -84,6 +86,7 @@ const khoi = cacKhoi(vi).map((k) => (vi || k.loai ? k : { id: k.id, icon: k.icon
 // Ô có nút menu tương ứng thì dùng link và tên của nút đó; nút menu không thuộc ô nào thì xếp cuối.
 const oTuViet = trangChu.khoi as Khoi[];
 const oCuaLink = (u: string) =>
+  Object.keys(TRANG_RIENG).find((id) => u === `/${TRANG_RIENG[id].duong}/`) ??
   oTuViet.find((k) => k.loai && [`/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
   u === "/sos/" || u === "/#sos" ? "sos" : u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
 const MAC_DINH: Record<string, [string, string]> = {
@@ -102,7 +105,7 @@ const icons = [
 ];
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
-<Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} wide>
+<Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} image={(settings as { anhChiaSe?: string }).anhChiaSe} wide>
   <div class="marquee" role="presentation">
     <div class="marquee-track">
       <span>★ {tagline} ★ luuvantuan.com</span><span aria-hidden="true">★ {tagline} ★ luuvantuan.com</span>
@@ -137,7 +140,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           </Window>
           );
           case "sos": return (
-          <Window title={k.ten || "SOS · Cứu trợ khẩn cấp"} icon={k.icon || "sos"} id="sos">
+          <Window title={k.ten || "SOS · Cứu trợ khẩn cấp"} icon={k.icon || "sos"} id="sos" the="h2">
             <p class="friends">{k.chu || "Đang nguy hiểm thì bấm gọi ngay. Trang SOS có tin cầu cứu kèm vị trí, còi, đèn báo và việc cần làm khi lũ, cháy, đuối nước. Mất mạng vẫn mở được."}</p>
             <p class="sos-goi">
               {sos.so.map((s) => <a class="btn98 btn98-big sos-so" href={`tel:${s.so.replace(/[^\d+]/g, "")}`} target="_self">{s.so} <small>{s.ten}</small></a>)}
@@ -147,7 +150,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           );
           case "bai-viet": return (
           years.length > 0 && (
-            <Window title={k.ten || r.posts} id="bai-viet" icon={k.icon || "notebook"} class="posts-win">
+            <Window title={k.ten || r.posts} id="bai-viet" icon={k.icon || "notebook"} class="posts-win" the="h2">
               {years.map((year) => (
                 <>
                   <h2 class="year">{year}</h2>
@@ -160,7 +163,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           case "ho-so":
           case "album": return <Profile9x lang={lang} phan={k.id} ten={k.ten} icon={k.icon} />;
           case "tuoi-tho": return (
-          <Window title={k.ten || r.toys} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho">
+          <Window title={k.ten || r.toys} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho" the="h2">
             <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
             <BrickGame lang={lang} />
             <TankGame lang={lang} />
@@ -168,15 +171,17 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
             <QuanGame lang={lang} />
             <GameMenu lang={lang} />
             {hasTracks && <Cassette lang={lang} />}
+            <TrangRieng k={k} />
           </Window>
           );
           case "luu-but": return (
-          <Window title={k.ten || x.gb} icon={k.icon || "letter"} id="luu-but">
+          <Window title={k.ten || x.gb} icon={k.icon || "letter"} id="luu-but" the="h2">
             <Guestbook lang={lang} />
+            <TrangRieng k={k} />
           </Window>
           );
           case "truong-xua": return (
-          <Window title={k.ten || x.schools} icon={k.icon || "bag"} id="truong-xua">
+          <Window title={k.ten || x.schools} icon={k.icon || "bag"} id="truong-xua" the="h2">
             <span id="ket-ban"></span>
             {schools.length > 0 && (
               <>
@@ -190,10 +195,11 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
             )}
             <p class="friends">{k.chu || x.friendsText}</p>
             <p><a class="btn98 btn98-big" href={HOC_REGISTER} target="_blank" rel="noopener">★ {k.nut || x.friendsBtn}</a></p>
+            <TrangRieng k={k} />
           </Window>
           );
           case "cua-hang": return (
-          <Window title={k.ten || SHOP[lang].title} icon={k.icon || "shop"} id="cua-hang">
+          <Window title={k.ten || SHOP[lang].title} icon={k.icon || "shop"} id="cua-hang" the="h2">
             <p class="friends">{k.chu || SHOP[lang].text}</p>
             <p><a class="btn98 btn98-big" href={SHOP_URL} target="_blank" rel="noopener">★ {k.nut || SHOP[lang].btn}</a></p>
           </Window>

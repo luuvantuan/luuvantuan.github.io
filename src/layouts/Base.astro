@@ -7,6 +7,7 @@ import Pixel from "../components/Pixel.astro";
 import Logo from "../components/Logo.astro";
 import { ICONS, RETRO } from "../retro";
 import { SUPABASE_URL, SUPABASE_KEY } from "../truongxua";
+import { neoCua } from "../trang-chu";
 
 interface Props {
   title?: string;
@@ -52,13 +53,14 @@ const toLink = (goc: Link) => {
   const external = /^[a-z]+:/i.test(item.url);
   // "/#luu-but" = một mục trên trang chủ của ngôn ngữ đang xem.
   const hash = item.url.startsWith("/#");
-  const href = item.url === "/" ? home : hash ? home + item.url.slice(1) : item.url;
+  const neo = lang === DEFAULT_LANG ? "" : neoCua(item.url); // trang riêng chỉ có tiếng Việt
+  const href = item.url === "/" ? home : hash ? home + item.url.slice(1) : neo ? `${home}#${neo}` : item.url.startsWith("/blog/") ? localize(item.url, lang) : item.url;
   return {
     text: (lang !== "vi" && item.i18n?.[lang]) || item.label,
     href,
     external,
     highlight: item.highlight,
-    now: !external && !hash && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
+    now: !external && !hash && !neo && (href === home ? Astro.url.pathname === home : Astro.url.pathname.startsWith(href)) ? ("page" as const) : undefined,
   };
 };
 const menu = (conf.menu ?? []).filter((m) => !m.an).map(toLink);

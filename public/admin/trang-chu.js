@@ -35,12 +35,16 @@ window.TrangChuUI = (h) => {
     return `<div class="tc-hang"><label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${CO[k.id] ? `<option value="">Mặc định (${ICON.find(([v]) => v === MAC_DINH[k.id])?.[1] || "có sẵn"})</option>` : ""}${rieng ? `<option value="${esc(k.icon)}" selected>Ảnh của anh</option>` : ""}${ICON.map(([v, t]) => `<option value="${v}" ${chon === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${rieng ? `<img src="${esc(mediaSrc(k.icon))}" alt="" width="40" height="40" style="object-fit:contain">` : ""}<button type="button" class="btn small" data-hinh>Tải hình của mình</button></div>`; };
   // Giống slugify ở src/duong.ts. Lưu lần đầu là chốt đường dẫn, sau này đổi tên ô thì link cũ vẫn chạy.
   const duongTu = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  // Ô có sẵn có trang riêng, giống TRANG_RIENG ở src/trang-chu.ts
+  const TRANG = { "tuoi-tho": "game-tuoi-tho", "luu-but": "luu-but", "truong-xua": "hoc-truc-tuyen" };
   const oSeo = (k) => `<details class="tc-seo" ${k.seoTen || k.seoMoTa || k.bai ? "open" : ""}><summary>Tìm trên Google (tự làm sẵn, anh sửa nếu muốn)</summary>
-      <p class="hint">Ô có mã HTML, video hoặc bài dài tự có trang riêng: luuvantuan.com/${esc(duongTu(k.duong || k.ten) || "ten-o")}/</p>
-      ${o("Đường dẫn (đổi thì link cũ đã gửi sẽ hỏng)", "duong", k.duong, `maxlength="80" placeholder="${esc(duongTu(k.ten))}"`)}
+      ${TRANG[k.id] ? `<p class="hint">Ô này có trang riêng: <a href="https://luuvantuan.com/${TRANG[k.id]}/" target="_blank" rel="noopener">luuvantuan.com/${TRANG[k.id]}/</a></p>` : `<p class="hint">Ô có mã HTML, video hoặc bài dài tự có trang riêng: luuvantuan.com/${esc(duongTu(k.duong || k.ten) || "ten-o")}/</p>
+      ${o("Đường dẫn (đổi thì link cũ đã gửi sẽ hỏng)", "duong", k.duong, `maxlength="80" placeholder="${esc(duongTu(k.ten))}"`)}`}
+      ${o("Đường dẫn phụ, gõ vào cũng tới trang này (cách nhau bằng dấu phẩy)", "duongPhu", k.duongPhu, 'maxlength="160" placeholder="bxcd, banhxecuocdoi"')}
       ${o("Tiêu đề trên Google", "seoTen", k.seoTen, `maxlength="70" placeholder="${esc(k.ten || "")}"`)}
       <label class="tc-f">Mô tả trên Google<textarea class="textarea" data-k="seoMoTa" rows="2" maxlength="170" placeholder="Để trống là tự lấy từ nội dung">${esc(k.seoMoTa || "")}</textarea></label>
-      <label class="tc-f">Bài giới thiệu ở trang riêng (dòng bắt đầu bằng ## là tiêu đề nhỏ)<textarea class="textarea" data-k="bai" rows="5">${esc(k.bai || "")}</textarea></label></details>`;
+      <label class="tc-f">Bài viết ở trang riêng (cách một dòng trống là sang đoạn mới, ## đầu dòng là tiêu đề nhỏ, - đầu dòng là gạch đầu dòng, [chữ](link) là link)<textarea class="textarea" data-k="bai" rows="5">${esc(k.bai || "")}</textarea></label>
+      ${TRANG[k.id] ? `<div class="tc-hang"><button type="button" class="tc-anh lon" data-anh>${k.anh ? `<img src="${esc(mediaSrc(k.anh))}" alt="">` : "+ Ảnh"}</button><span class="hint">Ảnh hiện khi gửi link trang này</span>${k.anh ? `<button type="button" class="btn small" data-boanh>Gỡ ảnh</button>` : ""}</div>` : ""}</details>`;
   const maYt = (u) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))[\w-]{11}/.test(u || "");
   const linkOk = (u) => /^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)|#|mailto:|tel:)/i.test(String(u || "").trim());
 
@@ -81,7 +85,7 @@ window.TrangChuUI = (h) => {
     if (CO[k.id]) return `<p class="hint">${CO[k.id][1]}</p>${o("Tên ô trên web", "ten", k.ten, `maxlength="60" placeholder="${esc(CO[k.id][0])}"`)}
       ${oHinh(k)}
       ${CO[k.id][2] ? `<label class="tc-f">Lời mời<textarea class="textarea" data-k="chu" rows="2" maxlength="400" placeholder="Để trống là dùng lời có sẵn">${esc(k.chu || "")}</textarea></label>${o("Chữ trên nút", "nut", k.nut, 'maxlength="40" placeholder="Để trống là dùng chữ có sẵn"')}` : ""}
-      ${DS[k.id] ? danhSach(k.id) : ""}<p class="hint">Tên và lời sửa ở đây dùng cho trang tiếng Việt.</p>`;
+      ${DS[k.id] ? danhSach(k.id) : ""}${TRANG[k.id] ? oSeo(k) : ""}<p class="hint">Tên và lời sửa ở đây dùng cho trang tiếng Việt.</p>`;
     return `${o("Tên ô", "ten", k.ten, 'maxlength="60"')}${oHinh(k)}
       <label class="tc-f">Nội dung: gõ chữ (cách một dòng trống là sang đoạn mới) hoặc dán cả mã HTML<textarea class="textarea" data-k="chu" rows="${laMa(k.chu) ? 12 : 5}" ${laMa(k.chu) ? 'spellcheck="false" style="font-family:monospace;font-size:12px"' : ""}>${esc(k.chu || "")}</textarea></label>
       ${laMa(k.chu) ? `<p class="hint">Đang là mã HTML (${k.chu.length.toLocaleString("vi-VN")} ký tự), lên web sẽ chạy trong một khung riêng.${/<html[\s>]/i.test(k.chu) && !/<\/html>/i.test(k.chu) ? " <b>Mã này bị thiếu phần cuối, xoá ô này đi rồi dán lại cả mã.</b>" : ""}</p>` : ""}

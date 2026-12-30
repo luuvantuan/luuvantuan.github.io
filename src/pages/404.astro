@@ -2,10 +2,15 @@
 // GitHub Pages chỉ dùng một trang 404 ở gốc. Đường dẫn thuộc ngôn ngữ khác (/en/..., /es/...)
 // thì tải bản 404 của ngôn ngữ đó (/en/404/) và hiện thay.
 import NotFound from "../views/NotFound.astro";
+import { HOC } from "../dia-chi-hoc.mjs";
 ---
 <NotFound>
-<script is:inline slot="head">
+<script is:inline slot="head" define:vars={{ HOC }}>
   (() => {
+    // Gõ hoa (/BXCD) thì thử lại chữ thường. Link cũ của trang học, trước khi dời sang hoc.luuvantuan.com, thì đưa sang đó.
+    const p = location.pathname, thuong = p.toLowerCase();
+    if (/^\/(posts|khoa|courses|truong-hoc|lo-luyen|cau-lac-bo|lop-gia-toc|login|register|forgot-password)(\/|$)/.test(thuong)) return location.replace(HOC + thuong + location.search);
+    if (p !== thuong) return location.replace(thuong + location.search + location.hash);
     const m = location.pathname.match(/^\/(en|zh-hans|zh-hant|es)(\/|$)/);
     if (!m) return;
     document.documentElement.style.visibility = "hidden";

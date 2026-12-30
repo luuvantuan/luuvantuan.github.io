@@ -138,6 +138,7 @@ a:hover { color: var(--brand-dark); }
 .win-title { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; color: var(--title-text);
   background: linear-gradient(90deg, var(--title-1), var(--title-2)); font: 21px/1.1 var(--pixel); }
 .win-title svg { flex: none; }
+h2.win-name { margin: 0; font: inherit; }
 .win-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
 .win-btns { display: flex; gap: 2px; flex: none; }
 .win-btns i { width: 20px; height: 18px; display: grid; place-items: center; font: 18px/1 var(--pixel); font-style: normal; color: #111; background: #d6d0c1;

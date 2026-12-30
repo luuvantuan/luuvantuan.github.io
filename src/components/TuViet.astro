@@ -10,7 +10,7 @@ const ma = laMa(k.chu) ? k.chu! : "";
 const doan = (ma ? "" : k.chu ?? "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
 const anh = linkSach(k.anh), link = linkSach(k.link), yt = maYoutube(k.video), ngoai = /^https?:/i.test(link);
 ---
-<Window title={k.ten || "…"} icon={k.icon || "note"} id={duongO(k)} titleLang="vi">
+<Window title={k.ten || "…"} icon={k.icon || "note"} id={duongO(k)} titleLang="vi" the="h2">
   {/* link kiểu cũ (#o-…) đã gửi đi vẫn tới đúng ô */}
   <span id={k.id} class="moc"></span>
   <div class="tu-viet" lang="vi">

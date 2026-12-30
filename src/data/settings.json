@@ -1,7 +1,9 @@
 {
   "title": "Lưu Văn Tuấn",
   "tagline": "trọn vẹn từng khoảnh khắc",
-  "description": "ghi chép của mình về những ngày đang sống",
+  "seoTen": "Lưu Văn Tuấn | Game tuổi thơ, lưu bút và học trực tuyến",
+  "description": "Góc nhỏ kiểu 9x của Lưu Văn Tuấn: chơi game tuổi thơ, viết lưu bút, chấm bánh xe cuộc đời, học trực tuyến miễn phí và trang SOS gọi cứu trợ khẩn cấp.",
+  "anhChiaSe": "/images/chia-se-trang-chu.png",
   "icon": "/images/icon-1798083396026.png",
   "heading": "Lưu Văn Tuấn",
   "intro": "ghi chép của mình về những ngày đang sống",
@@ -43,7 +45,7 @@
   "menu": [
     {
       "label": "Blog",
-      "url": "/",
+      "url": "/blog/",
       "i18n": {
         "zh-hans": "博客",
         "zh-hant": "部落格",
@@ -53,7 +55,7 @@
     },
     {
       "label": "Trò chơi",
-      "url": "/#choi-game",
+      "url": "/game-tuoi-tho/",
       "i18n": {
         "en": "Game",
         "zh-hans": "游戏",
@@ -63,7 +65,7 @@
     },
     {
       "label": "Lưu bút",
-      "url": "/#luu-but",
+      "url": "/luu-but/",
       "i18n": {
         "en": "Guestbook",
         "zh-hans": "留言簿",
@@ -78,7 +80,7 @@
     },
     {
       "label": "Trường xưa",
-      "url": "/#truong-xua",
+      "url": "/hoc-truc-tuyen/",
       "i18n": {
         "en": "Old schools",
         "zh-hans": "母校",

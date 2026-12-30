@@ -1,0 +1,11 @@
+---
+// Link từ một ô có sẵn ở trang chủ sang trang riêng của ô đó. Trang riêng chỉ có tiếng Việt nên ngôn ngữ khác không hiện.
+import { duongO, type Khoi } from "../trang-chu";
+import { splitPath } from "../i18n";
+const { k } = Astro.props as { k: Khoi };
+const { lang } = splitPath(Astro.url.pathname);
+---
+{lang === "vi" && k.seoTen && <p class="trang-rieng"><a href={`/${duongO(k)}/`} target="_self">🔗 {k.seoTen}</a></p>}
+<style>
+  .trang-rieng { margin: 14px 0 0; font-size: .9rem; }
+</style>

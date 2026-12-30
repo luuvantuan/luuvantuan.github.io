@@ -283,9 +283,9 @@ export const ICONS: Record<string, PixelArt> = {
 export function iconFor(url: string): string {
   // Các mục trên trang chủ (menu "/#...")
   if (url === "/sos/") return "sos";
-  if (url === "/#luu-but") return "letter";
-  if (url === "/#choi-game") return "game";
-  if (url === "/#truong-xua") return "bag";
+  if (url === "/#luu-but" || url === "/luu-but/") return "letter";
+  if (url === "/#choi-game" || url === "/game-tuoi-tho/") return "game";
+  if (url === "/#truong-xua" || url === "/hoc-truc-tuyen/") return "bag";
   if (url.startsWith("/#")) return "letter";
   if (url === "/" || url.startsWith("/blog")) return "notebook";
   if (url.startsWith("/")) return "floppy";

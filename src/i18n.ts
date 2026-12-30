@@ -442,7 +442,9 @@ function fromSettings(l: Lang) {
   const changed = SITE.tagline !== DICT.vi.tagline;
   const tagline = l === "vi" || changed ? SITE.tagline : DICT[l].tagline;
   const homeTitle = changed || l === "vi" ? `${SITE.title} | ${tagline}` : DICT[l].homeTitle.replace("Lưu Văn Tuấn", SITE.title);
-  return { tagline, homeTitle, ...(l === "vi" ? { description: SITE.description } : {}) };
+  // Tiêu đề trên Google của trang chủ tiếng Việt: sửa ở Quản trị → Trang chủ, để trống thì dùng "tên | slogan".
+  const seoTen = l === "vi" && (settings as { seoTen?: string }).seoTen;
+  return { tagline, homeTitle: seoTen || homeTitle, ...(l === "vi" ? { description: SITE.description } : {}) };
 }
 
 export const T = Object.fromEntries(

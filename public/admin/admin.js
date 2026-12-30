@@ -3122,6 +3122,8 @@
       <details class="card tc-cd" id="cd-ten"><summary>Tên trang và logo</summary><div class="tc-than">
         <label class="tc-f">Tên trang<input class="input" id="s-title" data-cd="title" maxlength="60" value="${esc(data.title)}" /></label>
         <label class="tc-f">Slogan<input class="input" id="s-tagline" data-cd="tagline" maxlength="80" value="${esc(data.tagline)}" /></label>
+        <label class="tc-f">Tiêu đề trang chủ trên Google (để trống là lấy tên trang và slogan)<input class="input" id="s-seoten" data-cd="seoTen" maxlength="70" value="${esc(data.seoTen || "")}" /></label>
+        <label class="tc-f">Ảnh hiện khi gửi link trang chủ (chép đường dẫn trong Thư viện Media)<input class="input" id="s-anhcs" data-cd="anhChiaSe" maxlength="200" placeholder="/images/ten-anh.png" value="${esc(data.anhChiaSe || "")}" /></label>
         <label class="tc-f">Mô tả trang (dùng cho Google và khi chia sẻ link)<textarea class="textarea" id="s-desc" data-cd="description" rows="3" maxlength="300">${esc(data.description)}</textarea></label>
         <div class="tc-f">Logo (ảnh vuông; đổi một lần là đổi hết mọi chỗ)
           <img id="s-preview" alt="" width="64" height="64" style="object-fit:contain" src="${esc(mediaSrc(data.icon))}" />

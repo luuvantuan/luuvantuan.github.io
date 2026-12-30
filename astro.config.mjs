@@ -1,7 +1,8 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import logo from "./scripts/logo.mjs";
+import chuyenHuong from "./scripts/chuyen-huong.mjs";
 
 // Trang bài ở ngôn ngữ khác chỉ vào sitemap khi đã có bản dịch (src/content/dich/<ngôn ngữ>/<bài>.md).
 const untranslated = (page) => {
@@ -10,13 +11,21 @@ const untranslated = (page) => {
   return m && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.md`) && !existsSync(`./src/content/dich/${m[1]}/${m[2]}.mdx`);
 };
 
+// Blog chưa có bài nào đã đăng thì trang /blog/ còn trống: chưa mời Google vào (src/views/BlogIndex.astro cũng đặt noindex).
+const homNay = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+const coBai = readdirSync("./src/content/blog").some((f) => {
+  const dau = /\.mdx?$/.test(f) ? readFileSync(`./src/content/blog/${f}`, "utf8").split(/^---\s*$/m)[1] || "" : "";
+  return dau && !/^draft:\s*true/m.test(dau) && (dau.match(/^date:\s*["']?(\d{4}-\d\d-\d\d)/m)?.[1] ?? "9999") <= homNay;
+});
+
 export default defineConfig({
   site: "https://luuvantuan.com",
   integrations: [
     logo(),
+    chuyenHuong(),
     sitemap({
       // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch, trang duyệt lưu bút của admin.
-      filter: (page) => !/\/(404|sos)\/?$|\/que\/\d+\/?$/.test(page) && !untranslated(page),
+      filter: (page) => !/\/(404|sos|huy-thu)\/?$|\/que\/\d+\/?$/.test(page) && (coBai || !/\/blog\/?$/.test(page)) && !untranslated(page),
       // Khai báo các bản ngôn ngữ của cùng một trang (hreflang) cho Google.
       i18n: {
         defaultLocale: "vi",

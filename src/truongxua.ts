@@ -1,6 +1,7 @@
 // Chức năng kiểu "trường xưa" cho trang 9x: lưu bút, bạn bè, nhạc, hồ sơ, trường cũ, album ảnh xưa.
 // Chữ giao diện đủ 5 ngôn ngữ. Nội dung hồ sơ, trường, ảnh nằm trong src/data/hoso9x.json (anh Tuấn điền).
 import type { Lang } from "./i18n";
+import { HOC } from "./dia-chi-hoc.mjs";
 
 // Supabase của anh Tuấn (dùng chung với hoc.luuvantuan.com). Đây là khoá công khai (publishable),
 // được thiết kế để nằm trong trình duyệt; quyền bị giới hạn bởi RLS của bảng luu_but:
@@ -8,7 +9,7 @@ import type { Lang } from "./i18n";
 export const SUPABASE_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_CalCguWulrTSyAtjUXIuuQ_XISp9dnI";
 
-export const HOC_REGISTER = "https://hoc.luuvantuan.com/register";
+export const HOC_REGISTER = `${HOC}/register`;
 
 type S = {
   gb: string; gbName: string; gbMsg: string; gbSend: string; gbThanks: string; gbEmpty: string; gbError: string; gbLoading: string;
