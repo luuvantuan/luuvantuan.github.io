@@ -180,7 +180,7 @@ window.BotUI = (h) => {
       sb.from("td_contacts").select("tags").eq("workspace_id", W()).is("deleted_at", null).limit(1000).then((x) => [...new Set((x.data || []).flatMap((c) => c.tags || []))].sort()),
       sb.from("td_products").select("name, slug").eq("workspace_id", W()).eq("sell", true).is("deleted_at", null).then((x) => x.data || []),
     ]);
-    const links = [["https://shop.luuvantuan.com/", "Cửa hàng"], ...sp.map((x) => [`https://shop.luuvantuan.com/#/mon/${x.slug}`, x.name]), ...fu.map((f) => [`https://luuvantuan.com/go/?p=${f.slug}`, "Funnel " + f.name]), ["https://luuvantuan.com/", "Trang chủ"], ["https://hoc.luuvantuan.com/", "Trang học"]];
+    const links = [["https://shop.luuvantuan.com/", "Cửa hàng"], ...sp.map((x) => [`https://shop.luuvantuan.com/#/mon/${x.slug}`, x.name]), ...fu.map((f) => [`https://luuvantuan.com/go/?p=${f.slug}`, "Funnel " + f.name]), ["https://luuvantuan.com/", "Trang chủ"], ["https://truongxua.luuvantuan.com/", "Trang học"]];
     main.innerHTML = `<div class="head"><div class="row"><a class="btn sm" href="#/bot">← Chatbot</a><input id="ten" class="bt-ten" maxlength="80" aria-label="Tên bot" value="${esc(kb.ten || "")}"></div>
         <div class="row"><span id="tt"></span><button class="btn" id="tog">${r.active ? "Tắt bot" : "Bật bot"}</button><button class="btn primary" id="luu">Lưu</button></div></div>
       ${dangDo ? `<p class="panel">Đang mở bản anh sửa dở lần trước. <button class="btn sm" id="bo">Bỏ, lấy bản đã lưu</button></p>` : ""}

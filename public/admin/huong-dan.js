@@ -32,8 +32,8 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Bot, món hàng, khách, chiến dịch", `Mở <a href="/admin/tu-dong/#/thung-rac">Tự động hoá → Thùng rác</a>.`],
     ]],
     ["Bot, cửa hàng, chiến dịch", [["Hướng dẫn riêng", `Mở <a href="/admin/tu-dong/#/huong-dan">Tự động hoá → Hướng dẫn</a>.`]]],
-    ["Trang học hoc.luuvantuan.com", [
-      ["Vào chỗ sửa", `Đăng nhập ở <a href="https://hoc.luuvantuan.com/login/" target="_blank" rel="noopener">trang học</a> bằng tài khoản admin. Góc trái dưới có nút <b>⚙ Quản trị</b>, trong bài và khoá có các nút sửa.`],
+    ["Trang học truongxua.luuvantuan.com", [
+      ["Vào chỗ sửa", `Đăng nhập ở <a href="https://truongxua.luuvantuan.com/login/" target="_blank" rel="noopener">trang học</a> bằng tài khoản admin. Góc trái dưới có nút <b>⚙ Quản trị</b>, trong bài và khoá có các nút sửa.`],
       ["Sửa bài", "Mở bài, bấm <b>✎ Sửa bài này</b>. Học viên thấy ngay."],
       ["Thêm bài, khoá, câu lạc bộ, đổi thứ tự, đổi ảnh bìa", "Bấm các nút + , ▲ ▼ và nút ảnh ngay trên trang. Sửa xong hết thì bấm <b>⚙ Quản trị → Đưa lên web</b>, khoảng 3 đến 5 phút sau mọi người thấy."],
       ["Sửa hàng Theo dõi, menu, chữ trang chủ, câu tiếp sức", "Bấm <b>⚙ Quản trị</b> rồi chọn mục. Hàng Theo dõi có thêm nút ✎ ngay cạnh, ở chân trang."],

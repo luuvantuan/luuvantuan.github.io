@@ -7,7 +7,7 @@ import { HOC } from "../dia-chi-hoc.mjs";
 <NotFound>
 <script is:inline slot="head" define:vars={{ HOC }}>
   (() => {
-    // Gõ hoa (/BXCD) thì thử lại chữ thường. Link cũ của trang học, trước khi dời sang hoc.luuvantuan.com, thì đưa sang đó.
+    // Gõ hoa (/BXCD) thì thử lại chữ thường. Link cũ của trang học, trước khi dời sang miền riêng, thì đưa sang đó.
     const p = location.pathname, thuong = p.toLowerCase();
     if (/^\/(posts|khoa|courses|truong-hoc|lo-luyen|cau-lac-bo|lop-gia-toc|login|register|forgot-password)(\/|$)/.test(thuong)) return location.replace(HOC + thuong + location.search);
     if (p !== thuong) return location.replace(thuong + location.search + location.hash);

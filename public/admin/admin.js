@@ -2,7 +2,7 @@
  * Trang quản trị blog luuvantuan.com (học theo WordPress)
  * --------------------------------------------------------------
  * Đăng nhập: email + mật khẩu, rồi mã 6 số từ Google Authenticator (bảo mật 2 lớp).
- *   Tài khoản và mã 2 lớp do Supabase quản lý (cùng hệ thống tài khoản với hoc.luuvantuan.com).
+ *   Tài khoản và mã 2 lớp do Supabase quản lý (cùng hệ thống tài khoản với truongxua.luuvantuan.com).
  *   Mọi lệnh đọc / ghi GitHub đi qua hàm Supabase "blog-admin" (supabase/functions/blog-admin),
  *   hàm chỉ cho qua khi tài khoản là admin VÀ đã nhập đúng mã 2 lớp. GitHub token nằm trên Supabase.
  * Bài viết: src/content/blog/*.md · Bản dịch: src/content/dich/<ngôn ngữ>/*.md
@@ -28,7 +28,7 @@
   const PROXY = SB_URL + "/functions/v1/blog-admin";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduY3J0d2tkamlodHd5Zm51ZHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDc1MjcsImV4cCI6MjExMTY4MzUyN30.db7Cbd3BjPvZ2wIsCGtsZ8mW-HIe3nKZZbI1KD1nWcw";
   const SECRETS_URL = "https://supabase.com/dashboard/project/gncrtwkdjihtwyfnudxw/functions/secrets";
-  const FORGOT_URL = "https://hoc.luuvantuan.com/forgot-password";
+  const FORGOT_URL = "https://truongxua.luuvantuan.com/forgot-password";
   const MAX_UPLOAD_MB = 3; // giữ nhỏ cho nhanh (file đi qua hàm Supabase dưới dạng base64)
   const MAX_MUSIC_MB = 6; // một bài nhạc 128 kbps dài khoảng 6 phút
   const MAX_IMAGE_SIDE = 2000; // ảnh lớn hơn sẽ được thu nhỏ trước khi tải lên
@@ -469,7 +469,7 @@
         <div class="field"><button class="link-btn" type="button" id="mfa-cancel">← Đăng nhập tài khoản khác</button></div>
         <details>
           <summary>Mất điện thoại hoặc xoá nhầm ứng dụng?</summary>
-          <p style="margin-top:8px">Vào trang quản trị tài khoản Supabase của hoc.luuvantuan.com (Authentication → Users → chọn tài khoản → xoá yếu tố MFA), rồi đăng nhập lại để cài mã mới.</p>
+          <p style="margin-top:8px">Vào trang quản trị tài khoản Supabase của truongxua.luuvantuan.com (Authentication → Users → chọn tài khoản → xoá yếu tố MFA), rồi đăng nhập lại để cài mã mới.</p>
         </details>
       </form>`);
     const input = $("#code");
@@ -1012,7 +1012,7 @@
     const dl = d.description.trim().length;
     add(seo, !dl ? "bad" : dl > (zh ? 80 : 160) ? "ok" : dl < (zh ? 40 : 100) ? "ok" : "good",
       !dl ? "Chưa có mô tả. Google sẽ tự cắt một đoạn trong bài." : dl > (zh ? 80 : 160) ? `Mô tả dài ${dl} ký tự, sẽ bị cắt (nên dưới ${zh ? 80 : 160}).` : dl < (zh ? 40 : 100) ? `Mô tả hơi ngắn (${dl} ký tự).` : `Mô tả dài vừa (${dl} ký tự).`);
-    add(seo, internal.length ? "good" : "ok", internal.length ? `Có ${internal.length} link nội bộ.` : "Chưa có link tới bài khác trên luuvantuan.com hoặc hoc.luuvantuan.com.");
+    add(seo, internal.length ? "good" : "ok", internal.length ? `Có ${internal.length} link nội bộ.` : "Chưa có link tới bài khác trên luuvantuan.com hoặc truongxua.luuvantuan.com.");
     add(seo, external.length ? "good" : "ok", external.length ? `Có ${external.length} link ra ngoài.` : "Chưa có link ra nguồn bên ngoài.");
     if (images.length) {
       const noAlt = images.filter((m) => !m[1].trim()).length;
@@ -2711,14 +2711,14 @@
     return renderDashboard();
   }
 
-  // ===== Học viên (web học hoc.luuvantuan.com): ai đang học khoá nào, bài nào. Supabase chỉ trả cho admin đã đủ 2 lớp. =====
+  // ===== Học viên (web học truongxua.luuvantuan.com): ai đang học khoá nào, bài nào. Supabase chỉ trả cho admin đã đủ 2 lớp. =====
   async function renderStudents() {
     editor = null;
     app.innerHTML = shell(
       "hocvien",
       `
-      <div class="page-head"><h1>Học viên</h1><a class="btn" href="https://hoc.luuvantuan.com" target="_blank" rel="noopener">Mở trang học</a></div>
-      <p class="hint">Ai đang học khoá nào, bài nào trên hoc.luuvantuan.com. Ghi từ ngày 24/12/2026: mỗi lần học viên đã đăng nhập mở một bài. Bấm vào tên để xem số Zalo, Facebook và các bài. Học viên đã xác nhận email tự vào danh sách khách của Tự động hoá, nhãn thanh-vien-hoc.</p>
+      <div class="page-head"><h1>Học viên</h1><a class="btn" href="https://truongxua.luuvantuan.com" target="_blank" rel="noopener">Mở trang học</a></div>
+      <p class="hint">Ai đang học khoá nào, bài nào trên truongxua.luuvantuan.com. Ghi từ ngày 24/12/2026: mỗi lần học viên đã đăng nhập mở một bài. Bấm vào tên để xem số Zalo, Facebook và các bài. Học viên đã xác nhận email tự vào danh sách khách của Tự động hoá, nhãn thanh-vien-hoc.</p>
       <div id="hv-list"><p class="hint">Đang tải…</p></div>`,
     );
     bindShell();
@@ -2758,7 +2758,7 @@
           <p class="lb-contact">${contactLinks(contact.get(u.user_id))}${esc(u.email || "")} · đăng ký ${esc(at(u.joined_at))} · ${u.rows.length} bài đã mở</p>
           ${[...courses]
             .map(([name, rows]) => `<h3>${esc(name)} (${rows.length} bài)</h3><ul class="mini-list">${rows
-              .map((r) => `<li><a href="https://hoc.luuvantuan.com/posts/${encodeURIComponent(r.slug)}/" target="_blank" rel="noopener">${esc(r.lesson)}</a><span>${esc(at(r.last_at))}${r.times > 1 ? ` · ${r.times} lần` : ""}</span></li>`)
+              .map((r) => `<li><a href="https://truongxua.luuvantuan.com/posts/${encodeURIComponent(r.slug)}/" target="_blank" rel="noopener">${esc(r.lesson)}</a><span>${esc(at(r.last_at))}${r.times > 1 ? ` · ${r.times} lần` : ""}</span></li>`)
               .join("")}</ul>`)
             .join("")}
         </details>`;

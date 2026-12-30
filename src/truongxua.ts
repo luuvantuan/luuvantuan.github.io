@@ -3,7 +3,7 @@
 import type { Lang } from "./i18n";
 import { HOC } from "./dia-chi-hoc.mjs";
 
-// Supabase của anh Tuấn (dùng chung với hoc.luuvantuan.com). Đây là khoá công khai (publishable),
+// Supabase của anh Tuấn (dùng chung với truongxua.luuvantuan.com). Đây là khoá công khai (publishable),
 // được thiết kế để nằm trong trình duyệt; quyền bị giới hạn bởi RLS của bảng luu_but:
 // khách chỉ ghi được lời nhắn chưa duyệt và chỉ đọc được lời nhắn đã duyệt.
 export const SUPABASE_URL = "https://gncrtwkdjihtwyfnudxw.supabase.co";
