@@ -11,6 +11,7 @@ import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
 import Guestbook from "../components/Guestbook.astro";
+import { nguoiDay } from "../nguoi";
 import hoso9x from "../data/hoso9x.json";
 import { HOC_REGISTER, QUAN, TX } from "../truongxua";
 import { RETRO } from "../retro";
@@ -28,12 +29,15 @@ const ten = tenO(k), coSan = k.id in TRANG_RIENG;
 const url = new URL(linkTrang(k), Astro.site).href, moTa = coSan && !k.seoMoTa && !k.bai ? `${ten} · Lưu Văn Tuấn` : moTaO({ ...k, ten });
 const anh = [k.anh, k.icon].find((x) => x?.startsWith("/"));
 const nguoi = { "@type": "Person", "@id": "https://luuvantuan.com/#person", name: "Lưu Văn Tuấn", url: "https://luuvantuan.com/" };
+// Trang giới thiệu anh Tuấn: báo cho Google đây là hồ sơ của người này
+const hoSo = duongO(k) === "luu-van-tuan";
 const ungDung = !coSan && laMa(k.chu), game = [QUAN.vi.name, x.snake, x.tank, x.game];
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": ungDung ? "WebApplication" : coSan ? "CollectionPage" : "WebPage", "@id": url, url, name: k.seoTen || ten, description: moTa, inLanguage: "vi", author: nguoi,
+      "@type": hoSo ? "ProfilePage" : ungDung ? "WebApplication" : coSan ? "CollectionPage" : "WebPage", "@id": url, url, name: k.seoTen || ten, description: moTa, inLanguage: "vi", author: nguoi,
+      ...(hoSo ? { mainEntity: nguoiDay(moTa) } : {}),
       isPartOf: { "@id": "https://luuvantuan.com/#website" },
       ...(anh ? { image: new URL(anh, Astro.site).href } : {}),
       ...(ungDung ? { applicationCategory: "LifestyleApplication", operatingSystem: "Web", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "VND" } } : {}),
@@ -51,7 +55,7 @@ const manh = (s: string) => s.split(/(\[[^\]]+\]\([^)\s]+\))/).map((m) => {
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
 ---
-<Base title={k.seoTen || ten} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide canonical={k.mien ? url : undefined}>
+<Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide canonical={k.mien ? url : undefined}>
   {k.mien && <script is:inline slot="head" define:vars={{ mien: k.mien }}>if (/^(www\.)?luuvantuan\.com$/.test(location.hostname)) location.replace("https://" + mien + "/" + location.search + location.hash);</script>}
   <div class="trang-o">
     <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a></p>
@@ -79,7 +83,7 @@ const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
       </Window>
     )}
     {bai.length > 0 && (
-      <Window title={`Về ${ten}`} icon="notebook">
+      <Window title={ten.endsWith("?") ? "Đọc thêm" : `Về ${ten}`} icon="notebook">
         {bai.map((d) => {
           if (d.startsWith("## ")) return <h2>{d.slice(3)}</h2>;
           const dong = d.split("\n").map((y) => y.trim()), ds = dong.every((y) => y.startsWith("- "));

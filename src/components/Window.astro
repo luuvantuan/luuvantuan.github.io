@@ -10,7 +10,7 @@ const { title, icon = "floppy", class: cls, paper = true, titleLang, id, the: Th
   <div class="win-title">
     <Icon icon={icon} size={16} />
     <The class="win-name" lang={titleLang}>{title}</The>
-    <span class="win-btns" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span>
+    <span class="win-btns" aria-hidden="true" data-nosnippet><i>_</i><i>□</i><i>×</i></span>
   </div>
   <div class:list={["win-body", { paper }]}>
     <slot />

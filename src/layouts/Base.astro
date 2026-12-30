@@ -135,7 +135,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
   <body>
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="site-header">
-      <div class="wrap">
+      <div class="wrap" data-nosnippet>
         <a class="brand" href={home}><Logo size={28} /><span>{SITE.title}</span></a>
         <nav class="nav" aria-label={t.nav.main}>
           {menu.map((m) => (
@@ -174,7 +174,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
       <a href="/xoa-du-lieu/" target="_self">{({ vi: "Xoá dữ liệu", en: "Delete data", "zh-hans": "删除数据", "zh-hant": "刪除資料", es: "Borrar datos" })[lang]}</a>
     </p>
     <footer class="site-footer taskbar">
-      <div class="wrap">
+      <div class="wrap" data-nosnippet>
         <a class="start" href={home} target="_self"><Logo size={18} /><span>© {new Date().getFullYear()} {footerText}</span></a>
         <div class="task-links">
           {menu.map((m) => (

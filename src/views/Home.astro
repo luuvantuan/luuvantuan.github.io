@@ -1,4 +1,5 @@
 ---
+import { nguoiDay } from "../nguoi";
 // Trang chủ chính là blog: lời giới thiệu ngắn rồi tới các bài viết.
 import Base from "../layouts/Base.astro";
 import PostList from "../components/PostList.astro";
@@ -56,16 +57,7 @@ const note = posts.length === 0 ? pickText("emptyNote", t.blog.intro(0)) : t.blo
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Person",
-      "@id": "https://luuvantuan.com/#person",
-      name: SITE.author,
-      alternateName: ["Sứ giả ánh sáng", "Luu Van Tuan", "Su gia anh sang", ...new Set(LANGS.map((l) => T[l].tagline))],
-      description: t.description,
-      url: "https://luuvantuan.com/",
-      sameAs: [SITE.youtube.split("?")[0], "https://www.facebook.com/luuvantuandotcom"],
-      knowsLanguage: LANGS.map((l) => LANG_INFO[l].html),
-    },
+    { ...nguoiDay(t.description), knowsLanguage: LANGS.map((l) => LANG_INFO[l].html) },
     {
       "@type": "WebSite",
       "@id": "https://luuvantuan.com/#website",
@@ -107,7 +99,7 @@ const icons = [
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 ---
 <Base rawTitle={t.homeTitle} description={t.description} jsonLd={jsonLd} image={(settings as { anhChiaSe?: string }).anhChiaSe} wide>
-  <div class="marquee" role="presentation">
+  <div class="marquee" role="presentation" data-nosnippet>
     <div class="marquee-track">
       <span>★ {tagline} ★ luuvantuan.com</span><span aria-hidden="true">★ {tagline} ★ luuvantuan.com</span>
     </div>
@@ -118,7 +110,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
       {icons.map((i) => (
         <a class="desk-icon" href={i.href} target={i.external ? "_blank" : "_self"} rel={i.external ? "noopener" : undefined}>
           <Icon icon={i.icon} size={40} />
-          <span>{i.text}</span>
+          <span data-nosnippet>{i.text}</span>
         </a>
       ))}
     </nav>

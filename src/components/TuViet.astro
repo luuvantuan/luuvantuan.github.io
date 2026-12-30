@@ -19,7 +19,7 @@ const anh = linkSach(k.anh), link = linkSach(k.link), yt = maYoutube(k.video), n
     {doan.map((d) => <p>{d.split("\n").map((dong, i) => (<>{i > 0 && <br />}{dong}</>))}</p>)}
     {yt && <iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title={k.ten || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>}
     {link && k.nut && <p><a class="btn98 btn98-big" href={link} target={ngoai ? "_blank" : undefined} rel={ngoai ? "noopener" : undefined}>★ {k.nut}</a></p>}
-    {!rieng && coTrang(k) && <p class="mo-rieng"><a href={linkTrang(k)} target="_self">🔗 Mở {k.ten} ở trang riêng</a></p>}
+    {!rieng && coTrang(k) && <p class="mo-rieng"><a href={linkTrang(k)} target="_self">🔗 {k.ten?.endsWith("?") ? "Xem tiếp ở trang riêng" : `Mở ${k.ten} ở trang riêng`}</a></p>}
   </div>
 </Window>
 <style>

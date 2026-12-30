@@ -51,6 +51,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
   - Trang SOS (repo `sos.luuvantuan.com`) có thêm ô "SOS là gì, ra hiệu thế nào?", tên các ô là tiêu đề thật.
   - Search Console của luuvantuan.com đã xác minh sẵn (bản ghi TXT trên Cloudflare).
   - Trang `/blog/` tự noindex và ra khỏi sitemap khi chưa có bài nào đã đăng; có bài là tự vào lại.
+  - **Từ khoá chính là tên anh** (anh dặn 30/12/2026: "seo tu khoa chinh LUU VAN TUAN, lưu văn tuấn"): tiêu đề trang chủ luôn mở đầu bằng "Lưu Văn Tuấn". Ô "Lưu Văn Tuấn là ai?" (`o-lvt30122026`, cuối trang chủ) và trang `/luu-van-tuan/` sửa ở Quản trị → Trang chủ. Dữ liệu cho Google về anh (kênh, nơi ở, lĩnh vực) nằm ở `src/nguoi.ts`, chỉ ghi điều anh đã công khai. Thanh menu, chân trang và nút cửa sổ có `data-nosnippet` để Google không lấy làm mô tả.
   - Quay lại như trước: `git revert` các commit SEO ngày 30/12/2026.
 - **Thùng rác**: xoá bài, bản dịch, ảnh, video, chủ đề là chuyển file vào `thung-rac/<lúc xoá>/<đường dẫn cũ>` (không lên web), khôi phục ở Quản trị → Thùng rác. Đừng xoá thư mục này. Nút menu đã xoá nằm trong `menuRac` của `settings.json`; ẩn một nút là `an: true`.
 - **Kéo thả dùng chung**: `public/admin/keo.js` (`keoXep`, `doiCho`). **Hướng dẫn**: `public/admin/huong-dan.js` và `public/admin/tu-dong/huong-dan.js`.
