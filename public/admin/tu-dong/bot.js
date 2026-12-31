@@ -104,7 +104,7 @@ window.BotUI = (h) => {
     } });
     const suaCau = (r) => modal(r ? "Sửa câu trả lời" : "Trả lời một câu", `<label class="f">Từ khoá, cách nhau bằng dấu phẩy<input name="kw" value="${esc((r?.keywords || []).join(", "))}" placeholder="giá, bao nhiêu"><small>Để trống là câu trả lời khi không khớp từ khoá nào, mỗi khách tối đa 6 giờ một lần.</small></label>
       <label class="f">Bot trả lời<textarea name="reply" rows="4" maxlength="1900" required>${esc(r?.reply || "")}</textarea><small>Gõ {ten} để gọi tên khách.</small></label>
-      <div class="row"><label class="f">Kênh<select name="ch">${KENHS.map(([v, t]) => `<option value="${v}" ${(r?.channel || "tat-ca") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="f grow">Gắn nhãn cho khách (không bắt buộc)<input name="tag" value="${esc(r?.add_tag || "")}"></label></div>
+      <div class="row"><label class="f">Kênh<select name="ch">${KENHS.map(([v, t]) => `<option value="${v}" ${(r?.channel || "tat-ca") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="f grow">Gắn nhãn cho khách (không bắt buộc)<input data-nhan1 name="tag" value="${esc(r?.add_tag || "")}"></label></div>
       <label class="chk"><input type="checkbox" name="on" ${!r || r.active ? "checked" : ""}> Bật</label>`, async (m) => {
       const v = (n) => $(`[name=${n}]`, m), d = { keywords: tagList(v("kw").value), reply: v("reply").value.trim(), channel: v("ch").value, add_tag: v("tag").value.trim() || null, active: v("on").checked };
       if (/^\s*\{\s*"kb"/.test(d.reply)) { toast("Câu trả lời không được bắt đầu như vậy", true); return false; }

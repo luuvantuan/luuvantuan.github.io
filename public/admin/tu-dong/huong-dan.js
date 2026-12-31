@@ -23,7 +23,7 @@ window.HUONG_DAN_APP = (chu) => {
     ]],
     ["Chiến dịch và thư", [
       ["Tạo chiến dịch tự chạy", `Mở <a href="#/tu-dong">Chiến dịch</a>, bấm <b>+ Chiến dịch mới</b>, chọn mẫu, sửa các bước rồi bấm <b>Bật chạy</b>.`],
-      ["Gửi một thư cho nhiều người", `Mở <a href="#/hang-loat">Gửi hàng loạt</a>, bấm <b>+ Đợt gửi mới</b>. Bấm vào nhãn để chọn nhóm khách, không chọn nhãn nào là gửi tất cả. Gửi thử cho mình trước.`],
+      ["Gửi một thư cho nhiều người", `Mở <a href="#/hang-loat">Gửi hàng loạt</a>, bấm <b>+ Đợt gửi mới</b>. Thư về lớp học thì chọn <b>Học viên</b> ở ô Gửi cho. Gửi khách thì bấm vào nhãn để chọn nhóm, không chọn nhãn nào là gửi tất cả. Gửi thử cho mình trước.`],
       ["Vì sao khách không nhận được thư", "Chỉ người đã đồng ý nhận thư mới nhận thư quảng cáo. Ai bấm huỷ nhận thì app không gửi nữa."],
     ]],
     ["Khách, lịch, nhiệm vụ", [

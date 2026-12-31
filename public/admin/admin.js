@@ -610,6 +610,7 @@
           <div class="nav-list" id="nav-list">
           ${nav("dash", "#/", ICONS.dash, "Bảng tin")}
           ${nav("trangchu", "#/trang-chu", ICONS.web, "Trang chủ")}
+          ${nav("suachu", "#/sua-chu", ICONS.posts, "Sửa chữ")}
           ${nav("posts", "#/posts", ICONS.posts, "Bài viết")}
           ${nav("topics", "#/topics", ICONS.tag, "Chủ đề")}
           <a class="nav ${active === "luubut" ? "active" : ""}" href="#/luu-but">${ICONS.book}Lưu bút<span class="nav-badge" id="lb-count" ${state.lbPending ? "" : "hidden"}>${state.lbPending || ""}</span></a>
@@ -672,6 +673,7 @@
       `
       <div id="deploy-slot">${deployHtml()}</div>
       <div class="page-head"><h1>Bảng tin</h1><a class="btn primary" href="#/new">${ICONS.plus}Viết bài mới</a></div>
+      ${window.HUONG_DAN_ADMIN.hopTim}
       <div class="dash-grid">
         <div class="card side-card">
           <h3>Tổng quan</h3>
@@ -712,7 +714,7 @@
         </div>
       </div>`,
     );
-    bindShell();
+    bindShell(); window.HUONG_DAN_ADMIN.gan(app);
     $("#quick").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = $("#q-title").value.trim();
@@ -2702,8 +2704,9 @@
     if (h === "/media") return renderMedia();
     if (h === "/topics") return renderTopics();
     if (h === "/trang-chu") { editor = null; return trangChu.mo(); }
+    if (/^\/sua-chu(\/|$)/.test(h)) { editor = null; return suaChu.mo(); }
     if (h === "/thung-rac") return renderTrash();
-    if (h === "/huong-dan") { editor = null; app.innerHTML = shell("huongdan", window.HUONG_DAN_ADMIN || ""); return bindShell(); }
+    if (h === "/huong-dan") { editor = null; app.innerHTML = shell("huongdan", window.HUONG_DAN_ADMIN.trang); bindShell(); return window.HUONG_DAN_ADMIN.gan(app); }
     if (h === "/security") return renderSecurity();
     if (h === "/settings") return location.replace("#/trang-chu"); // link cũ
     if (h === "/luu-but") return renderGuestbook();
@@ -3174,6 +3177,10 @@
   };
 
   const trangChu = window.TrangChuUI({ $, $$, esc, app, shell, bindShell, getFile, commitChanges, b64ToText, toast, openDialog, closeDialog, openImageDialog, mediaSrc, mediaFallback, watchDeploy, deployHtml, caiDat });
+
+  // Các lần sửa gần đây của một file, để lấy lại bản cũ
+  const banCu = async (f) => (await gh(`/repos/${OWNER}/${REPO}/commits?sha=${BRANCH}&path=${encodeURIComponent(f)}&per_page=30`)).map((c) => ({ sha: c.sha, luc: c.commit.committer.date }));
+  const suaChu = window.SuaChuUI({ $, $$, esc, app, shell, bindShell, getFile, commitChanges, banCu, b64ToText, toast, watchDeploy, deployHtml });
 
   // ===== Khởi động =====
   (async () => {

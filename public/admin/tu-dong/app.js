@@ -43,23 +43,32 @@
     return [...dem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).map(([t]) => t);
   }
   // Hàng nhãn bấm chọn dưới một ô nhãn. Ô chữ vẫn giữ giá trị nên gõ nhãn mới, nháp cũ đều chạy như trước
-  async function chonNhan(inp, ds) {
+  // mot: ô chỉ nhận một nhãn, bấm nhãn khác là đổi sang nhãn đó
+  async function chonNhan(inp, ds, mot) {
+    inp.dataset.coNhan = 1; const doc = (v) => (mot ? [v.trim()].filter(Boolean) : tagList(v));
     const box = document.createElement("div"); box.className = "chips chon-nhan"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Nhãn đang có");
     (inp.closest(".row") || inp.closest("label")).after(box);
     try { ds = ds || await nhanDangCo(); } catch { return box.remove(); }
-    const het = [...new Set([...ds, ...tagList(inp.value)])]; // nhãn đã lưu mà giờ không còn khách nào mang vẫn hiện
+    const het = [...new Set([...ds, ...doc(inp.value)])]; // nhãn đã lưu mà giờ không còn khách nào mang vẫn hiện
     const ve = () => {
-      const on = tagList(inp.value);
+      const on = doc(inp.value);
       box.innerHTML = het.map((t) => `<button type="button" class="chip${on.includes(t) ? " on" : ""}" data-nhan="${esc(t)}" aria-pressed="${on.includes(t)}" ${inp.disabled ? "disabled" : ""}>${esc(t)}</button>`).join("") || `<small class="muted">Chưa khách nào có nhãn.</small>`;
     };
     ve(); inp.addEventListener("input", ve);
     box.addEventListener("click", (e) => {
       const t = e.target.closest("[data-nhan]")?.dataset.nhan; if (!t) return;
-      const on = tagList(inp.value); inp.value = (on.includes(t) ? on.filter((x) => x !== t) : [...on, t]).join(", ");
+      const on = doc(inp.value); inp.value = (on.includes(t) ? on.filter((x) => x !== t) : mot ? [t] : [...on, t]).join(", ");
       ["input", "change"].forEach((k) => inp.dispatchEvent(new Event(k, { bubbles: true })));
       $$("[data-nhan]", box).find((x) => x.dataset.nhan === t)?.focus();
     });
   }
+  // Ô nào có data-nhan1 (một nhãn) hay data-nhans (nhiều nhãn): bấm vào ô là hiện hàng nhãn, gồm cả nhãn của các Funnel
+  document.addEventListener("focusin", async (e) => {
+    const o = e.target; if (!o.matches?.("[data-nhan1],[data-nhans]") || o.dataset.coNhan || !state.ws) return;
+    o.dataset.coNhan = 1;
+    const [a, f] = await Promise.all([nhanDangCo(), must(sb.from("td_funnels").select("slug, tag").eq("workspace_id", W()).is("deleted_at", null))]).catch(() => [[], []]);
+    if (o.isConnected) chonNhan(o, [...new Set([...a, ...f.flatMap((x) => [...tagList(x.tag), "pheu:" + x.slug])])], !("nhans" in o.dataset));
+  });
 
   function toast(msg, bad = false) {
     const t = document.createElement("div");
@@ -665,7 +674,7 @@
         <label class="f">Mô tả ưu đãi nhẹ hơn<input name="down_desc" maxlength="400"></label></div>
       <div class="row"><label class="f">Số Zalo của shop (tuỳ chọn)<input name="zalo" maxlength="20" placeholder="09…"></label>
       <label class="f">Kiểu giao diện<select name="look"><option value="xanh">Xanh chè, sáng sủa</option><option value="am">Ấm áp, màu đất</option><option value="toi">Nền tối, nổi bật</option></select></label></div>
-      <label class="f">Nhãn gắn cho khách (tuỳ chọn)<input name="tag" maxlength="120" placeholder="vd. che-xanh"></label>
+      <label class="f">Nhãn gắn cho khách (tuỳ chọn)<input data-nhans name="tag" maxlength="120" placeholder="vd. che-xanh"></label>
       <p class="muted">Em ghép các ô trên thành trang hoàn chỉnh, anh sửa thêm được trong trình soạn. Ô nào để trống thì phần đó không xuất hiện.</p>`,
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
@@ -1015,7 +1024,7 @@
       <label class="f">Tên funnel<input name="name" required value="${esc(f.name)}"></label>
       <label class="f">Đường dẫn<input name="slug" required value="${esc(f.slug)}"><small>Đổi đường dẫn thì link cũ hết chạy.</small></label>
       <label class="f">Sản phẩm<input name="product" value="${esc(f.product || "")}"></label>
-      <label class="f">Nhãn gắn cho khách<input name="tag" value="${esc(f.tag || "")}"><small>Khách đăng ký qua funnel này tự có nhãn pheu:${esc(f.slug)} và các nhãn ở đây. Chuỗi email chạy theo nhãn.</small></label>
+      <label class="f">Nhãn gắn cho khách<input data-nhans name="tag" value="${esc(f.tag || "")}"><small>Khách đăng ký qua funnel này tự có nhãn pheu:${esc(f.slug)} và các nhãn ở đây. Chuỗi email chạy theo nhãn.</small></label>
       <hr><button type="button" class="btn danger sm" id="delf">Xoá cả funnel</button>`,
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
@@ -1095,7 +1104,7 @@
   function importContacts() {
     const m = modal("Nhập danh bạ", `<p class="muted">Chọn file CSV hoặc Excel (.xlsx). Dòng đầu là tên cột. Khách nhập vào chỉ được lưu liên lạc, không nhận email quảng cáo cho tới khi chính họ đăng ký và bấm xác nhận. Trùng email hoặc số điện thoại thì gộp, không tạo trùng.</p>
       <input type="file" id="f" accept=".csv,.txt,.xlsx,text/csv"><div id="map"></div>
-      <label class="f">Gắn thêm nhãn cho cả file<input name="tag" value="nhap-${new Date().toISOString().slice(0, 10)}" maxlength="60"></label>`, async (mm) => {
+      <label class="f">Gắn thêm nhãn cho cả file<input data-nhan1 name="tag" value="nhap-${new Date().toISOString().slice(0, 10)}" maxlength="60"></label>`, async (mm) => {
       if (!rows) { toast("Chọn file trước", true); return false; }
       const map = $$("[data-col]", mm).map((s) => s.value);
       if (!map.includes("email") && !map.includes("phone")) { toast("Cần ít nhất cột Email hoặc Số điện thoại", true); return false; }
@@ -1219,7 +1228,7 @@
       <div class="tabs ib-kenh">${[["", "Tất cả"], ...Object.entries(LL).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<a class="${ll === k ? "on" : ""}" href="${esc(toi(k))}">${t} <span data-dem="${k}"></span></a>`).join("")}</div>
       <div class="row filters"><input id="s" placeholder="Tìm tên, email, số điện thoại" value="${esc(q.get("s") || "")}">
         <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${q.get("st") === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
-        <input id="tg" placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
+        <input id="tg" data-nhan1 placeholder="Nhãn" value="${esc(q.get("tg") || "")}">
         <input id="dm" type="number" min="0" placeholder="Điểm từ" class="w90" value="${esc(q.get("dm") || "")}" title="Điểm: đăng ký +5, xác nhận email +10, đặt hàng +20, thanh toán +50, mở thư +1, bấm link trong thư +3">
         <select id="sx" aria-label="Xếp theo">${[["", "Mới nhất"], ["ten", "Theo tên"], ["diem", "Theo điểm"]].map(([k, t]) => `<option value="${k}" ${(q.get("sx") || "") === k ? "selected" : ""}>${t}</option>`).join("")}</select></div><div id="list">Đang tải…</div>`);
     const s = (q.get("s") || "").replace(/[%,()]/g, " ").trim();
@@ -1765,7 +1774,7 @@
       <div class="row"><label class="f">Từ giờ<input name="st" type="time" value="${(t?.start_time || "08:00").slice(0, 5)}"></label><label class="f">Đến giờ<input name="en" type="time" value="${(t?.end_time || "17:00").slice(0, 5)}"></label></div>
       <div class="row"><label class="f">Đặt trước ít nhất (giờ)<input name="mn" type="number" min="0" max="720" value="${t?.min_notice_hours ?? 2}"></label><label class="f">Cho đặt trước tối đa (ngày)<input name="mx" type="number" min="1" max="120" value="${t?.max_days_ahead || 21}"></label></div>
       <label class="f">Địa điểm hoặc link gọi video<input name="loc" maxlength="300" value="${esc(t?.location || "")}"></label>
-      <label class="f">Gắn nhãn cho khách đặt<input name="tag" maxlength="60" value="${esc(t?.tag || "")}"></label>
+      <label class="f">Gắn nhãn cho khách đặt<input data-nhan1 name="tag" maxlength="60" value="${esc(t?.tag || "")}"></label>
       ${t ? `<label class="chk"><input type="checkbox" name="act" ${t.active ? "checked" : ""}> Đang nhận lịch</label> <button type="button" class="btn sm danger" id="dl">Xoá</button>` : ""}`, async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         const row = { name: v("name"), description: v("desc") || null, duration_min: Number(v("dur")) || 30, buffer_min: Number(v("buf")) || 0, days: $$("[name=d]:checked", m).map((x) => Number(x.value)),
@@ -1827,7 +1836,7 @@
         <td>${s.td_enrollments.filter((e) => e.status === "dang-chay").length}</td><td>${s.active ? '<span class="pill ok">Đang bật</span>' : '<span class="pill">Tắt</span>'}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Chưa có chuỗi nào.</div>`;
     $("#new", main).addEventListener("click", () => modal("Chuỗi email mới", `
       <label class="f">Tên chuỗi<input name="name" required placeholder="vd. Chào mừng khách chè xanh"></label>
-      <label class="f">Nhãn kích hoạt<input name="tag" required placeholder="vd. pheu:che-xanh-tet"><small>Khách đăng ký qua funnel có nhãn pheu:&lt;đường-dẫn-funnel&gt;.</small></label>`,
+      <label class="f">Nhãn kích hoạt<input data-nhan1 name="tag" required placeholder="vd. pheu:che-xanh-tet"><small>Khách đăng ký qua funnel có nhãn pheu:&lt;đường-dẫn-funnel&gt;.</small></label>`,
       async (m) => {
         const s = await must(sb.from("td_sequences").insert({ workspace_id: W(), name: $("[name=name]", m).value.trim(), trigger_tag: $("[name=tag]", m).value.trim() }).select("id").single());
         location.hash = `#/email/${s.id}`;
@@ -1841,7 +1850,7 @@
     main.innerHTML = `<a href="#/tu-dong" class="muted">← Chiến dịch</a>
       <div class="head"><h1>${esc(s.name)}</h1><div class="row"><button class="btn ${s.active ? "" : "primary"}" id="tog">${s.active ? "Tắt chuỗi" : "Bật chuỗi"}</button><button class="btn danger" id="dels">Bỏ vào thùng rác</button></div></div>
       <form class="panel row" id="sf"><label class="f grow">Tên<input name="name" value="${esc(s.name)}"></label>
-        <label class="f grow">Nhãn kích hoạt<input name="tag" value="${esc(s.trigger_tag)}"></label><button class="btn">Lưu</button></form>
+        <label class="f grow">Nhãn kích hoạt<input data-nhan1 name="tag" value="${esc(s.trigger_tag)}"></label><button class="btn">Lưu</button></form>
       <p class="muted">Gõ <b>{ten}</b> để chèn tên khách. Dòng trống để xuống đoạn. Link https:// tự bấm được.</p>
       <div id="steps">${steps.map((st, i) => `<form class="panel step-mail" data-id="${st.id}">
         <div class="row"><b>Thư ${i + 1}</b><label class="f">Gửi sau<input name="delay" type="number" min="0" max="8760" value="${st.delay_hours}" style="width:90px"> giờ ${i === 0 ? "kể từ lúc xác nhận" : "sau thư trước"}</label><span class="grow"></span>
@@ -1892,7 +1901,7 @@
   // ===== Tự động hoá: bảng vẽ kéo thả (thư viện Drawflow, MIT, cất ở /admin/tu-dong/vendor/) =====
   const NODES = {
     "nguon-pheu": { g: "src", icon: "🧲", label: "Khách đăng ký ở trang", out: 1, fields: [["match", "Funnel (trống = mọi funnel)", "funnel"]] },
-    "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "text"]] },
+    "nguon-nhan": { g: "src", icon: "🏷️", label: "Được gắn nhãn", out: 1, fields: [["match", "Nhãn", "nhan"]] },
     "nguon-dat-hang": { g: "src", icon: "🛒", label: "Khách đặt hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-thanh-toan": { g: "src", icon: "💰", label: "Khách thanh toán", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
     "nguon-da-giao": { g: "src", icon: "📦", label: "Đã giao hàng", out: 1, fields: [["match", "Tên sản phẩm (trống = mọi)", "text"]] },
@@ -1902,10 +1911,10 @@
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
     "thanh-toan": { g: "act", icon: "💳", label: "Thanh toán (gửi link QR, chờ trả tiền)", in: 1, out: 2, fields: [["product", "Sản phẩm / dịch vụ", "text"], ["amount", "Số tiền (đồng)", "num"], ["days", "Chờ khách trả tối đa (ngày)", "num"]] },
     cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
-    "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
-    "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "text"]] },
+    "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "nhan"]] },
+    "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "nhan"]] },
     "vao-chuoi": { g: "act", icon: "📨", label: "Gửi loạt thư", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
-    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "text", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"]] },
+    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "nhan", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"]] },
     "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "giao-viec": { g: "act", icon: "📝", label: "Nhắc tôi nhắn khách", in: 1, out: 1, fields: [["title", "Việc cần làm", "text"], ["text", "Lời nhắn soạn sẵn (gõ {ten} để chèn tên)", "area"]] },
@@ -2210,7 +2219,7 @@
         if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : k === "amount" ? 10000000000 : 100000}" value="${val}"></label>`;
         if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
         if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi funnel</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
-        return `<label class="f">${label}<input data-k="${k}" value="${val}"></label>`;
+        return `<label class="f">${label}<input data-k="${k}" value="${val}"${kind === "nhan" ? " data-nhan1" : ""}></label>`;
       };
       $("#props").innerHTML = `<h3>${v.icon} ${esc(v.label)}</h3>${v.fields.filter((f) => !f[3] || f[3](d)).map(field).join("") || `<p class="muted">Khối này không cần điền gì.</p>`}
         ${n.name === "nguon-pheu" ? `<div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="pg-edit">✏️ Sửa trang này</button><button type="button" class="btn sm primary" id="pg-new">＋ Tạo trang mới</button></div><p class="muted small">Trang landing là nơi khách vào chiến dịch. Chọn trang có sẵn ở ô trên, hoặc tạo trang mới ngay tại đây rồi dựng bằng trình dựng toàn màn hình.</p>` : ""}
@@ -2693,6 +2702,9 @@
     const st = ((await sb.rpc("td_bc_stats", { p_ws: W() })).data || {})[b.id] || { gui: 0, mo: 0, bam: 0, loi: 0 };
     const locked = b.status !== "nhap";
     const dis = locked ? "disabled" : "";
+    // Nhóm Học viên: danh sách người cụ thể (contact_ids) kèm nhãn thanh-vien-hoc. Máy chủ chỉ gửi học viên chưa tick đồng ý khi có tên trong danh sách này, ai đã huỷ nhận thì bỏ qua.
+    // Không đổi trạng thái của học viên thành "đang nhận email".
+    const HOC = "thanh-vien-hoc", laHoc = !!b.contact_ids && (b.tags || []).join() === HOC, chonTay = !!b.contact_ids && !laHoc;
     main.innerHTML = `<a href="#/hang-loat" class="muted">← Gửi hàng loạt</a>
       <div class="head"><h1>${esc(b.name || "Đợt gửi")}</h1><div class="row">${bcPill(b)}<button class="btn danger" id="del">Bỏ vào thùng rác</button></div></div>
       ${locked ? `<div class="cards"><div class="card"><b>${st.gui}</b><span>đã gửi</span></div><div class="card"><b>${st.mo}</b><span>đã mở</span></div><div class="card"><b>${st.bam}</b><span>đã bấm link</span></div><div class="card"><b>${st.loi}</b><span>gửi lỗi</span></div></div>` : ""}
@@ -2700,7 +2712,7 @@
         <label class="f">Tên đợt (chỉ shop thấy)<input name="name" value="${esc(b.name)}" ${dis}></label>
         <label class="f">Tiêu đề thư<input name="subject" value="${esc(b.subject)}" ${dis} required></label>
         <label class="f">Nội dung<textarea name="body" rows="10" ${dis}>${esc(b.body)}</textarea><small>Gõ {ten} để chèn tên khách. Dòng trống để xuống đoạn. Link https:// tự bấm được.</small></label>
-        ${b.contact_ids ? `<p>Gửi cho những người anh đã chọn trong Danh bạ.</p>` : ""}<div class="row" ${b.contact_ids ? "hidden" : ""}><label class="f grow">Gửi cho khách có nhãn (bấm chọn bên dưới, để trống là tất cả)<input name="tags" value="${esc((b.tags || []).join(", "))}" ${dis}></label>
+        ${chonTay ? `<p>Gửi cho những người anh đã chọn trong Danh bạ.</p>` : `<label class="f">Gửi cho<select name="nhom" ${dis}><option value="">Khách đồng ý nhận thư</option><option value="hoc" ${laHoc ? "selected" : ""}>Học viên</option></select></label><p class="muted" id="nhom-nhac" ${laHoc ? "" : "hidden"}>Dùng cho thư về lớp học. Ai đã huỷ nhận thư thì không gửi.</p>`}<div class="row" id="loc" ${b.contact_ids ? "hidden" : ""}><label class="f grow">Gửi cho khách có nhãn (bấm chọn bên dưới, để trống là tất cả)<input name="tags" value="${esc(laHoc ? "" : (b.tags || []).join(", "))}" ${dis}></label>
           <label class="f">Điểm từ<input name="min" type="number" min="0" value="${b.min_score || 0}" style="width:100px" ${dis}></label></div>
         <p class="muted" id="cnt">Đang đếm người nhận…</p>
         ${locked ? "" : `<div class="row"><button class="btn">Lưu nháp</button><button type="button" class="btn" id="test">Gửi thử cho tôi</button><span class="grow"></span>
@@ -2708,7 +2720,16 @@
       </form>
       ${b.status === "dang-gui" ? `<button class="btn" id="stop">Dừng gửi</button>` : ""}`;
     const f = $("#bf");
-    const vals = () => ({ name: f.elements.name.value.trim(), subject: f.elements.subject.value.trim(), body: f.elements.body.value, tags: tagList(f.elements.tags.value), min_score: Math.max(0, Number(f.elements.min.value) || 0) });
+    const hoc = () => f.elements.nhom?.value === "hoc";
+    const vals = () => ({ name: f.elements.name.value.trim(), subject: f.elements.subject.value.trim(), body: f.elements.body.value, tags: hoc() ? [HOC] : tagList(f.elements.tags.value), min_score: hoc() ? 0 : Math.max(0, Number(f.elements.min.value) || 0) });
+    // Những người được gửi trong nhóm chọn sẵn: đang nhận email, hoặc là học viên chưa huỷ
+    const NHAN_DUOC = `status.eq.dang-nhan,and(status.in.(chi-luu,cho-xac-nhan),tags.cs.{${HOC}})`;
+    const dsHoc = async () => {
+      const ra = [];
+      for (let i = 0; i < 50; i++) { const d = await must(sb.from("td_contacts").select("id").eq("workspace_id", W()).is("deleted_at", null).not("email", "is", null).contains("tags", [HOC]).or(NHAN_DUOC).order("id").range(i * 1000, i * 1000 + 999)); ra.push(...d.map((c) => c.id)); if (d.length < 1000) break; }
+      return ra;
+    };
+    const ghi = async () => ({ ...vals(), ...(chonTay ? {} : { contact_ids: hoc() ? await dsHoc() : null }) });
     let n = 0;
     const quota = locked ? null : fn("status").catch(() => null);
     const howLong = (st) => {
@@ -2725,27 +2746,27 @@
         if (v.tags.length) q = q.overlaps("tags", v.tags);
         return (await them(q)).count || 0;
       };
-      const [tong, khong, huy, hoc] = await Promise.all([dem((q) => q), dem((q) => q.is("email", null)), dem((q) => q.not("email", "is", null).eq("status", "da-huy")), dem((q) => q.not("email", "is", null).in("status", ["chi-luu", "cho-xac-nhan"]).contains("tags", ["thanh-vien-hoc"]))]);
+      const [tong, khong, huy, nHoc] = await Promise.all([dem((q) => q), dem((q) => q.is("email", null)), dem((q) => q.not("email", "is", null).eq("status", "da-huy")), dem((q) => q.not("email", "is", null).in("status", ["chi-luu", "cho-xac-nhan"]).contains("tags", ["thanh-vien-hoc"]))]);
       if (!tong) return " Chưa có khách nào trong nhóm này.";
       const chua = tong - khong - huy;
-      return ` Nhóm này có ${tong} khách: ${[khong && `${khong} người không có email`, chua && `${chua} người chưa đồng ý nhận thư`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ")}.${hoc ? ` Muốn gửi cho ${hoc} học viên trang học: vào <a href="#/khach">Danh bạ</a>, tick chọn rồi bấm Gửi email.` : ""}`;
+      return ` Nhóm này có ${tong} khách: ${[khong && `${khong} người không có email`, chua && `${chua} người chưa đồng ý nhận thư`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ")}.${nHoc ? ` Thư về lớp học thì chọn <b>Học viên</b> ở ô Gửi cho, có ${nHoc} người.` : ""}`;
     };
     let luot = 0;
     const count = async () => {
       const v = vals(), nay = ++luot;
       let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
-      q = b.contact_ids ? q.or("status.eq.dang-nhan,and(status.in.(chi-luu,cho-xac-nhan),tags.cs.{thanh-vien-hoc})") : q.eq("status", "dang-nhan");
+      q = chonTay || hoc() ? q.or(NHAN_DUOC) : q.eq("status", "dang-nhan");
       if (v.tags.length) q = q.overlaps("tags", v.tags);
-      if (b.contact_ids) q = q.in("id", b.contact_ids);
+      if (chonTay || (locked && laHoc && b.contact_ids.length <= 300)) q = q.in("id", b.contact_ids);
       const { count: c } = await q;
       if (nay !== luot) return; // đã bấm nhãn khác trong lúc đếm
       n = c || 0;
-      const them = locked ? "" : n || b.contact_ids ? esc(howLong(await quota)) : await viSao0(v);
+      const them = locked ? "" : n || chonTay || hoc() ? esc(howLong(await quota)) : await viSao0(v);
       if (nay === luot && $("#cnt")) $("#cnt").innerHTML = locked ? `Nhóm này hiện có ${n} người nhận được thư.` : `Sẽ gửi cho ${n} người.${them}`;
     };
-    count(); if (!b.contact_ids) chonNhan(f.elements.tags);
+    count(); if (!chonTay) { const loc = $("#loc"); chonNhan(f.elements.tags).then(() => hien()); const hien = () => { loc.hidden = hoc(); $("#nhom-nhac").hidden = !hoc(); if (loc.nextElementSibling?.matches(".chon-nhan")) loc.nextElementSibling.hidden = hoc(); }; hien(); f.elements.nhom.addEventListener("change", () => { hien(); count(); }); }
     f.elements.tags.addEventListener("change", count); f.elements.min.addEventListener("change", count);
-    const save = async () => { await must(sb.from("td_broadcasts").update(vals()).eq("id", id)); };
+    const save = async () => { await must(sb.from("td_broadcasts").update(await ghi()).eq("id", id)); };
     f.addEventListener("submit", async (e) => { e.preventDefault(); await save(); toast("Đã lưu nháp"); });
     const start = async (at) => {
       const v = vals();
@@ -2754,8 +2775,8 @@
       if (!n) return toast("Chưa có khách nào trong nhóm này", true);
       const qt = await quota;
       if (qt && !qt.mail) return toast("Shop chưa được bật gửi email nên chưa gửi được. Cứ lưu nháp trước nhé.", true);
-      if (!confirm(`${at ? "Hẹn gửi lúc " + fmtDate(at) : "Gửi ngay"} cho ${n} khách?${howLong(qt)} Thư đã gửi thì không lấy lại được.`)) return;
-      await must(sb.from("td_broadcasts").update({ ...v, status: "dang-gui", send_at: (at || new Date()).toISOString() }).eq("id", id));
+      if (!confirm(`${at ? "Hẹn gửi lúc " + fmtDate(at) : "Gửi ngay"} cho ${n} ${hoc() ? "học viên" : "khách"}?${howLong(qt)} Thư đã gửi thì không lấy lại được.`)) return;
+      await must(sb.from("td_broadcasts").update({ ...(await ghi()), status: "dang-gui", send_at: (at || new Date()).toISOString() }).eq("id", id));
       toast(at ? "Đã hẹn giờ" : "Bắt đầu gửi, mỗi phút gửi một lượt"); route();
     };
     $("#now")?.addEventListener("click", () => start(null));
