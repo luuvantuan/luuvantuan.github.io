@@ -57,6 +57,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Kéo thả dùng chung**: `public/admin/keo.js` (`keoXep`, `doiCho`). **Hướng dẫn**: `public/admin/huong-dan.js` và `public/admin/tu-dong/huong-dan.js`.
 - **Chatbot nhiều bước**: `public/admin/tu-dong/kich-ban.js` (máy chạy bot, dùng chung với hàm Supabase `bot-chat`, đổi file này thì sửa mã commit trong `bot-chat/common.ts` của repo tu-dong rồi đưa hàm lên lại) và `bot.js` (giao diện). Lần đầu bật bot nhiều bước, app hỏi rồi mới chuyển webhook Facebook từ `tu-dong` sang `bot-chat`.
 - **Sửa trang cửa hàng**: `public/admin/tu-dong/cua-hang.js` (`#/san-pham/trang`), biểu tượng `bieu-tuong.js` (repo shop có bản y hệt).
+- **Bấm chọn nhãn (31/12/2026, anh dặn "thêm các nhãn hiện có để dễ chọn"):** hàm `chonNhan(ô nhập, danh sách)` trong `public/admin/tu-dong/app.js`, đang dùng ở Gửi hàng loạt, Thêm khách, hồ sơ khách, Gắn/Bỏ nhãn. Ô chữ vẫn giữ giá trị (cách nhau dấu phẩy). Chưa gắn vào: ô lọc nhãn ở Danh bạ, nhãn của Funnel, Lịch hẹn, Loạt thư, khối nhãn trong Chiến dịch, câu trả lời của bot (các ô này chỉ nhận một nhãn). Dòng "Sẽ gửi cho 0 người" giờ nói rõ vì sao: thư hàng loạt chỉ tới người "Đang nhận email"; học viên trang học phải tick trong Danh bạ rồi bấm Gửi email. Thử: `tu-dong/scripts/thu/giao-dien-nhan.mjs`.
 - Thử: `tu-dong/scripts/thu/giao-dien-quan-tri.mjs`, `giao-dien-bot.mjs`, `giao-dien-cua-hang.mjs` (dữ liệu giả). Chưa thử trên tài khoản thật của anh.
 
 ### Bỏ hẳn Vercel (19/12/2026, anh dặn "chuyển từ Vercel qua Supabase", giữ giao diện cũ)

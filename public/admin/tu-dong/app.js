@@ -32,6 +32,34 @@
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
   const money = (n) => (Math.round(Number(n) || 0)).toLocaleString("vi-VN") + "đ";
   const tagList = (s) => String(s || "").split(",").map((t) => t.trim()).filter(Boolean);
+  // Mọi nhãn đang gắn cho khách, nhãn nhiều người đứng trước (mỗi lượt máy chủ trả tối đa 1000 dòng)
+  async function nhanDangCo() {
+    const dem = new Map();
+    for (let i = 0; i < 20; i++) {
+      const d = await must(sb.from("td_contacts").select("id, tags").eq("workspace_id", W()).is("deleted_at", null).order("id").range(i * 1000, i * 1000 + 999));
+      d.forEach((c) => (c.tags || []).forEach((t) => dem.set(t, (dem.get(t) || 0) + 1)));
+      if (d.length < 1000) break;
+    }
+    return [...dem].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi")).map(([t]) => t);
+  }
+  // Hàng nhãn bấm chọn dưới một ô nhãn. Ô chữ vẫn giữ giá trị nên gõ nhãn mới, nháp cũ đều chạy như trước
+  async function chonNhan(inp, ds) {
+    const box = document.createElement("div"); box.className = "chips chon-nhan"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Nhãn đang có");
+    (inp.closest(".row") || inp.closest("label")).after(box);
+    try { ds = ds || await nhanDangCo(); } catch { return box.remove(); }
+    const het = [...new Set([...ds, ...tagList(inp.value)])]; // nhãn đã lưu mà giờ không còn khách nào mang vẫn hiện
+    const ve = () => {
+      const on = tagList(inp.value);
+      box.innerHTML = het.map((t) => `<button type="button" class="chip${on.includes(t) ? " on" : ""}" data-nhan="${esc(t)}" aria-pressed="${on.includes(t)}" ${inp.disabled ? "disabled" : ""}>${esc(t)}</button>`).join("") || `<small class="muted">Chưa khách nào có nhãn.</small>`;
+    };
+    ve(); inp.addEventListener("input", ve);
+    box.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-nhan]")?.dataset.nhan; if (!t) return;
+      const on = tagList(inp.value); inp.value = (on.includes(t) ? on.filter((x) => x !== t) : [...on, t]).join(", ");
+      ["input", "change"].forEach((k) => inp.dispatchEvent(new Event(k, { bubbles: true })));
+      $$("[data-nhan]", box).find((x) => x.dataset.nhan === t)?.focus();
+    });
+  }
 
   function toast(msg, bad = false) {
     const t = document.createElement("div");
@@ -1096,11 +1124,11 @@
   }
 
   function addContact() {
-    modal("Thêm khách", `
+    const mk = modal("Thêm khách", `
       <label class="f">Họ tên<input name="name" maxlength="80"></label>
       <label class="f">Email<input name="email" type="email"></label>
       <label class="f">Số điện thoại<input name="phone"></label>
-      <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags"></label>
+      <label class="f">Nhãn (bấm chọn bên dưới hoặc gõ nhãn mới)<input name="tags"></label>
       <label class="f">Ghi chú<textarea name="notes" rows="2"></textarea></label>
       <p class="muted">Khách thêm tay chỉ được lưu liên lạc. Muốn gửi email marketing, khách phải tự đăng ký và bấm xác nhận qua một funnel (luật chống thư rác).</p>`,
       async (m) => {
@@ -1109,6 +1137,7 @@
         const r = await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }).select("id").single());
         toast("Đã thêm khách"); location.hash = "#/khach/" + r.id;
       });
+    chonNhan($("[name=tags]", mk));
   }
   // Chọn nhiều khách: gắn nhãn, bỏ nhãn, bỏ vào thùng rác
   // Đưa người đã chọn trong danh bạ vào một chiến dịch: chiến dịch bắt đầu bằng nhãn, nên gắn nhãn đó là khách vào
@@ -1166,10 +1195,11 @@
       if (k === "mail") { guiNhom(list).catch((err) => { console.error(err); toast(err.message, true); }); return; }
       if (k === "cd") { toCampaign(list).catch((err) => console.error(err)); return; }
       const add = k === "gan";
-      modal(`${add ? "Gắn" : "Bỏ"} nhãn cho ${list.length} khách`, `<label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="t" required></label>${add ? '<p class="muted">Chiến dịch đang bật mà bắt đầu bằng nhãn này sẽ chạy cho các khách đã chọn.</p>' : ""}`, async (m) => {
+      const mn = modal(`${add ? "Gắn" : "Bỏ"} nhãn cho ${list.length} khách`, `<label class="f">${add ? "Nhãn (bấm chọn bên dưới hoặc gõ nhãn mới)" : "Bấm nhãn muốn bỏ"}<input name="t" required></label>${add ? '<p class="muted">Chiến dịch đang bật mà bắt đầu bằng nhãn này sẽ chạy cho các khách đã chọn.</p>' : ""}`, async (m) => {
         const t = tagList($("[name=t]", m).value); if (!t.length) return false;
         await each(list, (c) => upd(c, { tags: add ? [...new Set([...(c.tags || []), ...t])] : (c.tags || []).filter((x) => !t.includes(x)) })); route();
       }, add ? "Gắn nhãn" : "Bỏ nhãn");
+      chonNhan($("[name=t]", mn), add ? null : [...new Set(list.flatMap((c) => c.tags || []))]);
     });
   }
 
@@ -1353,7 +1383,7 @@
         <label class="f">Họ tên<input name="name" value="${esc(c.name || "")}"></label>
         <label class="f">Email<input name="email" value="${esc(c.email || "")}" ${c.status === "dang-nhan" ? "readonly" : ""}></label>
         <label class="f">Số điện thoại<input name="phone" value="${esc(c.phone || "")}"></label>
-        <label class="f">Nhãn (cách nhau bằng dấu phẩy)<input name="tags" value="${esc((c.tags || []).join(", "))}"></label>
+        <label class="f">Nhãn (bấm chọn bên dưới hoặc gõ nhãn mới)<input name="tags" value="${esc((c.tags || []).join(", "))}"></label>
         <label class="f">Trạng thái<select name="status">${statusOpts.map((s) => `<option value="${s}" ${c.status === s ? "selected" : ""}>${STATUS[s][0]}</option>`).join("")}</select>
           <small>"Đang nhận email" chỉ có khi khách tự bấm xác nhận.</small></label>
         ${c.notes ? `<p class="muted pre">Ghi chú cũ: ${esc(c.notes)}</p>` : ""}
@@ -1405,6 +1435,7 @@
     const only = (k) => tl.filter((r) => r.kind === k).map(tlLine).join("") || '<p class="muted">Chưa có.</p>';
     $("#tl-gc").innerHTML = only("ghi-chu"); $("#tl-em").innerHTML = only("thu");
     $("#tf").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; $$("#tf .chip").forEach((x) => x.classList.toggle("on", x === b)); draw(b.dataset.f); });
+    chonNhan($("#cf").elements.tags);
     $("#cf").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = (n) => $(`[name=${n}]`, e.target).value.trim();
@@ -2669,7 +2700,7 @@
         <label class="f">Tên đợt (chỉ shop thấy)<input name="name" value="${esc(b.name)}" ${dis}></label>
         <label class="f">Tiêu đề thư<input name="subject" value="${esc(b.subject)}" ${dis} required></label>
         <label class="f">Nội dung<textarea name="body" rows="10" ${dis}>${esc(b.body)}</textarea><small>Gõ {ten} để chèn tên khách. Dòng trống để xuống đoạn. Link https:// tự bấm được.</small></label>
-        ${b.contact_ids ? `<p>Gửi cho những người anh đã chọn trong Danh bạ.</p>` : ""}<div class="row" ${b.contact_ids ? "hidden" : ""}><label class="f grow">Gửi cho khách có nhãn (cách nhau dấu phẩy, để trống là tất cả)<input name="tags" value="${esc((b.tags || []).join(", "))}" ${dis}></label>
+        ${b.contact_ids ? `<p>Gửi cho những người anh đã chọn trong Danh bạ.</p>` : ""}<div class="row" ${b.contact_ids ? "hidden" : ""}><label class="f grow">Gửi cho khách có nhãn (bấm chọn bên dưới, để trống là tất cả)<input name="tags" value="${esc((b.tags || []).join(", "))}" ${dis}></label>
           <label class="f">Điểm từ<input name="min" type="number" min="0" value="${b.min_score || 0}" style="width:100px" ${dis}></label></div>
         <p class="muted" id="cnt">Đang đếm người nhận…</p>
         ${locked ? "" : `<div class="row"><button class="btn">Lưu nháp</button><button type="button" class="btn" id="test">Gửi thử cho tôi</button><span class="grow"></span>
@@ -2687,17 +2718,32 @@
       if (n <= room) return "";
       return cap ? ` Hạn mức là ${cap} thư mỗi 24 giờ (còn ${room}), nên đợt này mất khoảng ${Math.ceil((n - room) / cap) + (room ? 1 : 0)} ngày mới gửi hết. Muốn nhanh hơn thì chọn nhóm nhỏ theo nhãn hoặc điểm.` : "";
     };
+    // Vì sao không ai nhận được: đếm theo đúng nhóm đang chọn
+    const viSao0 = async (v) => {
+      const dem = async (them) => {
+        let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).is("deleted_at", null).gte("score", v.min_score);
+        if (v.tags.length) q = q.overlaps("tags", v.tags);
+        return (await them(q)).count || 0;
+      };
+      const [tong, khong, huy, hoc] = await Promise.all([dem((q) => q), dem((q) => q.is("email", null)), dem((q) => q.not("email", "is", null).eq("status", "da-huy")), dem((q) => q.not("email", "is", null).in("status", ["chi-luu", "cho-xac-nhan"]).contains("tags", ["thanh-vien-hoc"]))]);
+      if (!tong) return " Chưa có khách nào trong nhóm này.";
+      const chua = tong - khong - huy;
+      return ` Nhóm này có ${tong} khách: ${[khong && `${khong} người không có email`, chua && `${chua} người chưa đồng ý nhận thư`, huy && `${huy} người đã huỷ nhận`].filter(Boolean).join(", ")}.${hoc ? ` Muốn gửi cho ${hoc} học viên trang học: vào <a href="#/khach">Danh bạ</a>, tick chọn rồi bấm Gửi email.` : ""}`;
+    };
+    let luot = 0;
     const count = async () => {
-      const v = vals();
+      const v = vals(), nay = ++luot;
       let q = sb.from("td_contacts").select("id", { count: "exact", head: true }).eq("workspace_id", W()).is("deleted_at", null).not("email", "is", null).gte("score", v.min_score);
       q = b.contact_ids ? q.or("status.eq.dang-nhan,and(status.in.(chi-luu,cho-xac-nhan),tags.cs.{thanh-vien-hoc})") : q.eq("status", "dang-nhan");
       if (v.tags.length) q = q.overlaps("tags", v.tags);
       if (b.contact_ids) q = q.in("id", b.contact_ids);
       const { count: c } = await q;
+      if (nay !== luot) return; // đã bấm nhãn khác trong lúc đếm
       n = c || 0;
-      $("#cnt").textContent = locked ? `Nhóm này hiện có ${n} người nhận được thư.` : `Sẽ gửi cho ${n} người.${howLong(await quota)}`;
+      const them = locked ? "" : n || b.contact_ids ? esc(howLong(await quota)) : await viSao0(v);
+      if (nay === luot && $("#cnt")) $("#cnt").innerHTML = locked ? `Nhóm này hiện có ${n} người nhận được thư.` : `Sẽ gửi cho ${n} người.${them}`;
     };
-    count();
+    count(); if (!b.contact_ids) chonNhan(f.elements.tags);
     f.elements.tags.addEventListener("change", count); f.elements.min.addEventListener("change", count);
     const save = async () => { await must(sb.from("td_broadcasts").update(vals()).eq("id", id)); };
     f.addEventListener("submit", async (e) => { e.preventDefault(); await save(); toast("Đã lưu nháp"); });
