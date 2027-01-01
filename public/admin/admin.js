@@ -2740,7 +2740,7 @@
     const contactLinks = (c) => !c ? "" : [
       c.phone && `<a href="https://zalo.me/${encodeURIComponent(c.phone.replace(/^\+/, ""))}" target="_blank" rel="noopener">Zalo ${esc(c.phone)}</a>`,
       /^https:\/\/www\.facebook\.com\//.test(c.facebook || "") && `<a href="${esc(c.facebook)}" target="_blank" rel="noopener">Facebook</a>`,
-      c.nhan_tin ? "đồng ý nhận tin" : "chưa đồng ý nhận tin",
+      c.nhan_tin ? "đồng ý nhận email" : "chưa đồng ý nhận email",
     ].filter(Boolean).join(" · ") + " · ";
     const users = new Map();
     for (const r of data) {
