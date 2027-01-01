@@ -24,13 +24,13 @@ import { SUPABASE_URL } from "../truongxua";
   <label class="gb-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
   <p class="tm-nut"><button type="submit" class="btn98 btn98-big">✉ Gửi cho mình của sau này</button> <button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button></p>
   <p class="tm-bao" role="status"></p>
-  <p class="tm-nho">🔒 Thư được mã hoá trước khi cất và không hiện ở đâu trên web. <a href="#thu-duoc-giu-kin-toi-dau">Thư được giữ kín tới đâu?</a></p>
+  <p class="tm-nho">🔒 Thư được mã hoá trước khi cất và không hiện ở đâu trên web. Thư được giữ lại cả sau khi đã gửi, cho tới khi bạn bấm xoá. Bấm xoá thì còn giữ 30 ngày phòng khi bạn đổi ý, rồi mất hẳn. <a href="#thu-duoc-giu-kin-toi-dau">Thư được giữ kín tới đâu?</a></p>
   <p class="tm-nho">Nếu hôm nay bạn đang rất mệt hoặc thấy không an toàn, đừng ở một mình với lá thư: hãy gọi cho một người bạn tin, hoặc xem <a href="/so-dien-thoai-khan-cap/">số gọi khẩn cấp</a>.</p>
 </form>
 <div class="tm-xong" hidden tabindex="-1">
   <p><b>Còn một bước nữa: mở email và xác nhận.</b></p>
   <p>Một email vừa được gửi tới <b class="tm-toi"></b>. Bấm nút trong đó thì lá thư mới được giữ tới ngày <b class="tm-ngay"></b>. Sau 7 ngày chưa xác nhận, thư sẽ bị xoá.</p>
-  <p>Không thấy email thì tìm trong mục Thư rác hoặc Quảng cáo. Nhớ cất email đó lại, vì muốn xoá lá thư trước ngày hẹn cũng bấm vào đó.</p>
+  <p>Không thấy email thì tìm trong mục Thư rác hoặc Quảng cáo. Nhớ cất email đó lại, vì muốn xoá lá thư cũng bấm vào đó.</p>
   <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button></p>
 </div>
 <style is:global>
@@ -61,6 +61,7 @@ import { SUPABASE_URL } from "../truongxua";
     email: "Email chưa đúng, bạn xem lại giúp.", ngan: "Thư còn ngắn quá, viết ít nhất 20 ký tự nhé.", dai: "Thư dài quá 5.000 ký tự, bạn bớt lại một chút.",
     ngay: "Ngày hẹn phải cách hôm nay ít nhất 30 ngày và nhiều nhất 5 năm.", nhieu: "Bạn đã gửi khá nhiều thư rồi. Mai quay lại viết tiếp nhé.",
     dong: "Hôm nay đông người viết quá nên trang tạm dừng nhận. Bạn tải thư về máy, mai gửi lại nhé.", kin: "Ngày này đã có nhiều người hẹn. Bạn chọn lệch đi một hai ngày nhé.",
+    day: "Kho thư đã đầy nên trang tạm ngừng nhận. Bạn tải thư về máy nhé.",
     gui: "Chưa gửi được email xác nhận nên lá thư chưa được giữ. Bạn xem lại email hoặc thử lại sau.", "chua-mo": "Trang chưa mở nhận thư. Bạn tải thư về máy, hôm khác gửi nhé.",
   };
   const MANG = "Không kết nối được, lá thư vẫn còn ở đây. Bạn thử lại, hoặc tải về máy cho chắc.";

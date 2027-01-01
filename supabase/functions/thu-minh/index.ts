@@ -1,6 +1,6 @@
 // Hàm Supabase "thu-minh": Thư gửi chính mình (luuvantuan.com/thu-gui-chinh-minh/). verify_jwt = false, hàm tự kiểm.
 //   POST /viet {ten,email,thu,ngay}   mã hoá, cất, gửi thư xác nhận
-//   POST /xem | /xac-nhan | /xoa {t}  theo link trong email (trang /thu-cua-toi/); không bao giờ trả nội dung thư
+//   POST /xem | /xac-nhan | /xoa | /lay-lai {t}  theo link trong email (trang /thu-cua-toi/); không bao giờ trả nội dung thư
 //   POST /gui-lai {email}             gửi lại link vào đúng hộp thư đó
 //   POST /toi-han                     pg_cron gọi khi có thư tới ngày (supabase/2027-01-01-thu-minh.sql)
 // Secrets: THU_MINH_KHOA (khoá mã hoá, từ 32 ký tự; mất khoá là mất hết thư, đổi khoá là thư cũ không mở được), và bộ AWS_SES_* đã có của app Tự động.
@@ -41,9 +41,10 @@ const kho: Kho = {
   },
   async them(d) { can(await bang().insert(d)); },
   async doc(id) { return can(await bang().select("*").eq("id", id).maybeSingle()) as Dong | null; },
-  async cua(email_ma) { return can(await bang().select("*").eq("email_ma", email_ma).is("deleted_at", null).is("gui_at", null).order("ngay")) as Dong[]; },
+  async cua(email_ma) { return can(await bang().select("*").eq("email_ma", email_ma).not("goi", "is", null).order("ngay", { ascending: false }).limit(50)) as Dong[]; },
   async sua(id, x, neu = []) { let q = bang().update(x).eq("id", id); for (const c of neu) q = q.is(c, null); return (can(await q.select("id")) as unknown[]).length > 0; },
   async toiHan(so) { return (can(await db().rpc("thu_minh_lay", { p_so: so })) ?? []) as Dong[]; },
+  async day() { return !!can(await db().rpc("thu_minh_day")); },
 };
 
 let khoa: Khoa | null = null;
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
     try { x = JSON.parse(chu || "{}") ?? {}; } catch { return ra({ ma: 400, body: { error: "khong" } }); }
     const mt = { kho, khoa, gui, ip: (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() };
     if (viec === "viet") return ra(await viet(x, mt));
-    if (viec === "xem" || viec === "xac-nhan" || viec === "xoa") return ra(await theoLink(viec, x, mt));
+    if (viec === "xem" || viec === "xac-nhan" || viec === "xoa" || viec === "lay-lai") return ra(await theoLink(viec, x, mt));
     if (viec === "gui-lai") return ra(await guiLai(x, mt));
     if (viec === "toi-han") return ra(await toiHan(mt, Date.now() + 100_000));
     return ra({ ma: 404, body: { error: "khong" } });

@@ -66,19 +66,19 @@ const khung = (s: string) => `<div style="font-family:Arial,Helvetica,sans-serif
 const p = (s: string) => `<p style="margin:0 0 14px">${s}</p>`;
 const nut = (href: string, chu: string) => `<p style="margin:0 0 18px"><a href="${esc(href)}" style="display:inline-block;background:#0b2a7a;color:#fff;padding:12px 22px;text-decoration:none;font-weight:bold">${esc(chu)}</a></p>`;
 export function thuXacNhan(ngay: string, link: string): Thu {
-  const n = ngayViet(ngay), a = `Có người vừa viết một lá thư gửi tới địa chỉ email này, hẹn gửi về ngày ${n}. Nếu là bạn, bấm nút dưới đây để nhận. Chưa xác nhận thì thư không được gửi, và sau 7 ngày sẽ bị xoá.`, b = "Bạn cất email này lại nhé: muốn xoá lá thư trước ngày hẹn thì cũng mở link trong nút này.", c = "Không phải bạn viết thì cứ bỏ qua, sẽ không có thư nào nữa.";
+  const n = ngayViet(ngay), a = `Có người vừa viết một lá thư gửi tới địa chỉ email này, hẹn gửi về ngày ${n}. Nếu là bạn, bấm nút dưới đây để nhận. Chưa xác nhận thì thư không được gửi, và sau 7 ngày sẽ bị xoá hẳn.`, b = "Bạn cất email này lại nhé: muốn xoá lá thư trước ngày hẹn thì cũng mở link trong nút này.", c = "Không phải bạn viết thì cứ bỏ qua, sẽ không có thư nào nữa.";
   return { subject: `Xác nhận lá thư gửi chính mình, hẹn ngày ${n}`, text: [a, `Xác nhận: ${link}`, b, c, TRANG].join("\n\n"), html: khung(p(a) + nut(link, "Mở để xác nhận") + p(b) + p(c)) };
 }
-export function thuLink(ds: { ngay: string; link: string; xong: boolean }[]): Thu {
-  const a = "Đây là những lá thư gửi chính mình đang chờ ở địa chỉ email này. Mở từng link để xác nhận hoặc xoá.", dong = (x: typeof ds[number]) => `Hẹn ngày ${ngayViet(x.ngay)}${x.xong ? "" : " (chưa xác nhận)"}`, c = "Không phải bạn yêu cầu thì cứ bỏ qua.";
+export function thuLink(ds: { ngay: string; link: string; tinh: string }[]): Thu {
+  const a = "Đây là những lá thư gửi chính mình của địa chỉ email này. Mở từng link để xác nhận, xoá hoặc lấy lại thư vừa xoá.", dong = (x: typeof ds[number]) => `Hẹn ngày ${ngayViet(x.ngay)} (${x.tinh})`, c = "Không phải bạn yêu cầu thì cứ bỏ qua.";
   return { subject: "Các lá thư gửi chính mình của bạn", text: [a, ...ds.map((x) => `${dong(x)}: ${x.link}`), c].join("\n\n"), html: khung(p(a) + `<ul>${ds.map((x) => `<li style="margin:0 0 8px"><a href="${esc(x.link)}">${dong(x)}</a></li>`).join("")}</ul>` + p(c)) };
 }
-export function thuToi(g: Goi): Thu {
+export function thuToi(g: Goi, link: string): Thu {
   const n = ngayViet(g.viet), chao = `${g.ten ? `Chào ${g.ten}. ` : ""}Ngày ${n}, bạn đã viết lá thư này cho chính mình, và hẹn hôm nay đọc lại.`;
-  const ket = `Viết tiếp một lá cho mấy năm nữa: ${TRANG}`, xoa = "Bản thư cất trên web sẽ được xoá sau 30 ngày. Muốn giữ thì bạn giữ email này.";
+  const ket = `Viết tiếp một lá cho mấy năm nữa: ${TRANG}`, xoa = "Bản thư mã hoá trên web vẫn được giữ cho bạn. Muốn xoá thì mở";
   return {
     subject: `Thư bạn viết cho mình ngày ${n}`,
-    text: [chao, "-----", g.thu, "-----", ket, xoa].join("\n\n"),
-    html: khung(p(esc(chao)) + `<div style="background:#fffbe9;border:1px solid #d9cfa8;padding:18px 20px;margin:0 0 18px">${esc(g.thu).replace(/\n/g, "<br>")}</div>` + p(`<a href="${TRANG}">Viết tiếp một lá cho mấy năm nữa</a>`) + `<p style="margin:0;font-size:13px;color:#666">${xoa}</p>`),
+    text: [chao, "-----", g.thu, "-----", ket, `${xoa}: ${link}`].join("\n\n"),
+    html: khung(p(esc(chao)) + `<div style="background:#fffbe9;border:1px solid #d9cfa8;padding:18px 20px;margin:0 0 18px">${esc(g.thu).replace(/\n/g, "<br>")}</div>` + p(`<a href="${TRANG}">Viết tiếp một lá cho mấy năm nữa</a>`) + `<p style="margin:0;font-size:13px;color:#666">${xoa} <a href="${esc(link)}">trang lá thư này</a>.</p>`),
   };
 }

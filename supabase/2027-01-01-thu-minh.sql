@@ -36,16 +36,21 @@ language sql security definer set search_path = '' as $$
   returning t.*;
 $$;
 
--- Dọn: thư không xác nhận sau 7 ngày, thư đã gửi được 30 ngày thì xoá phần nội dung và email, chỉ giữ dòng trống để đếm. Mã IP xoá sau 1 ngày.
--- p_xoa_giu: thư khách bấm xoá được giữ mấy ngày rồi mới xoá hẳn nội dung (0 = xoá ngay lúc bấm, do hàm thu-minh làm).
+-- Giữ thư (anh quyết 1/1/2027): thư khách không xoá thì giữ mãi, kể cả đã gửi; thư khách bấm xoá thì giữ thêm 30 ngày để lấy lại, rồi mất hẳn nội dung và email, chỉ còn dòng trống để đếm.
+-- Thư không ai xác nhận sau 7 ngày cũng xoá nội dung (có thể là email gõ nhầm của người khác). Mã IP xoá sau 1 ngày.
 create or replace function public.thu_minh_don(p_xoa_giu int default 30) returns void
 language sql security definer set search_path = '' as $$
   update public.thu_minh set ip_ma = null where ip_ma is not null and created_at < now() - interval '1 day';
   update public.thu_minh set goi = null, email_ma = null, deleted_at = coalesce(deleted_at, now())
   where (goi is not null or email_ma is not null) and (
-    (xac_nhan_at is null and created_at < now() - interval '7 days')
-    or gui_at < now() - interval '30 days'
+    (xac_nhan_at is null and deleted_at is null and created_at < now() - interval '7 days')
     or deleted_at < now() - make_interval(days => p_xoa_giu));
+$$;
+
+-- Kho đã lớn tới mức nên dừng nhận thư mới chưa (gói miễn phí có 500 MB cho mọi thứ, thư được giữ mãi nên phải có trần).
+create or replace function public.thu_minh_day() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select pg_catalog.pg_total_relation_size('public.thu_minh'::regclass) > 150 * 1024 * 1024 or pg_catalog.pg_database_size(pg_catalog.current_database()) > 400 * 1024 * 1024;
 $$;
 
 -- Bảng đếm cho trang Quản trị: chỉ con số, không có chữ nào của khách.
@@ -71,7 +76,7 @@ begin
   end if;
 end $$;
 
-revoke all on function public.thu_minh_lay(int), public.thu_minh_don(int), public.thu_minh_tick(), public.thu_minh_dem() from public, anon, authenticated;
-grant execute on function public.thu_minh_lay(int) to service_role;
+revoke all on function public.thu_minh_lay(int), public.thu_minh_don(int), public.thu_minh_tick(), public.thu_minh_dem(), public.thu_minh_day() from public, anon, authenticated;
+grant execute on function public.thu_minh_lay(int), public.thu_minh_day() to service_role;
 grant execute on function public.thu_minh_dem() to authenticated;
 select cron.schedule('thu-minh', '0 0-5 * * *', 'select public.thu_minh_tick()');
