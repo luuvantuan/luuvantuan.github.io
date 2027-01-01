@@ -1,0 +1,77 @@
+-- Thư gửi chính mình (luuvantuan.com/thu-gui-chinh-minh/). Khách viết thư cho mình của sau này, hàm Supabase "thu-minh" mã hoá rồi cất ở đây, tới ngày thì gửi về email.
+-- Tên, email, lời thư nằm chung trong cột goi, đã mã hoá bằng khoá THU_MINH_KHOA (Edge Function Secrets). Bảng này không có chữ nào đọc được.
+-- Không ai đọc ghi thẳng được bảng (RLS bật, không có policy, thu hồi quyền anon/authenticated); chỉ hàm máy chủ dùng.
+create table if not exists public.thu_minh (
+  id uuid primary key default gen_random_uuid(),
+  goi text,                          -- iv.mã, rỗng sau khi xoá
+  khoa text not null,                -- dấu của khoá đã dùng (không phải khoá), để biết khi khoá bị đổi
+  email_ma text,                     -- mã một chiều của email, để giới hạn số thư và gửi lại link
+  ip_ma text,                        -- mã một chiều của IP, chống gửi dồn, xoá sau 1 ngày
+  ngay date not null,                -- ngày gửi về (giờ Việt Nam)
+  created_at timestamptz not null default now(),
+  xac_nhan_at timestamptz,
+  dang_gui_at timestamptz,
+  gui_at timestamptz,
+  gui_link_at timestamptz not null default now(), -- lần gần nhất gửi link quản lý thư
+  lan_loi int not null default 0,
+  loi text,
+  deleted_at timestamptz
+);
+create index if not exists thu_minh_ngay on public.thu_minh (ngay) where gui_at is null and deleted_at is null;
+create index if not exists thu_minh_email on public.thu_minh (email_ma);
+create index if not exists thu_minh_tao on public.thu_minh (created_at);
+alter table public.thu_minh enable row level security;
+revoke all on public.thu_minh from anon, authenticated;
+grant select, insert, update on public.thu_minh to service_role;
+
+-- Lấy thư tới hạn, mỗi thư chỉ một lượt được cầm (không gửi trùng). Lượt trước chết giữa chừng quá 2 giờ thì được lấy lại. Lỗi 20 lần thì thôi, chờ anh xem.
+create or replace function public.thu_minh_lay(p_so int default 50) returns setof public.thu_minh
+language sql security definer set search_path = '' as $$
+  update public.thu_minh t set dang_gui_at = now()
+  where t.id in (
+    select id from public.thu_minh
+    where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and xac_nhan_at is not null and gui_at is null and deleted_at is null and goi is not null
+      and lan_loi < 20 and (dang_gui_at is null or dang_gui_at < now() - interval '2 hours')
+    order by ngay, created_at limit least(greatest(p_so, 1), 100) for update skip locked)
+  returning t.*;
+$$;
+
+-- Dọn: thư không xác nhận sau 7 ngày, thư đã gửi được 30 ngày thì xoá phần nội dung và email, chỉ giữ dòng trống để đếm. Mã IP xoá sau 1 ngày.
+-- p_xoa_giu: thư khách bấm xoá được giữ mấy ngày rồi mới xoá hẳn nội dung (0 = xoá ngay lúc bấm, do hàm thu-minh làm).
+create or replace function public.thu_minh_don(p_xoa_giu int default 30) returns void
+language sql security definer set search_path = '' as $$
+  update public.thu_minh set ip_ma = null where ip_ma is not null and created_at < now() - interval '1 day';
+  update public.thu_minh set goi = null, email_ma = null, deleted_at = coalesce(deleted_at, now())
+  where (goi is not null or email_ma is not null) and (
+    (xac_nhan_at is null and created_at < now() - interval '7 days')
+    or gui_at < now() - interval '30 days'
+    or deleted_at < now() - make_interval(days => p_xoa_giu));
+$$;
+
+-- Bảng đếm cho trang Quản trị: chỉ con số, không có chữ nào của khách.
+create or replace function public.thu_minh_dem() returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' then raise exception 'khong_duoc_phep'; end if;
+  return (select json_build_object(
+    'cho', count(*) filter (where xac_nhan_at is not null and gui_at is null and deleted_at is null),
+    'chua_xac_nhan', count(*) filter (where xac_nhan_at is null and deleted_at is null),
+    'da_gui', count(*) filter (where gui_at is not null),
+    'loi', count(*) filter (where lan_loi > 0 and gui_at is null and deleted_at is null),
+    'gan_nhat', min(ngay) filter (where xac_nhan_at is not null and gui_at is null and deleted_at is null)) from public.thu_minh);
+end $$;
+
+-- Đồng hồ: 7 giờ tới 12 giờ trưa giờ Việt Nam, mỗi giờ xem bảng một lần; có thư tới hạn mới gọi hàm gửi, không có thì thôi (không tốn lượt gọi hàm).
+create or replace function public.thu_minh_tick() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.thu_minh_don();
+  if exists (select 1 from public.thu_minh where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and xac_nhan_at is not null and gui_at is null and deleted_at is null and lan_loi < 20) then
+    perform net.http_post(url := 'https://gncrtwkdjihtwyfnudxw.supabase.co/functions/v1/thu-minh/toi-han', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 120000);
+  end if;
+end $$;
+
+revoke all on function public.thu_minh_lay(int), public.thu_minh_don(int), public.thu_minh_tick(), public.thu_minh_dem() from public, anon, authenticated;
+grant execute on function public.thu_minh_lay(int) to service_role;
+grant execute on function public.thu_minh_dem() to authenticated;
+select cron.schedule('thu-minh', '0 0-5 * * *', 'select public.thu_minh_tick()');

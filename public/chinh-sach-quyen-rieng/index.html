@@ -36,6 +36,15 @@ ul{padding-left:1.2em}
 <li>Lời nhắn chỉ hiện sau khi được duyệt. Khi đó mọi người thấy <b>tên, lời nhắn và ngày gửi</b>. Số điện thoại, email và link không hiện công khai, chỉ quản trị viên xem được.</li>
 <li>Ô "Nhận thư từ Tuấn" được tick sẵn. Không muốn nhận thì bạn bỏ tick trước khi gửi. Mọi thư gửi đi đều có link huỷ nhận.</li>
 </ul>
+<h3>Thư gửi chính mình</h3>
+<ul>
+<li>Khi viết thư cho chính mình, bạn gửi lời thư, ngày hẹn, email và tên (nếu điền). Chỉ dùng để gửi lại đúng lá thư đó cho bạn, không dùng để gửi quảng cáo hay việc gì khác.</li>
+<li>Tên, email và lời thư được mã hoá trước khi lưu. Trang quản trị chỉ thấy số lượng thư. Để gửi được thư, máy chủ phải giải mã vào ngày hẹn, nên người giữ máy chủ về mặt kỹ thuật vẫn có thể mở được. Thư gửi qua Amazon SES.</li>
+<li>Để chống gửi dồn, máy chủ giữ một mã một chiều của email và của địa chỉ IP. Mã của IP bị xoá sau 1 ngày.</li>
+<li>Thư chưa xác nhận bị xoá sau 7 ngày. Thư đã gửi thì nội dung và email bị xoá sau 30 ngày. Chỉ còn lại một dòng ghi ngày tháng để đếm.</li>
+<li>Bạn xoá thư bất cứ lúc nào bằng link trong email xác nhận, hoặc lấy lại link ở <a href="/thu-cua-toi/">luuvantuan.com/thu-cua-toi</a>. Bấm xoá thì nội dung và email bị xoá hẳn ngay.</li>
+<li>Trang viết thư và trang quản lý thư không gắn mã đo lượt xem hay mã quảng cáo.</li>
+</ul>
 <h3>Đo lượt truy cập và quảng cáo</h3>
 <p>Blog dùng Google Tag Manager, Google Analytics 4 để biết trang nào được xem nhiều, và Meta Pixel (của Facebook) để đo hiệu quả quảng cáo, giới thiệu lại nội dung cho người đã ghé. Google và Meta nhận các thông tin như trang bạn xem, loại thiết bị, trình duyệt, địa chỉ IP và có thể dùng cookie theo <a href="https://policies.google.com/privacy" rel="noopener">chính sách của Google</a> và <a href="https://www.facebook.com/privacy/policy/" rel="noopener">chính sách của Meta</a>. Bạn có thể chặn bằng cài đặt cookie hoặc tiện ích chặn quảng cáo của trình duyệt.</p>
 <h3>Nhạc SoundCloud</h3>

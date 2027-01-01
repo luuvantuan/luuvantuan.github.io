@@ -30,7 +30,7 @@ export default defineConfig({
     chuyenHuong(),
     sitemap({
       // Không đưa vào sitemap: trang 404 các ngôn ngữ, bài chưa dịch, trang duyệt lưu bút của admin.
-      filter: (page) => !/\/(404|sos|huy-thu)\/?$|\/que\/\d+\/?$/.test(page) && !mienRieng.some((d) => page.endsWith(d)) && (coBai || !/\/blog\/?$/.test(page)) && !untranslated(page),
+      filter: (page) => !/\/(404|sos|huy-thu|thu-cua-toi)\/?$|\/que\/\d+\/?$/.test(page) && !mienRieng.some((d) => page.endsWith(d)) && (coBai || !/\/blog\/?$/.test(page)) && !untranslated(page),
       serialize: (m) => (ngaySua[m.url] ? { ...m, lastmod: ngaySua[m.url] } : m),
       // Khai báo các bản ngôn ngữ của cùng một trang (hreflang) cho Google.
       i18n: {

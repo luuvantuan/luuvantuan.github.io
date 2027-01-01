@@ -29,12 +29,14 @@ interface Props {
   /** Địa chỉ chính nằm ở miền khác (trang có miền riêng). */
   canonical?: string;
   noindex?: boolean;
+  /** Không gắn mã đo (GTM, Pixel): trang khách viết hoặc mở thư riêng. */
+  khongDo?: boolean;
   /** Trang chỉ có bản tiếng Việt: không đưa khách sang bản ngôn ngữ khác, nút đổi ngôn ngữ về trang chủ. */
   chiVi?: boolean;
   /** Dùng cả bề ngang (trang chủ); mặc định là cột chữ hẹp cho dễ đọc. */
   wide?: boolean;
 }
-const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, chiVi = false, image, wide = false } = Astro.props;
+const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, khongDo = false, chiVi = false, image, wide = false } = Astro.props;
 const altLangs: Lang[] = hreflang === true ? [...LANGS] : hreflang === false ? [] : hreflang;
 const imageUrl = image ? new URL(image, Astro.site).href : undefined;
 // Ngôn ngữ và đường dẫn gốc (tiếng Việt) suy ra từ URL: /en/blog/ -> en + /blog/
@@ -126,14 +128,14 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
       })();
     </script>
     <!-- Google Tag Manager (GA4 G-SWDMEE39KR được gắn bên trong GTM) -->
-    <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PMQ7QDZH');</script>
+    {!khongDo && <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-PMQ7QDZH');</script>}
     <script is:inline>
       // Cài được như ứng dụng trên điện thoại (public/manifest.webmanifest, public/sw.js).
       if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
     </script>
   </head>
   <body>
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    {!khongDo && <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PMQ7QDZH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>}
     <header class="site-header">
       <div class="wrap" data-nosnippet>
         <a class="brand" href={home}><Logo size={28} /><span>{SITE.title}</span></a>

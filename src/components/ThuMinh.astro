@@ -1,0 +1,105 @@
+---
+// Thư gửi chính mình (trang /thu-gui-chinh-minh/): viết thư, chọn ngày, tới ngày thư tự về email.
+// Máy chủ: supabase/functions/thu-minh. Luật độ dài, khoảng ngày ở đó (loi.ts), sửa thì sửa cả hai nơi.
+import { SUPABASE_URL } from "../truongxua";
+---
+<form class="gb-form tm" data-api={`${SUPABASE_URL}/functions/v1/thu-minh`} novalidate>
+  <label>Gửi mình của sau này<textarea name="thu" rows="12" maxlength="5000" placeholder="Chào mình của năm sau…"></textarea></label>
+  <p class="tm-nho"><span class="tm-dem">Ít nhất 20 ký tự.</span> Trang này không tự lưu nháp: viết xong hãy gửi hoặc tải về.</p>
+  <details class="tm-goi"><summary>Chưa biết viết gì? Chọn một câu để bắt đầu</summary>
+    <div>{["Dạo này mình đang lo nhất chuyện…", "Hôm nay có một chuyện nhỏ mà mình muốn nhớ mãi:", "Người mình biết ơn nhất lúc này là…, vì…", "Trước khi mở lá thư này, mình mong đã làm được…", "Nếu có lúc mệt quá, nhớ giúp mình rằng…"].map((c) => <button type="button" class="btn98" data-cau={c}>{c}</button>)}</div>
+  </details>
+  <fieldset><legend>Ngày thư quay về</legend>
+    <div class="tm-han">
+      <button type="button" class="btn98" data-thang="6" aria-pressed="false">6 tháng</button>
+      <button type="button" class="btn98" data-thang="12" aria-pressed="true">1 năm</button>
+      <button type="button" class="btn98" data-thang="36" aria-pressed="false">3 năm</button>
+      <button type="button" class="btn98" data-thang="60" aria-pressed="false">5 năm</button>
+    </div>
+    <label>Hoặc chọn ngày khác<input type="date" name="ngay" required /></label>
+  </fieldset>
+  <label>Tên bạn (không bắt buộc)<input name="ten" maxlength="60" autocomplete="given-name" /></label>
+  <label>Email nhận thư<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
+  <p class="tm-nho">Chọn email bạn sẽ còn dùng tới ngày đó. Email trường, email công ty có thể bị khoá khi bạn rời đi.</p>
+  <label class="gb-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+  <p class="tm-nut"><button type="submit" class="btn98 btn98-big">✉ Gửi cho mình của sau này</button> <button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button></p>
+  <p class="tm-bao" role="status"></p>
+  <p class="tm-nho">🔒 Thư được mã hoá trước khi cất và không hiện ở đâu trên web. <a href="#thu-duoc-giu-kin-toi-dau">Thư được giữ kín tới đâu?</a></p>
+  <p class="tm-nho">Nếu hôm nay bạn đang rất mệt hoặc thấy không an toàn, đừng ở một mình với lá thư: hãy gọi cho một người bạn tin, hoặc xem <a href="/so-dien-thoai-khan-cap/">số gọi khẩn cấp</a>.</p>
+</form>
+<div class="tm-xong" hidden tabindex="-1">
+  <p><b>Còn một bước nữa: mở email và xác nhận.</b></p>
+  <p>Một email vừa được gửi tới <b class="tm-toi"></b>. Bấm nút trong đó thì lá thư mới được giữ tới ngày <b class="tm-ngay"></b>. Sau 7 ngày chưa xác nhận, thư sẽ bị xoá.</p>
+  <p>Không thấy email thì tìm trong mục Thư rác hoặc Quảng cáo. Nhớ cất email đó lại, vì muốn xoá lá thư trước ngày hẹn cũng bấm vào đó.</p>
+  <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button></p>
+</div>
+<style is:global>
+  .tm[hidden] { display: none; }
+  .tm > * { min-width: 0; }
+  .tm textarea { resize: vertical; min-height: 220px; line-height: 1.6; }
+  .tm fieldset { border: 1px solid var(--line); margin: 0; padding: 10px 12px 12px; display: grid; gap: 10px; min-width: 0; }
+  .tm legend { font: 19px/1.1 var(--pixel); padding: 0 6px; }
+  .tm-han, .tm-nut { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+  .tm-han [aria-pressed="true"] { background: var(--title-1); color: #fff !important; }
+  .tm-nho { margin: 0; font-size: .92rem; }
+  .tm-goi summary { cursor: pointer; }
+  .tm-goi div { display: grid; gap: 8px; margin-top: 8px; }
+  .tm-goi button { text-align: left; justify-self: stretch; white-space: normal; font: 16px/1.35 inherit; font-family: inherit; }
+  .tm-bao { margin: 0; font-weight: 600; }
+  .tm-bao:empty { display: none; }
+  .tm-bao.loi { color: #b3261e; }
+  :root[data-theme="dark"] .tm-bao.loi { color: #ff9d94; }
+  .tm-xong { scroll-margin-top: 200px; }
+  .tm-xong:focus { outline: none; }
+  .tm-toi { overflow-wrap: anywhere; }
+</style>
+<script>
+  const f = document.querySelector<HTMLFormElement>(".tm")!, xong = document.querySelector<HTMLElement>(".tm-xong")!;
+  const o = (n: string) => f.elements.namedItem(n) as HTMLInputElement & HTMLTextAreaElement;
+  const bao = f.querySelector<HTMLElement>(".tm-bao")!, dem = f.querySelector<HTMLElement>(".tm-dem")!, nut = f.querySelector<HTMLButtonElement>("[type=submit]")!;
+  const LOI: Record<string, string> = {
+    email: "Email chưa đúng, bạn xem lại giúp.", ngan: "Thư còn ngắn quá, viết ít nhất 20 ký tự nhé.", dai: "Thư dài quá 5.000 ký tự, bạn bớt lại một chút.",
+    ngay: "Ngày hẹn phải cách hôm nay ít nhất 30 ngày và nhiều nhất 5 năm.", nhieu: "Bạn đã gửi khá nhiều thư rồi. Mai quay lại viết tiếp nhé.",
+    dong: "Hôm nay đông người viết quá nên trang tạm dừng nhận. Bạn tải thư về máy, mai gửi lại nhé.", kin: "Ngày này đã có nhiều người hẹn. Bạn chọn lệch đi một hai ngày nhé.",
+    gui: "Chưa gửi được email xác nhận nên lá thư chưa được giữ. Bạn xem lại email hoặc thử lại sau.", "chua-mo": "Trang chưa mở nhận thư. Bạn tải thư về máy, hôm khác gửi nhé.",
+  };
+  const MANG = "Không kết nối được, lá thư vẫn còn ở đây. Bạn thử lại, hoặc tải về máy cho chắc.";
+  const so = (s: string) => [...s.trim()].length, viet = (d: string) => d.split("-").reverse().join("/");
+  const nay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const them = (thang: number, ngay = 0) => { const [y, m, d] = nay.split("-").map(Number), c = new Date(Date.UTC(y, m - 1 + thang + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + thang, Math.min(d, c) + ngay)).toISOString().slice(0, 10); };
+  o("ngay").min = them(0, 30); o("ngay").max = them(60); o("ngay").value = them(12);
+  const han = [...f.querySelectorAll<HTMLButtonElement>("[data-thang]")], to = () => han.forEach((b) => b.setAttribute("aria-pressed", String(them(Number(b.dataset.thang)) === o("ngay").value)));
+  han.forEach((b) => b.addEventListener("click", () => { o("ngay").value = them(Number(b.dataset.thang)); to(); }));
+  o("ngay").addEventListener("input", to);
+  const demChu = () => { const n = so(o("thu").value); dem.textContent = n < 20 ? "Ít nhất 20 ký tự." : `${n.toLocaleString("vi-VN")} / 5.000 ký tự.`; };
+  o("thu").addEventListener("input", demChu);
+  f.querySelectorAll<HTMLButtonElement>("[data-cau]").forEach((b) => b.addEventListener("click", () => {
+    const t = o("thu"), cu = t.value.trimEnd(); t.value = (cu ? cu + "\n\n" : "") + b.dataset.cau! + " "; t.focus(); t.setSelectionRange(t.value.length, t.value.length); demChu();
+  }));
+  const noi = (s: string, loi = false) => { bao.textContent = s; bao.classList.toggle("loi", loi); };
+  let ban = ""; // bản vừa gửi, để nút tải ở màn xong vẫn có chữ
+  const tai = () => {
+    const thu = ban || o("thu").value.trim();
+    if (!thu) return noi("Chưa có chữ nào để tải.", true);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + `Viết ngày ${viet(nay)}, hẹn đọc lại ngày ${viet(o("ngay").value)}\n\n${thu}\n`], { type: "text/plain;charset=utf-8" }));
+    a.download = `thu-gui-chinh-minh-${o("ngay").value}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  document.querySelectorAll("[data-tai]").forEach((b) => b.addEventListener("click", tai));
+  let dirty = false; f.addEventListener("input", () => (dirty = !!o("thu").value.trim()));
+  addEventListener("beforeunload", (e) => { if (dirty && so(o("thu").value) > 40) e.preventDefault(); });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); if (nut.disabled) return;
+    const x = { ten: o("ten").value.trim(), email: o("email").value.trim(), thu: o("thu").value.trim(), ngay: o("ngay").value, website: o("website").value };
+    const sai = so(x.thu) < 20 ? ["ngan", "thu"] : !x.ngay || x.ngay < o("ngay").min || x.ngay > o("ngay").max ? ["ngay", "ngay"] : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(x.email) ? ["email", "email"] : null;
+    if (sai) { noi(LOI[sai[0]], true); o(sai[1]).focus(); return; }
+    nut.disabled = true; noi("Đang gửi…");
+    try {
+      const r = await fetch(`${f.dataset.api}/viet`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }), j = await r.json().catch(() => ({}));
+      if (!r.ok) { noi(LOI[j.error] || MANG, true); return; }
+      ban = x.thu; dirty = false; noi("");
+      xong.querySelector(".tm-toi")!.textContent = x.email; xong.querySelector(".tm-ngay")!.textContent = viet(x.ngay);
+      f.hidden = true; xong.hidden = false; xong.focus({ preventScroll: true }); xong.scrollIntoView({ block: "start" });
+    } catch { noi(MANG, true); } finally { nut.disabled = false; }
+  });
+  xong.querySelector("[data-lai]")!.addEventListener("click", () => { ban = ""; o("thu").value = ""; demChu(); xong.hidden = true; f.hidden = false; o("thu").focus(); });
+</script>

@@ -683,6 +683,7 @@
             <a href="#/posts?scheduled"><b>${scheduled.length}</b>bài hẹn giờ</a>
             <a href="#/media"><b>${state.media.length}</b>ảnh, video, nhạc</a>
             <a href="#/luu-but" id="lb-dash"><b>${state.lbPending ?? "…"}</b>lưu bút chờ duyệt</a>
+            <a href="#/trang-chu" id="tm-dash" style="display:none"></a>
             <a href="#/posts"><b>${nTrans}</b>bản dịch</a>
           </div>
         </div>
@@ -715,6 +716,13 @@
       </div>`,
     );
     bindShell(); window.HUONG_DAN_ADMIN.gan(app);
+    // Thư gửi chính mình: chỉ có con số, không có chữ nào của khách (supabase/2027-01-01-thu-minh.sql)
+    sb.rpc("thu_minh_dem").then(({ data: t }) => {
+      const o = $("#tm-dash"); if (!o || !t) return;
+      o.style.display = ""; o.innerHTML = `<b>${Number(t.cho)}</b>thư gửi chính mình đang chờ`;
+      o.title = `Đã gửi ${t.da_gui}, chưa xác nhận ${t.chua_xac_nhan}${t.gan_nhat ? `, thư gần nhất ngày ${fmtDate(t.gan_nhat)}` : ""}`;
+      if (t.loi) o.insertAdjacentHTML("beforeend", `<br><small style="color:#b3261e">${Number(t.loi)} thư gửi chưa được, máy đang thử lại</small>`);
+    }, () => {});
     $("#quick").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = $("#q-title").value.trim();

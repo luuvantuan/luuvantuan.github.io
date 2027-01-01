@@ -13,6 +13,7 @@ import GameMenu from "../components/GameMenu.astro";
 import BaiViet from "../components/BaiViet.astro";
 import MauBanhXe from "../components/MauBanhXe.astro";
 import TinSos from "../components/TinSos.astro";
+import ThuMinh from "../components/ThuMinh.astro";
 import Guestbook from "../components/Guestbook.astro";
 import { nguoiDay } from "../nguoi";
 import hoso9x from "../data/hoso9x.json";
@@ -34,7 +35,7 @@ const anh = [k.anh, k.icon].find((x) => x?.startsWith("/"));
 const nguoi = { "@type": "Person", "@id": "https://luuvantuan.com/#person", name: "Lưu Văn Tuấn", url: "https://luuvantuan.com/" };
 // Trang giới thiệu anh Tuấn: báo cho Google đây là hồ sơ của người này
 const hoSo = duongO(k) === "luu-van-tuan";
-const ungDung = !coSan && laMa(k.chu), game = [QUAN.vi.name, x.snake, x.tank, x.game];
+const thuMinh = k.tro === "thu-minh", ungDung = !coSan && (laMa(k.chu) || thuMinh), game = [QUAN.vi.name, x.snake, x.tank, x.game];
 // Trang con nằm dưới trang mẹ (trò chơi, mẫu lưu bút…): hai trang dẫn link sang nhau, Google hiểu trang nào thuộc nhóm nào
 const tatCa = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o))), me = tatCa.find((o) => o.id === k.me);
 const nhom = tatCa.filter((o) => o.me && o.me === (k.me || k.id)), khac = tatCa.filter((o) => o !== me && !nhom.includes(o) && !tatCa.some((p) => p.id === o.me) && o.me !== k.id);
@@ -62,13 +63,13 @@ const bai = (doiHoc(k.bai) ?? "").replace(/\]\(\/(?!\/)/g, k.mien ? "](https://l
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 
 ---
-<Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide canonical={k.mien ? url : undefined}>
+<Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide khongDo={thuMinh} canonical={k.mien ? url : undefined}>
   {k.mien && <script is:inline slot="head" define:vars={{ mien: k.mien }}>if (/^(www\.)?luuvantuan\.com$/.test(location.hostname)) location.replace("https://" + mien + "/" + location.search + location.hash);</script>}
   <div class="trang-o">
     <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a>{me && <> › <a href={linkTrang(me)}>{tenO(me)}</a></>}</p>
     <h1>{k.seoTen || ten}</h1>
     {k.seoMoTa && <p class="mo">{k.seoMoTa}</p>}
-    {!coSan && (k.chu || k.anh || k.video || k.nut) && <TuViet khoi={k} rieng />}
+    {!coSan && !thuMinh && (k.chu || k.anh || k.video || k.nut) && <TuViet khoi={k} rieng />}
     {k.tro === "quan" && <div id="choi"><QuanGame lang="vi" ngay /></div>}
     {laTro && k.tro !== "quan" && (
       <Window title={ten} icon={k.icon || "game"} paper={false} id="choi">
@@ -80,6 +81,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
       </Window>
     )}
     {k.tro === "mau-banh-xe" && <Window title={ten} icon={k.icon || "note"} id="mau"><MauBanhXe /></Window>}
+    {thuMinh && <Window title={ten} icon={k.icon || "letter"} id="viet-thu"><ThuMinh /></Window>}
     {k.tro === "tin-sos" && <Window title="Tín hiệu SOS" icon={k.icon || "sos"} id="tin-sos"><TinSos /></Window>}
     {k.id === "tuoi-tho" && (
       <Window title={ten} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho">

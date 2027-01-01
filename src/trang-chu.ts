@@ -9,7 +9,7 @@ export type Khoi = {
   mien?: string; // miền riêng là trang chính ("banhxecuocdoi.luuvantuan.com"), Worker ở cloudflare/banh-xe.js
   chiTrang?: boolean; // chỉ làm trang riêng cho người tìm trên Google, không hiện ở trang chủ
   me?: string; // mã ô mẹ ("tuoi-tho"): hai trang tự dẫn link sang nhau
-  tro?: string; // công cụ đặt trong trang: "quan", "ran", "tang", "teo", "mau-banh-xe", "tin-sos"
+  tro?: string; // công cụ đặt trong trang: "quan", "ran", "tang", "teo", "mau-banh-xe", "tin-sos", "thu-minh"
   capNhat?: string; // ngày sửa nội dung gần nhất, "2026-12-31"
   duongPhu?: string; // đường dẫn phụ, cách nhau bằng dấu phẩy ("bxcd, banhxecuocdoi"): scripts/chuyen-huong.mjs dẫn về trang riêng
 };
@@ -39,7 +39,7 @@ export function cacKhoi(vi: boolean, caTrang = false): Khoi[] {
 export const laMa = (s = "") => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s);
 
 // Đường dẫn đẹp của từng ô tự viết: lấy từ tên ("Bánh xe cuộc đời" → banh-xe-cuoc-doi), không trùng bài blog hay trang có sẵn.
-const DA_CO = [...CO_SAN, ...Object.values(TRANG_RIENG).map((t) => t.duong), "posts", "blog", "tag", "en", "es", "zh-hans", "zh-hant", "404", "huy-thu", "que", "admin", "app", "go", "fonts", "icons", "images", "videos", "chinh-sach-quyen-rieng", "dieu-khoan", "xoa-du-lieu", "goc-tuoi-tho", "choi-game", "ket-ban",
+const DA_CO = [...CO_SAN, ...Object.values(TRANG_RIENG).map((t) => t.duong), "posts", "blog", "tag", "en", "es", "zh-hans", "zh-hant", "404", "huy-thu", "thu-cua-toi", "que", "admin", "app", "go", "fonts", "icons", "images", "videos", "chinh-sach-quyen-rieng", "dieu-khoan", "xoa-du-lieu", "goc-tuoi-tho", "choi-game", "ket-ban",
   ...Object.keys(import.meta.glob("./content/blog/*.{md,mdx}")).map((f) => f.split("/").pop()!.replace(/\.mdx?$/, ""))];
 const duong = new Map<string, string>();
 // Ô đã có đường dẫn riêng được giữ chỗ trước, để đổi thứ tự ô không làm đổi link
