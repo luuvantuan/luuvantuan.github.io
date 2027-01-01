@@ -1,19 +1,18 @@
 // Các việc của "Thư gửi chính mình". Kho (cơ sở dữ liệu) và gửi thư đưa từ ngoài vào để thử được trên máy.
-import { gonEmail, homNay, kiem, laEmail, QUAN_LY, thuLink, thuToi, thuXacNhan, type Khoa, type Thu } from "./loi.ts";
+import { gonEmail, homNay, kiem, laEmail, QUAN_LY, thuLink, thuBao, thuToi, type Khoa, type Thu } from "./loi.ts";
 
 // Anh quyết 1/1/2027: thư khách không xoá thì giữ mãi; khách bấm xoá thì giữ 30 ngày để lấy lại rồi xoá hẳn (thu_minh_don trong SQL dọn, sửa số thì sửa cả hai nơi và chữ trên trang).
 export const XOA_GIU_NGAY = 30;
 // Giới hạn để kho và hạn mức gửi thư luôn đủ dùng
 export const HAN = { emailNgay: 3, emailCho: 10, ipGio: 5, ipNgay: 10, gioCa: 60, ngayCa: 200, motNgayHen: 250, guiLaiPhut: 30 };
 
-export type Dong = { id: string; goi: string | null; khoa: string; email_ma: string | null; ngay: string; created_at: string; xac_nhan_at: string | null; gui_at: string | null; deleted_at: string | null; gui_link_at: string; lan_loi: number };
+export type Dong = { id: string; goi: string | null; khoa: string; email_ma: string | null; ngay: string; created_at: string; khong_phai_at: string | null; gui_at: string | null; deleted_at: string | null; gui_link_at: string; lan_loi: number };
 export type Kho = {
-  dem(loc: { email_ma?: string; ip_ma?: string; ngay?: string; tu?: string; cho?: boolean }): Promise<number>;
+  dem(loc: { email_ma?: string; ip_ma?: string; ngay?: string; tu?: string; cho?: boolean; chan?: boolean }): Promise<number>;
   them(d: Record<string, unknown>): Promise<void>;
   doc(id: string): Promise<Dong | null>;
   cua(email_ma: string): Promise<Dong[]>;
-  /** Sửa một dòng; neu: chỉ sửa khi các cột này đang rỗng. Trả về true khi có sửa. */
-  sua(id: string, x: Record<string, unknown>, neu?: string[]): Promise<boolean>;
+  sua(id: string, x: Record<string, unknown>): Promise<void>;
   toiHan(so: number): Promise<Dong[]>;
   /** Kho gần đầy thì ngừng nhận thư mới */
   day(): Promise<boolean>;
@@ -28,6 +27,7 @@ export async function viet(x: Record<string, unknown>, { kho, khoa, gui, luc = D
   const d = kiem(x, homNay(luc));
   if (typeof d === "string") return loi(400, d);
   const email_ma = await khoa.ma("email", d.email), ip_ma = ip ? await khoa.ma("ip", ip) : null, gio = truoc(luc, 1), ngay = truoc(luc, 24);
+  if (await kho.dem({ email_ma, chan: true })) return loi(403, "chan"); // chủ hộp thư này đã bảo đừng gửi
   const [e1, e2, i1, i2, c1, c2, h] = await Promise.all([
     kho.dem({ email_ma, tu: ngay }), kho.dem({ email_ma, cho: true }), ip_ma ? kho.dem({ ip_ma, tu: gio }) : 0, ip_ma ? kho.dem({ ip_ma, tu: ngay }) : 0,
     kho.dem({ tu: gio }), kho.dem({ tu: ngay }), kho.dem({ ngay: d.ngay, cho: true })]);
@@ -37,37 +37,38 @@ export async function viet(x: Record<string, unknown>, { kho, khoa, gui, luc = D
   if (await kho.day()) return loi(503, "day");
   const id = crypto.randomUUID();
   await kho.them({ id, goi: await khoa.goi(id, { ten: d.ten, email: d.email, thu: d.thu, viet: homNay(luc) }), khoa: khoa.dau, email_ma, ip_ma, ngay: d.ngay });
-  try { await gui(d.email, thuXacNhan(d.ngay, `${QUAN_LY}#${await khoa.the(id)}`)); }
+  try { await gui(d.email, thuBao(d.ngay, `${QUAN_LY}#${await khoa.the(id)}`)); }
   catch (e) {
-    await kho.sua(id, { goi: null, email_ma: null, deleted_at: new Date(luc).toISOString(), loi: "khong gui duoc thu xac nhan" }); // thư chưa tới tay ai, không giữ lại
+    await kho.sua(id, { goi: null, email_ma: null, deleted_at: new Date(luc).toISOString(), loi: "khong gui duoc thu bao" }); // thư chưa tới tay ai, không giữ lại
     console.error("thu-minh viet", String(e).slice(0, 200));
     return loi(502, "gui");
   }
-  return ok();
+  // Gõ sai email rồi sửa: lá mới đã giữ xong thì bỏ hẳn lá gửi nhầm, để người lạ không nhận được
+  const cu = x.thay ? await khoa.docThe(String(x.thay), "sua") : null, d2 = cu ? await kho.doc(cu) : null;
+  if (d2?.goi && !d2.gui_at) await kho.sua(d2.id, { goi: null, deleted_at: new Date(luc).toISOString(), ...(d2.khong_phai_at ? {} : { email_ma: null }) });
+  return ok({ sua: await khoa.the(id, "sua") });
 }
 
-const tinh = (d: Dong) => (!d.goi ? "da-xoa" : d.deleted_at ? "cho-xoa" : d.gui_at ? "da-gui" : d.xac_nhan_at ? "dang-cho" : "chua");
-/** Xem, xác nhận, xoá hoặc lấy lại bằng link trong email. Không bao giờ trả lời thư ra ngoài. */
-export async function theoLink(viec: "xem" | "xac-nhan" | "xoa" | "lay-lai", x: Record<string, unknown>, { kho, khoa, luc = Date.now() }: Mt): Promise<Kq> {
+const tinh = (d: Dong) => (d.khong_phai_at ? "khong-phai" : !d.goi ? "da-xoa" : d.deleted_at ? "cho-xoa" : d.gui_at ? "da-gui" : "dang-cho");
+/** Xem, xoá, lấy lại, hoặc báo "không phải tôi viết" bằng link trong email. Không bao giờ trả lời thư ra ngoài. */
+export async function theoLink(viec: "xem" | "xoa" | "lay-lai" | "khong-phai", x: Record<string, unknown>, { kho, khoa, luc = Date.now() }: Mt): Promise<Kq> {
   const id = await khoa.docThe(String(x.t ?? "")), d = id ? await kho.doc(id) : null;
   if (!d) return loi(404, "link");
   const nay = new Date(luc).toISOString();
-  if (viec === "xac-nhan" && tinh(d) === "chua") {
-    // Xác nhận muộn hơn ngày hẹn thì thư đi ở lượt gửi kế tiếp
-    if (await kho.sua(d.id, { xac_nhan_at: nay }, ["xac_nhan_at", "deleted_at"])) d.xac_nhan_at = nay;
-  }
+  // Không phải tôi viết: xoá thư này và ngừng mọi thư tới địa chỉ này. Bấm nhầm thì "lấy lại" mở cả hai.
+  if (viec === "khong-phai" && d.email_ma) { const x = { khong_phai_at: nay, deleted_at: d.deleted_at ?? nay }; await kho.sua(d.id, x); Object.assign(d, x); }
   if (viec === "xoa" && d.goi && !d.deleted_at) { await kho.sua(d.id, { deleted_at: nay }); d.deleted_at = nay; }
-  if (viec === "lay-lai" && tinh(d) === "cho-xoa") { await kho.sua(d.id, { deleted_at: null }); d.deleted_at = null; }
+  if (viec === "lay-lai" && d.goi && d.deleted_at) { const x = { deleted_at: null, khong_phai_at: null }; await kho.sua(d.id, x); Object.assign(d, x); }
   const t = tinh(d);
-  return ok({ tinh: t, ngay: d.ngay, ...(t === "cho-xoa" ? { mat: homNay(Date.parse(d.deleted_at!) + XOA_GIU_NGAY * 86400_000) } : {}) });
+  return ok({ tinh: t, ngay: d.ngay, ...(t === "cho-xoa" || (t === "khong-phai" && d.goi) ? { mat: homNay(Date.parse(d.deleted_at!) + XOA_GIU_NGAY * 86400_000) } : {}) });
 }
 
-const TEN: Record<string, string> = { chua: "chưa xác nhận", "dang-cho": "đang chờ tới ngày", "da-gui": "đã gửi", "cho-xoa": "đang chờ xoá" };
-/** Mất email xác nhận: gửi lại link vào đúng hộp thư đó. Trả lời giống nhau dù có thư hay không, để không ai dò được email của người khác. */
+const TEN: Record<string, string> = { "dang-cho": "đang chờ tới ngày", "da-gui": "đã gửi", "cho-xoa": "đang chờ xoá" };
+/** Mất email báo: gửi lại link vào đúng hộp thư đó. Trả lời giống nhau dù có thư hay không, để không ai dò được email của người khác. */
 export async function guiLai(x: Record<string, unknown>, { kho, khoa, gui, luc = Date.now() }: Mt): Promise<Kq> {
   const email = gonEmail(String(x.email ?? ""));
   if (!laEmail(email)) return loi(400, "email");
-  const ds = (await kho.cua(await khoa.ma("email", email))).filter((d) => d.goi);
+  const ds = (await kho.cua(await khoa.ma("email", email))).filter((d) => d.goi && !d.khong_phai_at);
   const moc = new Date(luc - HAN.guiLaiPhut * 60_000).toISOString();
   if (ds.length && ds.every((d) => d.gui_link_at < moc)) {
     await Promise.all(ds.map((d) => kho.sua(d.id, { gui_link_at: new Date(luc).toISOString() })));

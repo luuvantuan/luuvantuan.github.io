@@ -20,7 +20,7 @@ import { SUPABASE_URL } from "../truongxua";
   </fieldset>
   <label>Tên bạn (không bắt buộc)<input name="ten" maxlength="60" autocomplete="given-name" /></label>
   <label>Email nhận thư<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
-  <p class="tm-nho">Chọn email bạn sẽ còn dùng tới ngày đó. Email trường, email công ty có thể bị khoá khi bạn rời đi.</p>
+  <p class="tm-nho"><b>Bạn xem lại email đã đúng từng chữ chưa nhé.</b> Gõ sai một chữ là thư không về được. Chọn email bạn sẽ còn dùng tới ngày đó. Email trường, email công ty có thể bị khoá khi bạn rời đi.</p>
   <label class="gb-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
   <p class="tm-nut"><button type="submit" class="btn98 btn98-big">✉ Gửi cho mình của sau này</button> <button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button></p>
   <p class="tm-bao" role="status"></p>
@@ -28,10 +28,10 @@ import { SUPABASE_URL } from "../truongxua";
   <p class="tm-nho">Nếu hôm nay bạn đang rất mệt hoặc thấy không an toàn, đừng ở một mình với lá thư: hãy gọi cho một người bạn tin, hoặc xem <a href="/so-dien-thoai-khan-cap/">số gọi khẩn cấp</a>.</p>
 </form>
 <div class="tm-xong" hidden tabindex="-1">
-  <p><b>Còn một bước nữa: mở email và xác nhận.</b></p>
-  <p>Một email vừa được gửi tới <b class="tm-toi"></b>. Bấm nút trong đó thì lá thư mới được giữ tới ngày <b class="tm-ngay"></b>. Sau 7 ngày chưa xác nhận, thư sẽ bị xoá.</p>
-  <p>Không thấy email thì tìm trong mục Thư rác hoặc Quảng cáo. Nhớ cất email đó lại, vì muốn xoá lá thư cũng bấm vào đó.</p>
-  <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button></p>
+  <p><b>Xong rồi. Hẹn bạn ngày <span class="tm-ngay"></span>.</b></p>
+  <p>Ngày đó, lá thư sẽ về email <b class="tm-toi"></b>. Bạn nhìn lại email lần nữa nhé, sai thì bấm Sửa email, lá gửi nhầm sẽ bị bỏ.</p>
+  <p>Một email báo cũng vừa được gửi tới đó. Cất nó lại, vì muốn xoá lá thư thì bấm nút trong email ấy. Không thấy thì tìm trong mục Thư rác.</p>
+  <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button> <button type="button" class="btn98" data-sua>↩ Sửa email</button></p>
 </div>
 <style is:global>
   .tm[hidden] { display: none; }
@@ -62,7 +62,8 @@ import { SUPABASE_URL } from "../truongxua";
     ngay: "Ngày hẹn phải cách hôm nay ít nhất 30 ngày và nhiều nhất 5 năm.", nhieu: "Bạn đã gửi khá nhiều thư rồi. Mai quay lại viết tiếp nhé.",
     dong: "Hôm nay đông người viết quá nên trang tạm dừng nhận. Bạn tải thư về máy, mai gửi lại nhé.", kin: "Ngày này đã có nhiều người hẹn. Bạn chọn lệch đi một hai ngày nhé.",
     day: "Kho thư đã đầy nên trang tạm ngừng nhận. Bạn tải thư về máy nhé.",
-    gui: "Chưa gửi được email xác nhận nên lá thư chưa được giữ. Bạn xem lại email hoặc thử lại sau.", "chua-mo": "Trang chưa mở nhận thư. Bạn tải thư về máy, hôm khác gửi nhé.",
+    chan: "Chủ của email này đã yêu cầu trang không gửi thư tới nữa. Bạn xem lại email giúp.",
+    gui: "Chưa gửi được tới email này nên lá thư chưa được giữ. Bạn xem lại email hoặc thử lại sau.", "chua-mo": "Trang chưa mở nhận thư. Bạn tải thư về máy, hôm khác gửi nhé.",
   };
   const MANG = "Không kết nối được, lá thư vẫn còn ở đây. Bạn thử lại, hoặc tải về máy cho chắc.";
   const so = (s: string) => [...s.trim()].length, viet = (d: string) => d.split("-").reverse().join("/");
@@ -78,6 +79,8 @@ import { SUPABASE_URL } from "../truongxua";
     const t = o("thu"), cu = t.value.trimEnd(); t.value = (cu ? cu + "\n\n" : "") + b.dataset.cau! + " "; t.focus(); t.setSelectionRange(t.value.length, t.value.length); demChu();
   }));
   const noi = (s: string, loi = false) => { bao.textContent = s; bao.classList.toggle("loi", loi); };
+  let thay = ""; // lá vừa gửi, khi khách bấm Sửa email thì lá mới thay lá này
+  let sua = "";
   let ban = ""; // bản vừa gửi, để nút tải ở màn xong vẫn có chữ
   const tai = () => {
     const thu = ban || o("thu").value.trim();
@@ -90,17 +93,19 @@ import { SUPABASE_URL } from "../truongxua";
   addEventListener("beforeunload", (e) => { if (dirty && so(o("thu").value) > 40) e.preventDefault(); });
   f.addEventListener("submit", async (e) => {
     e.preventDefault(); if (nut.disabled) return;
-    const x = { ten: o("ten").value.trim(), email: o("email").value.trim(), thu: o("thu").value.trim(), ngay: o("ngay").value, website: o("website").value };
+    const x = { ten: o("ten").value.trim(), email: o("email").value.trim(), thu: o("thu").value.trim(), ngay: o("ngay").value, website: o("website").value, thay };
     const sai = so(x.thu) < 20 ? ["ngan", "thu"] : !x.ngay || x.ngay < o("ngay").min || x.ngay > o("ngay").max ? ["ngay", "ngay"] : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(x.email) ? ["email", "email"] : null;
     if (sai) { noi(LOI[sai[0]], true); o(sai[1]).focus(); return; }
     nut.disabled = true; noi("Đang gửi…");
     try {
       const r = await fetch(`${f.dataset.api}/viet`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }), j = await r.json().catch(() => ({}));
       if (!r.ok) { noi(LOI[j.error] || MANG, true); return; }
-      ban = x.thu; dirty = false; noi("");
+      ban = x.thu; dirty = false; sua = j.sua || ""; thay = ""; noi("");
       xong.querySelector(".tm-toi")!.textContent = x.email; xong.querySelector(".tm-ngay")!.textContent = viet(x.ngay);
       f.hidden = true; xong.hidden = false; xong.focus({ preventScroll: true }); xong.scrollIntoView({ block: "start" });
     } catch { noi(MANG, true); } finally { nut.disabled = false; }
   });
+  // Gõ sai email: quay lại với lời thư còn nguyên
+  xong.querySelector("[data-sua]")!.addEventListener("click", () => { thay = sua; xong.hidden = true; f.hidden = false; o("email").focus(); o("email").select(); });
   xong.querySelector("[data-lai]")!.addEventListener("click", () => { ban = ""; o("thu").value = ""; demChu(); xong.hidden = true; f.hidden = false; o("thu").focus(); });
 </script>

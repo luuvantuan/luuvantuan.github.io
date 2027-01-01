@@ -1,5 +1,5 @@
 ---
-// Mở từ link trong email của "Thư gửi chính mình": xác nhận, xoá hoặc lấy lại lá thư. Link chỉ mở trang, phải bấm nút mới làm (máy quét link của hộp thư không làm thay được).
+// Mở từ link trong email của "Thư gửi chính mình": xoá, lấy lại lá thư, hoặc báo "không phải tôi viết". Link chỉ mở trang, phải bấm nút mới làm (máy quét link của hộp thư không làm thay được).
 // Mã của lá thư nằm sau dấu # nên không gửi lên máy chủ web, và trang này không gắn mã đo.
 import Base from "../layouts/Base.astro";
 import Window from "../components/Window.astro";
@@ -10,9 +10,9 @@ import { SUPABASE_URL } from "../truongxua";
     <section class="tc" data-api={`${SUPABASE_URL}/functions/v1/thu-minh`}>
       <h1>Lá thư gửi chính mình</h1>
       <p class="tc-msg" role="status">Đang mở…</p>
-      <p class="tc-nut"><button class="btn98 btn98-big" type="button" data-viec="xac-nhan" hidden>✉ Giữ thư này cho tôi</button> <button class="btn98" type="button" data-viec="xoa" hidden>Xoá thư này</button> <button class="btn98 btn98-big" type="button" data-viec="lay-lai" hidden>↩ Lấy lại thư</button></p>
+      <p class="tc-nut"><button class="btn98" type="button" data-viec="xoa" hidden>Xoá thư này</button> <button class="btn98 btn98-big" type="button" data-viec="lay-lai" hidden>↩ Lấy lại thư</button> <button class="btn98" type="button" data-viec="khong-phai" hidden>Không phải tôi viết</button></p>
       <form class="gb-form tc-lai" hidden novalidate>
-        <label>Mất email xác nhận? Nhập email nhận thư để lấy lại link<input name="email" type="email" maxlength="200" autocomplete="email" required /></label>
+        <label>Mất email báo? Nhập email nhận thư để lấy lại link<input name="email" type="email" maxlength="200" autocomplete="email" required /></label>
         <button type="submit" class="btn98">Gửi link vào email của tôi</button>
         <p class="tc-msg2" role="status"></p>
       </form>
@@ -30,27 +30,30 @@ import { SUPABASE_URL } from "../truongxua";
   const box = document.querySelector<HTMLElement>(".tc")!, msg = box.querySelector<HTMLElement>(".tc-msg")!, lai = box.querySelector<HTMLFormElement>(".tc-lai")!, msg2 = box.querySelector<HTMLElement>(".tc-msg2")!;
   const nut = (v: string) => box.querySelector<HTMLButtonElement>(`[data-viec="${v}"]`)!, MANG = "Không kết nối được, bạn thử lại sau một lúc nhé.";
   const goi = async (viec: string, x: object) => { const r = await fetch(`${box.dataset.api}/${viec}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }); return { ma: r.status, ...(await r.json().catch(() => ({}))) }; };
-  let hoi = false;
+  let hoi = "";
   function hien(k: { ma: number; tinh?: string; ngay?: string; mat?: string }) {
     const nv = (s = "") => s.split("-").reverse().join("/"), n = nv(k.ngay), t = k.ma === 200 ? k.tinh : k.ma === 404 ? "sai" : "mang";
     msg.textContent = {
-      chua: `Lá thư hẹn ngày ${n}. Bấm Giữ thư này thì tới ngày đó thư sẽ về email của bạn.`,
-      "dang-cho": `Thư đã được giữ. Ngày ${n}, thư sẽ về email của bạn. Cất email có link này lại, muốn xoá thư thì mở lại đây.`,
+      "dang-cho": `Lá thư đang được giữ. Ngày ${n}, thư sẽ về email của bạn. Cất email có link này lại, muốn xoá thư thì mở lại đây.`,
       "da-gui": `Lá thư này hẹn ngày ${n} và đã gửi về email của bạn. Không thấy thì tìm trong mục Thư rác. Bản mã hoá trên web vẫn được giữ cho tới khi bạn bấm xoá.`,
       "cho-xoa": `Bạn đã xoá lá thư này, nó sẽ không gửi đi nữa. Trước ngày ${nv(k.mat)} bạn vẫn lấy lại được, sau đó thư mất hẳn.`,
+      "khong-phai": `Xong. Lá thư này đã bị xoá và trang sẽ không gửi gì tới email của bạn nữa.${k.mat ? ` Bấm nhầm thì trước ngày ${nv(k.mat)} bạn bấm Lấy lại thư để mở lại.` : ""}`,
       "da-xoa": "Lá thư này đã được xoá hẳn, không lấy lại được nữa.",
       sai: "Link không đúng hoặc bị thiếu một đoạn. Bạn mở lại từ nút trong email nhé.", mang: MANG,
     }[t!] ?? MANG;
-    nut("xac-nhan").hidden = t !== "chua"; nut("xoa").hidden = !["chua", "dang-cho", "da-gui"].includes(t!); nut("lay-lai").hidden = t !== "cho-xoa"; nut("xoa").textContent = "Xoá thư này"; hoi = false;
+    nut("xoa").hidden = nut("khong-phai").hidden = !["dang-cho", "da-gui"].includes(t!); nut("lay-lai").hidden = !(t === "cho-xoa" || (t === "khong-phai" && k.mat)); nut("xoa").textContent = "Xoá thư này"; nut("khong-phai").textContent = "Không phải tôi viết"; hoi = "";
     lai.hidden = t !== "sai";
   }
   const the = () => decodeURIComponent(location.hash.slice(1));
   async function mo() {
-    if (!the()) { msg.textContent = "Trang này mở từ nút trong email xác nhận."; lai.hidden = false; return; }
+    if (!the()) { msg.textContent = "Trang này mở từ nút trong email báo mà bạn nhận sau khi viết thư."; lai.hidden = false; return; }
     try { hien(await goi("xem", { t: the() })); } catch { hien({ ma: 0 }); }
   }
-  (["xac-nhan", "xoa", "lay-lai"] as const).forEach((v) => nut(v).addEventListener("click", async () => {
-    if (v === "xoa" && !hoi) { hoi = true; msg.textContent = "Xoá thì thư không gửi đi nữa. Trong 30 ngày bạn còn lấy lại được, sau đó mất hẳn. Bạn chắc chứ?"; nut("xoa").textContent = "Xoá"; return; }
+  (["xoa", "lay-lai", "khong-phai"] as const).forEach((v) => nut(v).addEventListener("click", async () => {
+    if (v !== "lay-lai" && hoi !== v) {
+      hoi = v; msg.textContent = v === "xoa" ? "Xoá thì thư không gửi đi nữa. Trong 30 ngày bạn còn lấy lại được, sau đó mất hẳn. Bạn chắc chứ?" : "Lá thư này sẽ bị xoá, và trang không gửi bất cứ lá thư nào tới email này nữa. Đúng vậy không?";
+      nut("xoa").hidden = v !== "xoa"; nut("khong-phai").hidden = v !== "khong-phai"; nut(v).textContent = v === "xoa" ? "Đúng, xoá" : "Đúng, không phải tôi"; return;
+    }
     nut(v).disabled = true;
     try { hien(await goi(v, { t: the() })); } catch { msg.textContent = MANG; }
     nut(v).disabled = false;

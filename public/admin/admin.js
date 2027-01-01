@@ -720,7 +720,7 @@
     sb.rpc("thu_minh_dem").then(({ data: t }) => {
       const o = $("#tm-dash"); if (!o || !t) return;
       o.style.display = ""; o.innerHTML = `<b>${Number(t.cho)}</b>thư gửi chính mình đang chờ`;
-      o.title = `Đã gửi ${t.da_gui}, chưa xác nhận ${t.chua_xac_nhan}${t.gan_nhat ? `, thư gần nhất ngày ${fmtDate(t.gan_nhat)}` : ""}`;
+      o.title = `Đã gửi ${t.da_gui}${t.gan_nhat ? `, thư gần nhất ngày ${fmtDate(t.gan_nhat)}` : ""}`;
       if (t.loi) o.insertAdjacentHTML("beforeend", `<br><small style="color:#b3261e">${Number(t.loi)} thư gửi chưa được, máy đang thử lại</small>`);
     }, () => {});
     $("#quick").addEventListener("submit", async (e) => {

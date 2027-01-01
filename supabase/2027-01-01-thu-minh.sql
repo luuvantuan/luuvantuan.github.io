@@ -9,7 +9,7 @@ create table if not exists public.thu_minh (
   ip_ma text,                        -- mã một chiều của IP, chống gửi dồn, xoá sau 1 ngày
   ngay date not null,                -- ngày gửi về (giờ Việt Nam)
   created_at timestamptz not null default now(),
-  xac_nhan_at timestamptz,
+  khong_phai_at timestamptz,         -- chủ hộp thư bấm "Không phải tôi viết": ngừng mọi thư tới địa chỉ này
   dang_gui_at timestamptz,
   gui_at timestamptz,
   gui_link_at timestamptz not null default now(), -- lần gần nhất gửi link quản lý thư
@@ -24,27 +24,31 @@ alter table public.thu_minh enable row level security;
 revoke all on public.thu_minh from anon, authenticated;
 grant select, insert, update on public.thu_minh to service_role;
 
+-- Chủ hộp thư đã bấm "Không phải tôi viết" chưa
+create or replace function public.thu_minh_chan(p_email_ma text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.thu_minh where email_ma = p_email_ma and khong_phai_at is not null);
+$$;
+
 -- Lấy thư tới hạn, mỗi thư chỉ một lượt được cầm (không gửi trùng). Lượt trước chết giữa chừng quá 2 giờ thì được lấy lại. Lỗi 20 lần thì thôi, chờ anh xem.
 create or replace function public.thu_minh_lay(p_so int default 50) returns setof public.thu_minh
 language sql security definer set search_path = '' as $$
   update public.thu_minh t set dang_gui_at = now()
   where t.id in (
     select id from public.thu_minh
-    where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and xac_nhan_at is not null and gui_at is null and deleted_at is null and goi is not null
-      and lan_loi < 20 and (dang_gui_at is null or dang_gui_at < now() - interval '2 hours')
+    where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and gui_at is null and deleted_at is null and goi is not null
+      and not public.thu_minh_chan(email_ma) and lan_loi < 20 and (dang_gui_at is null or dang_gui_at < now() - interval '2 hours')
     order by ngay, created_at limit least(greatest(p_so, 1), 100) for update skip locked)
   returning t.*;
 $$;
 
 -- Giữ thư (anh quyết 1/1/2027): thư khách không xoá thì giữ mãi, kể cả đã gửi; thư khách bấm xoá thì giữ thêm 30 ngày để lấy lại, rồi mất hẳn nội dung và email, chỉ còn dòng trống để đếm.
--- Thư không ai xác nhận sau 7 ngày cũng xoá nội dung (có thể là email gõ nhầm của người khác). Mã IP xoá sau 1 ngày.
+-- Địa chỉ đã bấm "Không phải tôi viết" thì giữ lại mã một chiều của email để nhớ mà không gửi nữa. Mã IP xoá sau 1 ngày.
 create or replace function public.thu_minh_don(p_xoa_giu int default 30) returns void
 language sql security definer set search_path = '' as $$
   update public.thu_minh set ip_ma = null where ip_ma is not null and created_at < now() - interval '1 day';
-  update public.thu_minh set goi = null, email_ma = null, deleted_at = coalesce(deleted_at, now())
-  where (goi is not null or email_ma is not null) and (
-    (xac_nhan_at is null and deleted_at is null and created_at < now() - interval '7 days')
-    or deleted_at < now() - make_interval(days => p_xoa_giu));
+  update public.thu_minh set goi = null, email_ma = case when khong_phai_at is null then null else email_ma end
+  where (goi is not null or (email_ma is not null and khong_phai_at is null)) and deleted_at < now() - make_interval(days => p_xoa_giu);
 $$;
 
 -- Kho đã lớn tới mức nên dừng nhận thư mới chưa (gói miễn phí có 500 MB cho mọi thứ, thư được giữ mãi nên phải có trần).
@@ -59,11 +63,10 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_admin() or coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' then raise exception 'khong_duoc_phep'; end if;
   return (select json_build_object(
-    'cho', count(*) filter (where xac_nhan_at is not null and gui_at is null and deleted_at is null),
-    'chua_xac_nhan', count(*) filter (where xac_nhan_at is null and deleted_at is null),
+    'cho', count(*) filter (where gui_at is null and deleted_at is null),
     'da_gui', count(*) filter (where gui_at is not null),
     'loi', count(*) filter (where lan_loi > 0 and gui_at is null and deleted_at is null),
-    'gan_nhat', min(ngay) filter (where xac_nhan_at is not null and gui_at is null and deleted_at is null)) from public.thu_minh);
+    'gan_nhat', min(ngay) filter (where gui_at is null and deleted_at is null)) from public.thu_minh);
 end $$;
 
 -- Đồng hồ: 7 giờ tới 12 giờ trưa giờ Việt Nam, mỗi giờ xem bảng một lần; có thư tới hạn mới gọi hàm gửi, không có thì thôi (không tốn lượt gọi hàm).
@@ -71,12 +74,12 @@ create or replace function public.thu_minh_tick() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.thu_minh_don();
-  if exists (select 1 from public.thu_minh where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and xac_nhan_at is not null and gui_at is null and deleted_at is null and lan_loi < 20) then
+  if exists (select 1 from public.thu_minh where ngay <= (now() at time zone 'Asia/Ho_Chi_Minh')::date and gui_at is null and deleted_at is null and goi is not null and lan_loi < 20 and not public.thu_minh_chan(email_ma)) then
     perform net.http_post(url := 'https://gncrtwkdjihtwyfnudxw.supabase.co/functions/v1/thu-minh/toi-han', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 120000);
   end if;
 end $$;
 
-revoke all on function public.thu_minh_lay(int), public.thu_minh_don(int), public.thu_minh_tick(), public.thu_minh_dem(), public.thu_minh_day() from public, anon, authenticated;
+revoke all on function public.thu_minh_lay(int), public.thu_minh_don(int), public.thu_minh_tick(), public.thu_minh_dem(), public.thu_minh_day(), public.thu_minh_chan(text) from public, anon, authenticated;
 grant execute on function public.thu_minh_lay(int), public.thu_minh_day() to service_role;
 grant execute on function public.thu_minh_dem() to authenticated;
 select cron.schedule('thu-minh', '0 0-5 * * *', 'select public.thu_minh_tick()');
