@@ -291,6 +291,10 @@ h2.win-name { margin: 0; font: inherit; }
 .quan-pad .game-btn { min-width: 72px; background: #3b3b3b; border-radius: 28px; }
 .quan-pad .game-go { width: auto; padding: 0 20px; border-radius: 28px; background: #2e7d32; }
 .quan-pad .q-dir:disabled { opacity: .4; cursor: default; }
+.quan-che { text-align: center; margin: 10px 0 0; }
+dialog.ngay { position: static; margin: 0 auto; }
+dialog.ngay .game-x { display: none; }
+.toys.mot { grid-template-columns: minmax(0, 300px); justify-content: center; }
 
 /* Bảng chọn game */
 .game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; }

@@ -10,6 +10,9 @@ import BrickGame from "../components/BrickGame.astro";
 import SnakeGame from "../components/SnakeGame.astro";
 import QuanGame from "../components/QuanGame.astro";
 import GameMenu from "../components/GameMenu.astro";
+import BaiViet from "../components/BaiViet.astro";
+import MauBanhXe from "../components/MauBanhXe.astro";
+import TinSos from "../components/TinSos.astro";
 import Guestbook from "../components/Guestbook.astro";
 import { nguoiDay } from "../nguoi";
 import hoso9x from "../data/hoso9x.json";
@@ -32,36 +35,52 @@ const nguoi = { "@type": "Person", "@id": "https://luuvantuan.com/#person", name
 // Trang giới thiệu anh Tuấn: báo cho Google đây là hồ sơ của người này
 const hoSo = duongO(k) === "luu-van-tuan";
 const ungDung = !coSan && laMa(k.chu), game = [QUAN.vi.name, x.snake, x.tank, x.game];
+// Trang con nằm dưới trang mẹ (trò chơi, mẫu lưu bút…): hai trang dẫn link sang nhau, Google hiểu trang nào thuộc nhóm nào
+const tatCa = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o))), me = tatCa.find((o) => o.id === k.me);
+const nhom = tatCa.filter((o) => o.me && o.me === (k.me || k.id)), khac = tatCa.filter((o) => o !== me && !nhom.includes(o) && !tatCa.some((p) => p.id === o.me) && o.me !== k.id);
+// Trang nằm ở miền riêng (bánh xe) thì link sang trang khác phải ghi đủ địa chỉ
+const dan = (o: Khoi) => (k.mien ? new URL(linkTrang(o), Astro.site).href : linkTrang(o));
+const TRO: Record<string, string> = { quan: QUAN.vi.name, ran: x.snake, tang: x.tank, teo: x.game }, laTro = !!TRO[k.tro || ""];
+const duongDan = [{ ten: "Trang chủ", url: "https://luuvantuan.com/" }, ...(me ? [{ ten: tenO(me), url: new URL(linkTrang(me), Astro.site).href }] : []), { ten, url }];
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": hoSo ? "ProfilePage" : ungDung ? "WebApplication" : coSan ? "CollectionPage" : "WebPage", "@id": url, url, name: k.seoTen || ten, description: moTa, inLanguage: "vi", author: nguoi,
+      "@type": hoSo ? "ProfilePage" : laTro ? "VideoGame" : k.chiTrang ? "Article" : ungDung ? "WebApplication" : coSan ? "CollectionPage" : "WebPage", "@id": url, url, name: k.seoTen || ten, description: moTa, inLanguage: "vi", author: nguoi,
       ...(hoSo ? { mainEntity: nguoiDay(moTa) } : {}),
-      isPartOf: { "@id": "https://luuvantuan.com/#website" },
+      ...(k.chiTrang && !laTro ? { headline: k.seoTen || ten, publisher: { "@id": "https://luuvantuan.com/#person" } } : { isPartOf: { "@id": "https://luuvantuan.com/#website" } }),
+      ...(k.capNhat && !laTro ? { dateModified: k.capNhat } : {}),
+      ...(laTro ? { gamePlatform: "Web", operatingSystem: "Web", applicationCategory: "GameApplication", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "VND" } } : {}),
       ...(anh ? { image: new URL(anh, Astro.site).href } : {}),
       ...(ungDung ? { applicationCategory: "LifestyleApplication", operatingSystem: "Web", isAccessibleForFree: true, offers: { "@type": "Offer", price: "0", priceCurrency: "VND" } } : {}),
       ...(k.id === "tuoi-tho" ? { mainEntity: { "@type": "ItemList", itemListElement: game.map((name, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "VideoGame", name, url, gamePlatform: "Web", inLanguage: "vi", isAccessibleForFree: true, author: nguoi } })) } } : {}),
     },
-    { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Trang chủ", item: "https://luuvantuan.com/" }, { "@type": "ListItem", position: 2, name: ten, item: url }] },
+    { "@type": "BreadcrumbList", itemListElement: duongDan.map((d, i) => ({ "@type": "ListItem", position: i + 1, name: d.ten, item: d.url })) },
   ],
 };
-// Bài viết: "## " đầu đoạn là tiêu đề nhỏ, mỗi dòng "- " là một gạch đầu dòng, [chữ](link) là link.
-const bai = doiHoc(k.bai).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-const manh = (s: string) => s.split(/(\[[^\]]+\]\([^)\s]+\))/).map((m) => {
-  const l = m.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/), href = l ? linkSach(l[2]) : "";
-  return l && href ? { chu: l[1], href } : { chu: m, href: "" };
-});
+const bai = (doiHoc(k.bai) ?? "").replace(/\]\(\/(?!\/)/g, k.mien ? "](https://luuvantuan.com/" : "](/");
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
-const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
+
 ---
 <Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide canonical={k.mien ? url : undefined}>
   {k.mien && <script is:inline slot="head" define:vars={{ mien: k.mien }}>if (/^(www\.)?luuvantuan\.com$/.test(location.hostname)) location.replace("https://" + mien + "/" + location.search + location.hash);</script>}
   <div class="trang-o">
-    <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a></p>
+    <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a>{me && <> › <a href={linkTrang(me)}>{tenO(me)}</a></>}</p>
     <h1>{k.seoTen || ten}</h1>
     {k.seoMoTa && <p class="mo">{k.seoMoTa}</p>}
-    {!coSan && <TuViet khoi={k} rieng />}
+    {!coSan && (k.chu || k.anh || k.video || k.nut) && <TuViet khoi={k} rieng />}
+    {k.tro === "quan" && <div id="choi"><QuanGame lang="vi" ngay /></div>}
+    {laTro && k.tro !== "quan" && (
+      <Window title={ten} icon={k.icon || "game"} paper={false} id="choi">
+        <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN.vi.name} chi={k.tro} />
+        <p class="nut giua"><button type="button" class="btn98 btn98-big" {...{ [{ ran: "data-snake-open", tang: "data-tank-open", teo: "data-game-open" }[k.tro!]!]: "" }}>▶ Chơi ngay</button></p>
+        {k.tro === "ran" && <SnakeGame lang="vi" />}
+        {k.tro === "tang" && <TankGame lang="vi" />}
+        {k.tro === "teo" && <BrickGame lang="vi" />}
+      </Window>
+    )}
+    {k.tro === "mau-banh-xe" && <Window title={ten} icon={k.icon || "note"} id="mau"><MauBanhXe /></Window>}
+    {k.tro === "tin-sos" && <Window title="Tín hiệu SOS" icon={k.icon || "sos"} id="tin-sos"><TinSos /></Window>}
     {k.id === "tuoi-tho" && (
       <Window title={ten} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho">
         <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN.vi.name} />
@@ -83,18 +102,19 @@ const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
       </Window>
     )}
     {bai.length > 0 && (
-      <Window title={ten.endsWith("?") ? "Đọc thêm" : `Về ${ten}`} icon="notebook">
-        {bai.map((d) => {
-          if (d.startsWith("## ")) return <h2>{d.slice(3)}</h2>;
-          const dong = d.split("\n").map((y) => y.trim()), ds = dong.every((y) => y.startsWith("- "));
-          const ve = (s: string) => manh(s).map((m) => (m.href ? <a href={m.href}>{m.chu}</a> : m.chu));
-          return ds ? <ul>{dong.map((y) => <li>{ve(y.slice(2))}</li>)}</ul> : <p>{ve(d)}</p>;
-        })}
+      <Window title={k.chiTrang && !k.tro ? ten : ten.endsWith("?") || k.chiTrang ? "Đọc thêm" : `Về ${ten}`} icon="notebook">
+        <BaiViet bai={bai} />
+        {k.capNhat && <p class="ngay">Cập nhật {k.capNhat.split("-").reverse().join("/")}</p>}
+      </Window>
+    )}
+    {nhom.length > 0 && (
+      <Window title={me ? `Cùng mục ${tenO(me)}` : k.me ? "Đọc thêm cùng chủ đề" : "Xem kỹ từng trang"} icon="notebook" the="h2">
+        <ul class="khac">{nhom.map((o) => <li><a href={dan(o)}>{o.seoTen || tenO(o)}</a></li>)}{me && <li><a href={linkTrang(me)}>{me.seoTen || tenO(me)}</a></li>}</ul>
       </Window>
     )}
     <Window title="Ghé thêm" icon="friends">
       <ul class="khac">
-        {khac.map((o) => <li><a href={linkTrang(o)}>{o.seoTen || tenO(o)}</a></li>)}
+        {khac.map((o) => <li><a href={dan(o)}>{o.seoTen || tenO(o)}</a></li>)}
         <li><a href="https://sos.luuvantuan.com/">SOS: số gọi khẩn cấp và tin cầu cứu kèm vị trí</a></li>
       </ul>
     </Window>
@@ -109,5 +129,7 @@ const khac = cacTrang().filter((o) => o.id !== k.id && (o.seoTen || tenO(o)));
   .trang-o h2:first-child { margin-top: 0; }
   .trang-o li { margin: 6px 0; }
   .trang-o .khac { margin: 0; }
+  .giua { justify-content: center; }
+  .ngay { margin: 22px 0 0; font-size: .9rem; opacity: .8; }
   .nut { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 0; }
 </style>

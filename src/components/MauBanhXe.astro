@@ -1,0 +1,68 @@
+---
+// Mẫu bánh xe cuộc đời để in: chọn số mảng, tự đặt tên từng mảng, in ra giấy A4 hoặc tải hình (trang /mau-banh-xe-cuoc-doi/). Không gửi gì đi đâu.
+---
+<div class="mbx">
+  <div class="mbx-chon" role="group" aria-label="Chọn mẫu">
+    <button type="button" class="btn98" data-mau="8" aria-pressed="true">8 mảng</button>
+    <button type="button" class="btn98" data-mau="6" aria-pressed="false">6 mảng</button>
+    <button type="button" class="btn98" data-mau="10" aria-pressed="false">10 mảng</button>
+  </div>
+  <div class="mbx-hinh" id="mbx-hinh"></div>
+  <details class="mbx-ten"><summary>Tự đặt tên từng mảng</summary><div class="mbx-o"></div></details>
+  <p class="mbx-nut"><button type="button" class="btn98 btn98-big" data-in>🖨 In ra giấy</button> <button type="button" class="btn98 btn98-big" data-tai>⬇ Tải hình PNG</button></p>
+</div>
+<style is:global>
+  .mbx-chon, .mbx-nut { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+  .mbx-chon [aria-pressed="true"] { background: var(--title-1); color: #fff !important; }
+  .mbx-hinh svg { display: block; width: 100%; max-width: 560px; margin: 0 auto; background: #fff; }
+  .mbx-ten { margin: 12px 0; }
+  .mbx-o { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
+  .mbx-o input { width: 100%; font: inherit; padding: 8px; }
+  @media print {
+    body.in-mau { margin: 0; padding: 0; background: #fff; }
+    body.in-mau > *:not(.mbx-in) { display: none !important; }
+    .mbx-in svg { display: block; width: 100%; max-width: 180mm; margin: 0 auto; }
+  }
+  @media screen { .mbx-in { display: none; } }
+</style>
+<script>
+  const TEN: Record<number, string[]> = {
+    8: ["Sức khoẻ", "Gia đình", "Tình yêu", "Bạn bè", "Công việc", "Tiền bạc", "Học hỏi", "Vui chơi"],
+    6: ["Tinh thần", "Thể chất", "Kiến thức", "Tiền bạc", "Gia đình", "Xã hội"],
+    10: ["Sức khoẻ", "Gia đình", "Tình yêu", "Bạn bè", "Công việc", "Tiền bạc", "Học hỏi", "Vui chơi", "Nhà cửa", "Đóng góp"],
+  };
+  const g = document.querySelector<HTMLElement>(".mbx")!, hinh = g.querySelector<HTMLElement>(".mbx-hinh")!, o = g.querySelector<HTMLElement>(".mbx-o")!;
+  let so = 8;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  function ve() {
+    const n = so, P = (r: number, a: number) => [300 + r * Math.sin(a), 320 - r * Math.cos(a)].map((v) => v.toFixed(1)).join(" ");
+    let s = `<text x="300" y="36" text-anchor="middle" font-size="24" font-weight="700">Bánh xe cuộc đời</text><text x="300" y="58" text-anchor="middle" font-size="13">Ngày: ....................</text>`;
+    for (let i = 1; i <= 10; i++) s += `<circle cx="300" cy="320" r="${i * 21}" fill="none" stroke="${i === 10 ? "#222" : "#bbb"}" stroke-width="${i === 10 ? 2.5 : 1}"/>`;
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2 * Math.PI) / n, giua = a + Math.PI / n, duoi = Math.cos(giua) < -0.01, r = duoi ? 236 : 222, a1 = duoi ? a + (2 * Math.PI) / n : a, a2 = duoi ? a : a + (2 * Math.PI) / n;
+      s += `<path d="M300 320 L${P(210, a)}" stroke="#222" stroke-width="1.5"/><path id="mbx${i}" d="M${P(r, a1)} A${r} ${r} 0 0 ${duoi ? 0 : 1} ${P(r, a2)}" fill="none"/>`
+        + `<text font-size="${n > 8 ? 15 : 18}" font-weight="700"><textPath href="#mbx${i}" startOffset="50%" text-anchor="middle">${esc(TEN[n][i])}</textPath></text>`;
+    }
+    for (let i = 1; i <= 10; i++) s += `<text x="303" y="${320 - i * 21 + 12}" font-size="9" fill="#555">${i}</text>`;
+    s += `<text x="300" y="585" text-anchor="middle" font-size="13">Tô màu từ tâm ra tới số điểm của mỗi mảng. 1 là rất tệ, 10 là rất ổn.</text><text x="300" y="606" text-anchor="middle" font-size="12" fill="#555">banhxecuocdoi.luuvantuan.com</text>`;
+    hinh.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 620" font-family="Arial, sans-serif" fill="#111" role="img" aria-label="Mẫu bánh xe cuộc đời ${n} mảng để in">${s}</svg>`;
+  }
+  function o_() {
+    o.replaceChildren(...TEN[so].map((t, i) => { const e = document.createElement("input"); e.value = t; e.maxLength = 18; e.setAttribute("aria-label", `Tên mảng ${i + 1}`); e.addEventListener("input", () => { TEN[so][i] = e.value; ve(); }); return e; }));
+  }
+  g.querySelectorAll<HTMLButtonElement>("[data-mau]").forEach((b) => b.addEventListener("click", () => {
+    so = Number(b.dataset.mau); g.querySelectorAll("[data-mau]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); ve(); o_();
+  }));
+  g.querySelector("[data-in]")!.addEventListener("click", () => {
+    const t = document.createElement("div"); t.className = "mbx-in"; t.innerHTML = hinh.innerHTML;
+    document.querySelectorAll(".mbx-in").forEach((x) => x.remove()); document.body.append(t); document.body.classList.add("in-mau"); print();
+  });
+  addEventListener("afterprint", () => document.body.classList.remove("in-mau"));
+  g.querySelector("[data-tai]")!.addEventListener("click", () => {
+    const im = new Image(), xml = hinh.innerHTML.replace("<svg ", '<svg width="1800" height="1860" ');
+    im.onload = () => { const c = document.createElement("canvas"); c.width = 1800; c.height = 1860; const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.fillRect(0, 0, 1800, 1860); x.drawImage(im, 0, 0);
+      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `mau-banh-xe-cuoc-doi-${so}-mang.png`; a.click(); };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  });
+  ve(); o_();
+</script>

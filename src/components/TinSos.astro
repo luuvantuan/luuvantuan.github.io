@@ -1,0 +1,35 @@
+---
+// Nháy và kêu tín hiệu SOS bằng mã Morse (trang /sos-la-gi/). Nháy chậm, dưới 2 lần mỗi giây, để không gây khó chịu cho mắt.
+---
+<div class="tsos">
+  <div class="tsos-den" role="img" aria-label="Đèn nháy tín hiệu SOS"><b>S O S</b><span>● ● ●　▬ ▬ ▬　● ● ●</span></div>
+  <p class="tsos-nut"><button type="button" class="btn98 btn98-big" data-sos-chay>▶ Phát tín hiệu SOS</button> <label><input type="checkbox" data-sos-tieng checked /> Có tiếng</label></p>
+</div>
+<style is:global>
+  .tsos-den { display: grid; place-content: center; text-align: center; gap: 8px; min-height: 170px; background: #1b1b1b; color: #ddd; border: 2px inset var(--line); }
+  .tsos-den b { font-size: 2.6rem; letter-spacing: .1em; line-height: 1; }
+  .tsos-den.sang { background: #fff6c2; color: #111; }
+  .tsos-nut { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 12px 0 0; }
+</style>
+<script>
+  const g = document.querySelector(".tsos")!, den = g.querySelector(".tsos-den")!, nut = g.querySelector<HTMLButtonElement>("[data-sos-chay]")!, tieng = g.querySelector<HTMLInputElement>("[data-sos-tieng]")!;
+  const D = 300; // một chấm; vạch bằng ba chấm, nghỉ giữa các dấu bằng một chấm (chữ S, O, S phát liền nhau)
+  let luot = 0, ac: AudioContext | undefined;
+  const cho = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  nut.addEventListener("click", async () => {
+    if (nut.dataset.chay) { luot++; tat(); return; }
+    const l = ++luot; nut.dataset.chay = "1"; nut.textContent = "■ Dừng";
+    if (tieng.checked) { ac ??= new AudioContext(); ac.resume(); }
+    while (l === luot) {
+      for (const d of [1, 1, 1, 3, 3, 3, 1, 1, 1]) {
+        if (l !== luot) return;
+        den.classList.add("sang");
+        if (ac && tieng.checked) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = 700; v.gain.value = .12; o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + (d * D) / 1000); }
+        await cho(d * D); if (l !== luot) return;
+        den.classList.remove("sang"); await cho(D);
+      }
+      await cho(D * 6);
+    }
+  });
+  function tat() { delete nut.dataset.chay; nut.textContent = "▶ Phát tín hiệu SOS"; den.classList.remove("sang"); }
+</script>

@@ -7,6 +7,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Thêm ô mới", "Bấm <b>+ Thêm ô</b>, chọn Chữ, Ảnh, Video hoặc Nút mời rồi điền."],
       ["Biểu tượng bên trái", "Tự đi theo các ô bên phải: thêm, ẩn, xoá, đổi chỗ, đổi tên, đổi hình ô nào thì bên trái đổi theo."],
       ["Cho Google tìm thấy", "Ô có mã HTML, video hoặc bài dài tự có trang riêng với đường dẫn theo tên ô, ví dụ luuvantuan.com/banh-xe-cuoc-doi/. Muốn sửa tiêu đề, mô tả thì bấm tên ô, mở mục <b>Tìm trên Google</b>. Tiêu đề và mô tả của chính trang chủ nằm ở đầu trang, mục <b>Tên trang và logo</b>."],
+      ["Trang làm riêng cho từ khoá Google", "Các ô ghi <b>Chỉ có trang riêng, không hiện ở trang chủ</b> (Ô ăn quan, Lưu bút lớp 12, SOS là gì...) là trang cho người tìm trên Google. Bấm tên ô, sửa chữ ở <b>Bài viết ở trang riêng</b>. Muốn thêm trang mới: thêm ô, đặt tên, viết bài, tick <b>Chỉ làm trang riêng cho Google</b>."],
       ["Trang riêng của Trò chơi, Lưu bút, Trường xưa", "Bấm tên ô Góc tuổi thơ, Lưu bút hoặc Trường xưa, mở mục <b>Tìm trên Google</b> để sửa tiêu đề, mô tả, bài viết và ảnh khi gửi link. Ẩn ô khỏi trang chủ thì trang riêng vẫn còn."],
       ["Đường dẫn ngắn", "Trong mục <b>Tìm trên Google</b> của ô, điền <b>Đường dẫn phụ</b>, ví dụ bxcd. Ai gõ luuvantuan.com/bxcd cũng tới đúng trang."],
       ["Bánh xe cuộc đời có miền riêng", "Trang chính là banhxecuocdoi.luuvantuan.com. Vẫn sửa ở ô Bánh xe cuộc đời trong mục Trang chủ, lưu xong khoảng 10 phút là miền đó đổi theo. Ô này cứ để nguyên, xoá hay ẩn đi là miền riêng hết trang."],

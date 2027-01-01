@@ -1,16 +1,18 @@
 ---
-// Game "Ô ăn quan" (trò chơi dân gian Việt Nam), chơi với máy. Mở khi bấm cái bảng con ở Góc tuổi thơ.
+// Game "Ô ăn quan" (trò chơi dân gian Việt Nam), chơi với máy hoặc hai người trên một máy (31/12/2026). Mở khi bấm cái bảng con ở Góc tuổi thơ.
 // Luật: 10 ô dân mỗi ô 5 quân, 2 ô quan (quan tính 10 điểm). Rải hết quân; ô kế còn quân thì bốc rải tiếp,
 // ô kế trống thì ăn ô sau nó (ăn liên tiếp được). Hết cả hai quan thì ai còn quân bên nào thu về bên đó.
 import { QUAN, TX } from "../truongxua";
 import type { Lang } from "../i18n";
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+// ngay: bày sẵn bàn trong trang (/o-an-quan/), không phải bấm mở
+interface Props { lang: Lang; ngay?: boolean }
+const { lang, ngay = false } = Astro.props;
 const s = TX[lang];
 const q = QUAN[lang];
 ---
-<dialog class="win game-dlg quan-dlg" aria-label={q.name} data-turn={q.turn} data-bot={q.botTurn} data-pick={q.pick} data-win={q.win} data-lose={q.lose} data-draw={q.draw}>
+<dialog open={ngay} class:list={["win game-dlg quan-dlg", { ngay }]} aria-label={q.name} data-turn={q.turn} data-bot={q.botTurn} data-pick={q.pick} data-win={q.win} data-lose={q.lose} data-draw={q.draw}
+  data-you-ten={q.you} data-bot-ten={q.bot} data-p1={q.p1} data-p2={q.p2} data-turn1={q.turn1} data-turn2={q.turn2} data-win1={q.win1} data-win2={q.win2} data-two={q.two} data-one={q.one}>
   <div class="win-title">
     <span class="win-name">{q.name}</span>
     <span class="game-tools">
@@ -19,7 +21,7 @@ const q = QUAN[lang];
     </span>
   </div>
   <div class="game-shell quan-shell">
-    <p class="quan-score"><span>{q.bot}: <b class="q-bot">0</b></span></p>
+    <p class="quan-score"><span><span class="q-ten2">{q.bot}</span>: <b class="q-bot">0</b></span></p>
     <div class="quan-board">
       {[0, 1, 2, 3, 4, 5, 6, 11, 10, 9, 8, 7].map((i) => (
         <button type="button" class={i === 0 || i === 6 ? "q-cell q-quan" : "q-cell"} data-i={i} style={
@@ -27,13 +29,14 @@ const q = QUAN[lang];
         }><span class="q-stones" aria-hidden="true"></span><b></b></button>
       ))}
     </div>
-    <p class="quan-score"><span>{q.you}: <b class="q-you">0</b></span></p>
+    <p class="quan-score"><span><span class="q-ten1">{q.you}</span>: <b class="q-you">0</b></span></p>
     <p class="quan-msg" role="status"></p>
     <div class="quan-pad">
       <button type="button" class="game-btn q-dir" data-d="-1" aria-label="←" disabled>◀</button>
       <button type="button" class="game-btn game-go">{q.again}</button>
       <button type="button" class="game-btn q-dir" data-d="1" aria-label="→" disabled>▶</button>
     </div>
+    <p class="quan-che"><button type="button" class="btn98 q-che" aria-pressed="false">👥 {q.two}</button></p>
     <p class="game-help">{q.help}</p>
   </div>
 </dialog>
@@ -52,7 +55,7 @@ const q = QUAN[lang];
     snd.paint();
     // Ô 0 và 6 là quan; 1..5 của máy (hàng trên); 7..11 của bạn (hàng dưới, 7 ở bên phải).
     const MINE = [[7, 8, 9, 10, 11], [1, 2, 3, 4, 5]];
-    let st, turn, picked = 0, busy = false, done = false, game = 0;
+    let st, turn, picked = 0, busy = false, done = false, game = 0, hai = false; // hai: hai người chơi chung máy
 
     const fresh = () => ({ dan: Array.from({ length: 12 }, (_, i) => (i % 6 ? 5 : 0)), quan: { 0: true, 6: true }, score: [0, 0] });
     const value = (s, i) => s.dan[i] + (s.quan[i] ? 10 : 0);
@@ -111,8 +114,8 @@ const q = QUAN[lang];
         c.querySelector("b").textContent = n + (q ? 10 : 0);
         c.querySelector(".q-stones").textContent = (q ? "⬤" : "") + "•".repeat(Math.min(n, 12));
         c.classList.toggle("hot", i === hot); c.classList.toggle("eat", i === hot && kind === "eat");
-        c.classList.toggle("sel", i === picked);
-        const can = !busy && !done && turn === 0 && MINE[0].includes(i) && st.dan[i] > 0;
+        c.classList.toggle("sel", !!picked && i === picked);
+        const can = !busy && !done && (hai || turn === 0) && MINE[turn].includes(i) && st.dan[i] > 0;
         c.disabled = !can; c.classList.toggle("can", can);
         c.setAttribute("aria-label", String(n + (q ? 10 : 0)));
       });
@@ -123,8 +126,9 @@ const q = QUAN[lang];
     function finish() {
       done = true; collect(st); paint();
       const [me, bot] = st.score;
-      msg.textContent = `${me > bot ? dlg.dataset.win : me < bot ? dlg.dataset.lose : dlg.dataset.draw} ${me} – ${bot}`;
-      snd.stopMusic(); (me > bot ? sfx.best : sfx.over)();
+      const D = dlg.dataset;
+      msg.textContent = `${me > bot ? (hai ? D.win1 : D.win) : me < bot ? (hai ? D.win2 : D.lose) : D.draw} ${me} – ${bot}`;
+      snd.stopMusic(); (hai || me > bot ? sfx.best : sfx.over)();
     }
     async function move(from, d) {
       const g = game;
@@ -137,27 +141,33 @@ const q = QUAN[lang];
       }
       if (g !== game) return;
       if (over(st)) return finish();
-      turn = 1 - turn; refill(st, turn); busy = turn === 1; paint();
-      msg.textContent = turn ? dlg.dataset.bot : dlg.dataset.turn;
-      if (turn) setTimeout(() => { if (g === game) move(...choose()); }, 700);
+      turn = 1 - turn; refill(st, turn); busy = !hai && turn === 1; paint();
+      msg.textContent = loiMoi();
+      if (turn && !hai) setTimeout(() => { if (g === game) move(...choose()); }, 700);
     }
+    const loiMoi = () => dlg.dataset[hai ? (turn ? "turn2" : "turn1") : turn ? "bot" : "turn"];
     function start() {
       game++; st = fresh(); turn = 0; picked = 0; busy = false; done = false;
-      msg.textContent = dlg.dataset.turn; paint();
+      msg.textContent = loiMoi(); paint();
     }
 
     cells.forEach((c, i) => c.addEventListener("click", () => {
-      if (busy || done || turn || !MINE[0].includes(i) || !st.dan[i]) return;
+      if (busy || done || (turn && !hai) || !MINE[turn].includes(i) || !st.dan[i]) return;
       picked = i; msg.textContent = dlg.dataset.pick; paint();
     }));
-    // ◀ ▶ là hướng nhìn trên bàn: hàng dưới đi sang trái thì số thứ tự tăng.
-    dirs.forEach((b) => b.addEventListener("click", () => { if (picked && !busy) move(picked, b.dataset.d === "-1" ? 1 : -1); }));
+    // ◀ ▶ là hướng nhìn trên bàn: hàng dưới đi sang trái thì số thứ tự tăng, hàng trên thì ngược lại.
+    dirs.forEach((b) => b.addEventListener("click", () => { if (picked && !busy) move(picked, (b.dataset.d === "-1" ? 1 : -1) * (turn ? -1 : 1)); }));
+    $(".q-che").addEventListener("click", (e) => {
+      hai = !hai; const D = dlg.dataset;
+      $(".q-ten1").textContent = hai ? D.p1 : D.youTen; $(".q-ten2").textContent = hai ? D.p2 : D.botTen;
+      e.currentTarget.textContent = hai ? "🤖 " + D.one : "👥 " + D.two; e.currentTarget.setAttribute("aria-pressed", String(hai)); start();
+    });
     $(".game-go").addEventListener("click", () => { start(); sfx.start(); });
 
     start();
     document.querySelectorAll("[data-quan-open]").forEach((b) => b.addEventListener("click", () => { dlg.showModal(); $(".game-go").focus(); snd.music("quan"); }));
     $(".game-x").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", () => snd.stopMusic());
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("click", (e) => { if (e.target === dlg && !dlg.classList.contains("ngay")) dlg.close(); });
   })();
 </script>

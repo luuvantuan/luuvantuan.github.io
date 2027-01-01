@@ -1,0 +1,61 @@
+---
+// Bài viết ở trang riêng, viết trong ô "Bài viết" ở Quản trị → Trang chủ. Cách một dòng trống là sang đoạn mới.
+// "## " tiêu đề, "### " tiêu đề nhỏ, "- " gạch đầu dòng, "1. " đánh số, "> " câu mẫu có nút Chép, [chữ](link), **đậm**.
+import { slugify } from "../duong";
+import { linkSach } from "../trang-chu";
+interface Props { bai: string }
+const { bai } = Astro.props;
+const doan = bai.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((d) => {
+  const dong = d.split("\n").map((y) => y.trim());
+  if (d.startsWith("### ")) return { loai: "h3", dong: [d.slice(4)] };
+  if (d.startsWith("## ")) return { loai: "h2", dong: [d.slice(3)] };
+  if (dong.every((y) => y.startsWith("- "))) return { loai: "ul", dong: dong.map((y) => y.slice(2)) };
+  if (dong.every((y) => /^\d+\. /.test(y))) return { loai: "ol", dong: dong.map((y) => y.replace(/^\d+\. /, "")) };
+  if (dong.every((y) => y.startsWith("> "))) return { loai: "mau", dong: dong.map((y) => y.slice(2)) };
+  return { loai: "p", dong: [dong.join(" ")] };
+});
+// Mục lục đứng sau mục đầu tiên, để mở trang là thấy ngay điều cần tìm (vd. số khẩn cấp)
+const muc = doan.filter((d) => d.loai === "h2").map((d) => d.dong[0]);
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+// Chữ đậm có thể bọc link: **[113](tel:113):** …
+const ve = (s: string): string => s.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/).map((m) => {
+  if (/^\*\*[^*]+\*\*$/.test(m)) return `<b>${ve(m.slice(2, -2))}</b>`;
+  const l = m.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/), href = l ? linkSach(l[2]) : "";
+  return l && href ? `<a href="${esc(href)}">${esc(l[1])}</a>` : esc(m);
+}).join("");
+---
+{doan.map((d) =>
+  d.loai === "h2" ? <>
+  {muc.length >= 5 && d.dong[0] === muc[1] && <nav class="muc-luc" aria-label="Trong bài này" data-nosnippet>
+    <b>Trong bài này</b>
+    <ul>{muc.map((m) => <li><a href={`#${slugify(m)}`}>{m}</a></li>)}</ul>
+  </nav>}
+  <h2 id={slugify(d.dong[0])}>{d.dong[0]}</h2></>
+  : d.loai === "h3" ? <h3>{d.dong[0]}</h3>
+  : d.loai === "ul" ? <ul>{d.dong.map((y) => <li set:html={ve(y)} />)}</ul>
+  : d.loai === "ol" ? <ol>{d.dong.map((y) => <li set:html={ve(y)} />)}</ol>
+  : d.loai === "mau" ? <div class="mau">{d.dong.map((y) => <blockquote><p>{y}</p><button type="button" class="btn98 chep" data-nosnippet>Chép</button></blockquote>)}</div>
+  : <p set:html={ve(d.dong[0])} />
+)}
+<style>
+  .muc-luc { border: 1px solid var(--line); background: var(--chip); padding: 10px 14px; margin: 22px 0 18px; }
+  .muc-luc ul { margin: 6px 0 0; padding-left: 20px; columns: 260px 2; }
+  .muc-luc li { margin: 4px 0; break-inside: avoid; }
+  h2 { font-size: 1.25rem; margin: 26px 0 6px; scroll-margin-top: 110px; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 1.05rem; margin: 18px 0 4px; }
+  li { margin: 6px 0; }
+  .mau { display: grid; gap: 10px; margin: 10px 0 14px; }
+  .mau blockquote { margin: 0; padding: 10px 12px; border: 0; border-left: 4px solid var(--brand); background: var(--chip); display: flex; gap: 12px; align-items: flex-start; font-style: normal; color: inherit; }
+  .mau p { margin: 0; flex: 1; min-width: 0; }
+  .chep { flex: none; min-width: 74px; }
+</style>
+<script>
+  document.addEventListener("click", async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".chep"); if (!b) return;
+    const t = b.previousElementSibling?.textContent?.trim() ?? "";
+    try { await navigator.clipboard.writeText(t); b.textContent = "Đã chép"; }
+    catch { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling!); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); b.textContent = "Đã bôi đen"; }
+    setTimeout(() => (b.textContent = "Chép"), 1800);
+  });
+</script>

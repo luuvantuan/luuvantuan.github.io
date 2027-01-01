@@ -7,6 +7,10 @@ export type Khoi = {
   loai?: string; icon?: string; anh?: string; alt?: string; video?: string; link?: string; chiVi?: boolean; // ô tự viết
   duong?: string; seoTen?: string; seoMoTa?: string; bai?: string; // trang riêng: đường dẫn, tiêu đề và mô tả cho Google, bài giới thiệu
   mien?: string; // miền riêng là trang chính ("banhxecuocdoi.luuvantuan.com"), Worker ở cloudflare/banh-xe.js
+  chiTrang?: boolean; // chỉ làm trang riêng cho người tìm trên Google, không hiện ở trang chủ
+  me?: string; // mã ô mẹ ("tuoi-tho"): hai trang tự dẫn link sang nhau
+  tro?: string; // công cụ đặt trong trang: "quan", "ran", "tang", "teo", "mau-banh-xe", "tin-sos"
+  capNhat?: string; // ngày sửa nội dung gần nhất, "2026-12-31"
   duongPhu?: string; // đường dẫn phụ, cách nhau bằng dấu phẩy ("bxcd, banhxecuocdoi"): scripts/chuyen-huong.mjs dẫn về trang riêng
 };
 export const CO_SAN = ["gioi-thieu", "sos", "bai-viet", "ho-so", "album", "tuoi-tho", "luu-but", "truong-xua", "cua-hang"];
@@ -21,15 +25,15 @@ export const TRANG_RIENG: Record<string, { duong: string; neo: string }> = {
 export const neoCua = (url: string) => Object.values(TRANG_RIENG).find((t) => url === `/${t.duong}/`)?.neo ?? "";
 /** Mọi trang riêng. Ô có sẵn dù ẩn khỏi trang chủ thì trang riêng vẫn còn, để link đã gửi không hỏng. */
 export const cacTrang = () => [
-  ...cacKhoi(true).filter(coTrang),
-  ...Object.keys(TRANG_RIENG).filter((id) => !cacKhoi(true).some((k) => k.id === id)).map((id) => (data.khoi as Khoi[]).find((k) => k.id === id) ?? { id }),
+  ...cacKhoi(true, true).filter(coTrang),
+  ...Object.keys(TRANG_RIENG).filter((id) => !cacKhoi(true, true).some((k) => k.id === id)).map((id) => (data.khoi as Khoi[]).find((k) => k.id === id) ?? { id }),
 ];
 
 /** Ô có sẵn mà file lỡ thiếu thì tự thêm vào cuối, để không ô nào biến mất vì sửa nhầm. */
-export function cacKhoi(vi: boolean): Khoi[] {
+export function cacKhoi(vi: boolean, caTrang = false): Khoi[] {
   const ds = (data.khoi as Khoi[]).filter((k) => k && k.id && (CO_SAN.includes(k.id) || k.loai === "tu-viet"));
   const du = [...ds, ...CO_SAN.filter((id) => !ds.some((k) => k.id === id)).map((id) => ({ id }))];
-  return du.filter((k) => !k.an && (vi || (!k.chiVi && k.id !== "sos")));
+  return du.filter((k) => !k.an && (caTrang || !k.chiTrang) && (vi || (!k.chiVi && k.id !== "sos")));
 }
 /** Nội dung mở đầu bằng một thẻ (<div>, <!doctype html>…) là mã HTML. */
 export const laMa = (s = "") => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s);
@@ -50,7 +54,7 @@ export const duongO = (k: Khoi) => TRANG_RIENG[k.id]?.duong ?? duong.get(k.id) ?
 export const linkTrang = (k: Khoi) => (k.mien ? `https://${k.mien}/` : `/${duongO(k)}/`);
 const chuTron = (s = "") => s.replace(/<(style|script|svg)[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<[^>]+>/gi, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 /** Ô có trang riêng: mã HTML, video, hoặc chữ đủ dài. Ô vài dòng thì không, vì Google chê trang quá mỏng. */
-export const coTrang = (k: Khoi) => k.id in TRANG_RIENG || k.loai === "tu-viet" && !!k.ten && (laMa(k.chu) || !!maYoutube(k.video) || !!k.bai || (k.chu ?? "").length >= 300);
+export const coTrang = (k: Khoi) => k.id in TRANG_RIENG || k.loai === "tu-viet" && !!k.ten && (!!k.tro || laMa(k.chu) || !!maYoutube(k.video) || !!k.bai || (k.chu ?? "").length >= 300);
 /** Mô tả cho Google: lời anh viết, không có thì tự rút từ bài giới thiệu hoặc nội dung. */
 export function moTaO(k: Khoi): string {
   if (k.seoMoTa) return k.seoMoTa;

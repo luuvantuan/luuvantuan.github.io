@@ -43,7 +43,8 @@ window.TrangChuUI = (h) => {
       ${o("Đường dẫn phụ, gõ vào cũng tới trang này (cách nhau bằng dấu phẩy)", "duongPhu", k.duongPhu, 'maxlength="160" placeholder="bxcd, banhxecuocdoi"')}
       ${o("Tiêu đề trên Google", "seoTen", k.seoTen, `maxlength="70" placeholder="${esc(k.ten || "")}"`)}
       <label class="tc-f">Mô tả trên Google<textarea class="textarea" data-k="seoMoTa" rows="2" maxlength="170" placeholder="Để trống là tự lấy từ nội dung">${esc(k.seoMoTa || "")}</textarea></label>
-      <label class="tc-f">Bài viết ở trang riêng (cách một dòng trống là sang đoạn mới, ## đầu dòng là tiêu đề nhỏ, - đầu dòng là gạch đầu dòng, [chữ](link) là link)<textarea class="textarea" data-k="bai" rows="5">${esc(k.bai || "")}</textarea></label>
+      <label class="tc-f">Bài viết ở trang riêng (cách một dòng trống là sang đoạn mới, ## đầu dòng là tiêu đề, ### là tiêu đề nhỏ hơn, - là gạch đầu dòng, 1. là đánh số, > là câu mẫu có nút Chép, **chữ** là in đậm, [chữ](link) là link)<textarea class="textarea" data-k="bai" rows="${k.chiTrang ? 16 : 5}">${esc(k.bai || "")}</textarea></label>
+      <label class="tc-f">Ngày cập nhật, hiện cuối bài và báo cho Google (sửa nội dung nhiều thì đổi)<input class="input" type="date" data-k="capNhat" value="${esc(k.capNhat || "")}"></label>
       ${TRANG[k.id] ? `<div class="tc-hang"><button type="button" class="tc-anh lon" data-anh>${k.anh ? `<img src="${esc(mediaSrc(k.anh))}" alt="">` : "+ Ảnh"}</button><span class="hint">Ảnh hiện khi gửi link trang này</span>${k.anh ? `<button type="button" class="btn small" data-boanh>Gỡ ảnh</button>` : ""}</div>` : ""}</details>`;
   const maYt = (u) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))[\w-]{11}/.test(u || "");
   const linkOk = (u) => /^(https?:\/\/[^\s]+\.[^\s]+|\/(?!\/)|#|mailto:|tel:)/i.test(String(u || "").trim());
@@ -53,7 +54,7 @@ window.TrangChuUI = (h) => {
     for (const k of d.tc.khoi) {
       if (!CO[k.id] && !k.an) {
         if (!k.ten?.trim()) co(k.id, "Ô mới chưa có tên");
-        if (!(k.chu?.trim() || k.anh || k.video || k.nut)) co(k.id, `Ô "${tenO(k)}" chưa có nội dung`);
+        if (!(k.chu?.trim() || k.anh || k.video || k.nut || k.tro || (k.chiTrang && k.bai?.trim()))) co(k.id, `Ô "${tenO(k)}" chưa có nội dung`);
         if (k.video && !maYt(k.video)) co(k.id, `Ô "${tenO(k)}": link video phải là link YouTube`);
         if (k.nut && !linkOk(k.link)) co(k.id, `Ô "${tenO(k)}": nút "${k.nut}" chưa có link đúng`);
         if (k.link && !k.nut) co(k.id, `Ô "${tenO(k)}": có link nhưng chưa có chữ trên nút`);
@@ -93,13 +94,14 @@ window.TrangChuUI = (h) => {
       ${o("Link video YouTube (không bắt buộc)", "video", k.video, 'placeholder="https://www.youtube.com/watch?v=…"')}
       <div class="tc-hang">${o("Chữ trên nút (không bắt buộc)", "nut", k.nut, 'maxlength="40"')}${o("Bấm nút thì mở", "link", k.link, 'placeholder="https://… hoặc /ten-bai/"')}</div>
       ${oSeo(k)}
-      <label class="checkbox"><input type="checkbox" data-k="chiVi" ${k.chiVi ? "checked" : ""}> Chỉ hiện ở trang tiếng Việt</label>`;
+      <label class="checkbox"><input type="checkbox" data-k="chiVi" ${k.chiVi ? "checked" : ""}> Chỉ hiện ở trang tiếng Việt</label>
+      <label class="checkbox"><input type="checkbox" data-k="chiTrang" ${k.chiTrang ? "checked" : ""}> Chỉ làm trang riêng cho Google, không hiện ở trang chủ</label>`;
   }
   const RAC = { khoi: "Ô", profile: "Dòng hồ sơ", album: "Ảnh", schools: "Trường", bai: "Bài nhạc", so: "Số khẩn cấp" }, tenRac = (r) => r.v.ten || r.v.name || r.v.title || r.v.caption || (r.v.label && `${r.v.label}: ${r.v.value}`) || r.v.src?.split("/").pop() || "không tên";
   function ve() {
     const loi = soat(); $("#tc-ds").innerHTML = d.tc.khoi.map((k) => { const x = loi.filter((y) => y.id === k.id), rong = ["ho-so", "album"].includes(k.id) && !ds(k.id).length;
       return `<div class="card tc-o ${mo === k.id ? "mo" : ""} ${k.an ? "an" : ""}" data-id="${esc(k.id)}"><div class="tc-dau"><button type="button" class="keo-tay o" aria-label="Kéo để đổi thứ tự">⠿</button>
-        <button type="button" class="tc-ten" data-mo aria-expanded="${mo === k.id}"><b>${esc(tenO(k))}</b><span>${k.an ? "Đang ẩn" : rong ? "Chưa có gì nên web tự ẩn" : CO[k.id] ? "" : "Ô anh tự thêm"}</span></button>
+        <button type="button" class="tc-ten" data-mo aria-expanded="${mo === k.id}"><b>${esc(tenO(k))}</b><span>${k.an ? "Đang ẩn" : rong ? "Chưa có gì nên web tự ẩn" : CO[k.id] ? "" : k.chiTrang ? "Chỉ có trang riêng, không hiện ở trang chủ" : "Ô anh tự thêm"}</span></button>
         <label class="checkbox"><input type="checkbox" data-hien ${k.an ? "" : "checked"}> Hiện</label>${CO[k.id] ? "" : `<button type="button" class="btn small" data-chep>Nhân bản</button><button type="button" class="btn small danger" data-xoa>Xoá</button>`}</div>
         ${mo === k.id ? `<div class="tc-than">${than(k)}</div>` : ""}${x.length ? `<p class="tc-loi">${x.map((y) => esc(y.t)).join("<br>")}</p>` : ""}</div>`; }).join("");
     const rac = d.tc.rac; $("#tc-rac").innerHTML = `<details ${$("#tc-rac details")?.open ? "open" : ""}><summary>Thùng rác (${rac.length})</summary>${rac.map((r, i) => `<div class="tc-r"><span>${RAC[r.t] || ""}: <b>${esc(tenRac(r))}</b> · xoá ${new Date(r.luc).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}</span><button type="button" class="btn small" data-kp="${i}">Khôi phục</button></div>`).join("") || `<p class="hint">Trống.</p>`}</details>`;
@@ -157,7 +159,7 @@ window.TrangChuUI = (h) => {
       const k = kh(e), c = (s) => e.target.closest(s); if (!k) return; const dong = c(".tc-d");
       if (c("[data-mocd]")) moCd(c("[data-mocd]").dataset.mocd);
       else if (c("[data-mo]")) { mo = mo === k.id ? "" : k.id; ve(); }
-      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; delete m.duong; delete m.mien; delete m.duongPhu; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
+      else if (c("[data-chep]")) { const m = { ...chep(k), id: ma(), ten: (k.ten || "Ô") + " (bản sao)" }; delete m.duong; delete m.mien; delete m.duongPhu; delete m.tro; d.tc.khoi.splice(d.tc.khoi.indexOf(k) + 1, 0, m); mo = m.id; ve(); }
       else if (c("[data-xoa]")) { d.tc.khoi = d.tc.khoi.filter((x) => x !== k); vutRac("khoi", k); ve(); toast(`Đã bỏ "${tenO(k)}" vào thùng rác ở cuối trang`); }
       else if (c("[data-xoads]")) { const [v] = ds(k.id).splice(+dong.dataset.i, 1); if (Object.values(v).some((x) => String(x || "").trim())) vutRac(DS[k.id][1], v); ve(); }
       else if (c("[data-themds]")) { ds(k.id).push(Object.fromEntries(DS[k.id][3].map(([x]) => [x, ""]))); ve(); $$(".tc-d", B).at(-1)?.querySelector("input")?.focus(); }

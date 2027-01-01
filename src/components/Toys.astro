@@ -5,11 +5,12 @@
 import Pixel from "./Pixel.astro";
 import { LCD_TANK, LCD_TEO, LCD_BANANA } from "../retro";
 
-interface Props { gameName: string; tankName: string; snakeName: string; quanName: string }
-const { gameName, tankName, snakeName, quanName } = Astro.props;
+// chi: chỉ bày một máy (trang riêng của trò đó): "ran", "tang", "teo", "quan"
+interface Props { gameName: string; tankName: string; snakeName: string; quanName: string; chi?: string }
+const { gameName, tankName, snakeName, quanName, chi } = Astro.props;
 ---
-<div class="toys">
-  <div class="toy egg">
+<div class:list={["toys", { mot: chi }]}>
+  {(!chi || chi === "tang") && <div class="toy egg">
     <div class="egg-shell">
       <button type="button" class="lcd egg-lcd" data-tank-open aria-label={tankName} title={tankName}>
         <span class="lcd-name">{tankName}</span>
@@ -22,9 +23,9 @@ const { gameName, tankName, snakeName, quanName } = Astro.props;
       </div>
     </div>
     <small class="tape-hint">🎮 {tankName}</small>
-  </div>
+  </div>}
 
-  <div class="toy brick">
+  {(!chi || chi === "teo") && <div class="toy brick">
     <button type="button" class="brick-body" data-game-open aria-label={gameName} title={gameName}>
       <span class="lcd brick-lcd">
         <span class="lcd-name">{gameName}</span>
@@ -38,9 +39,9 @@ const { gameName, tankName, snakeName, quanName } = Astro.props;
       </span>
     </button>
     <small class="tape-hint">🎮 {gameName}</small>
-  </div>
+  </div>}
 
-  <div class="toy phone">
+  {(!chi || chi === "ran") && <div class="toy phone">
     <button type="button" class="phone-body" data-snake-open aria-label={snakeName} title={snakeName}>
       <span class="phone-ear"></span>
       <span class="lcd phone-lcd">
@@ -51,13 +52,13 @@ const { gameName, tankName, snakeName, quanName } = Astro.props;
       <span class="phone-keys">{Array.from({ length: 12 }, () => <i></i>)}</span>
     </button>
     <small class="tape-hint">🎮 {snakeName}</small>
-  </div>
+  </div>}
 
-  <div class="toy slate">
+  {(!chi || chi === "quan") && <div class="toy slate">
     <button type="button" class="slate-body" data-quan-open aria-label={quanName} title={quanName}>
       <span class="slate-name">{quanName}</span>
       <span class="slate-board">{Array.from({ length: 10 }, () => <i>∴</i>)}</span>
     </button>
     <small class="tape-hint">🎮 {quanName}</small>
-  </div>
+  </div>}
 </div>
