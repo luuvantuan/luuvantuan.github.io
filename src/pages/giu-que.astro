@@ -1,5 +1,5 @@
 ---
-// Mở từ nút trong email gửi quẻ (hàm Supabase "que"). Mọi thứ khách điền nằm sau dấu # nên không gửi lên máy chủ web; bấm nút thì mới giữ.
+// Mở từ nút trong email gửi quẻ (hàm Supabase "que"). Mọi thứ khách điền nằm sau dấu # nên không gửi lên máy chủ web; bấm nút trong email là giữ luôn (anh dặn 3/1/2027: một lần bấm là đủ). Nút trên trang chỉ hiện khi gửi lỗi hoặc máy quét link mở trang.
 import Base from "../layouts/Base.astro";
 import Window from "../components/Window.astro";
 import { SUPABASE_URL } from "../truongxua";
@@ -24,20 +24,25 @@ import { SUPABASE_URL } from "../truongxua";
 <script>
   const o = document.querySelector<HTMLElement>(".gq")!, $ = <T extends HTMLElement>(s: string) => o.querySelector<T>(s)!, msg = $(".gq-msg"), nut = $<HTMLButtonElement>(".gq-nut button");
   const the = location.hash.slice(1), an = (x: boolean) => { for (const s of [".gq-ds", ".gq-nut", ".gq-nho"]) $(s).hidden = x; };
+  let san = false;
   if (the) {
     try {
       const [email, ten, sinh] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(the.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
       $(".gq-ds").replaceChildren(...[["Tên", ten], ["Email", email], ["Ngày sinh", sinh && sinh.split("-").reverse().join("/")]].filter((x) => x[1]).map(([a, b]) => { const l = document.createElement("li"); l.textContent = `${a}: ${b}`; return l; }));
-      msg.textContent = "Bấm nút dưới đây thì Tuấn giữ quẻ của bạn cùng những điều này, để viết riêng cho bạn vào những dịp đáng nhớ. Bạn xem ngày sinh đã đúng chưa nhé, sai thì lắc lại quẻ khác."; an(false);
+      msg.textContent = "Bấm nút dưới đây thì Tuấn giữ quẻ của bạn cùng những điều này, để viết riêng cho bạn vào những dịp đáng nhớ."; an(false); san = true;
     } catch { msg.textContent = "Link không đúng hoặc bị thiếu một đoạn. Bạn mở lại từ nút trong email nhé."; }
   }
-  nut.addEventListener("click", async () => {
-    nut.disabled = true;
+  async function giu() {
+    nut.disabled = true; $(".gq-nut").hidden = true; msg.textContent = "Đang giữ quẻ cho bạn…";
     try {
       const r = await fetch(o.dataset.api!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: the }) });
-      if (r.ok) { msg.textContent = "✔ Xong rồi. Tuấn đã giữ quẻ của bạn. Hẹn gặp bạn vào một ngày đẹp trời."; an(true); history.replaceState(null, "", location.pathname); }
-      else msg.textContent = r.status === 409 ? "Đây là thư cũ. Tuấn đang giữ quẻ bạn lắc sau đó rồi, nên không đổi gì cả." : r.status === 404 ? "Link này đã quá 30 ngày hoặc không đúng. Bạn lắc quẻ khác rồi gửi lại nhé." : "Máy chủ đang bận, bạn bấm lại sau một lúc nhé.";
-    } catch { msg.textContent = "Không kết nối được, bạn thử lại sau một lúc nhé."; }
+      if (r.ok) { msg.textContent = "✔ Xong rồi. Tuấn đã giữ quẻ của bạn. Hẹn gặp bạn vào một ngày đẹp trời. Ngày sinh dưới đây chưa đúng thì bạn lắc lại quẻ khác nhé."; history.replaceState(null, "", location.pathname); }
+      else { $(".gq-nut").hidden = r.status === 409 || r.status === 404; if (r.status === 409) $(".gq-ds").hidden = true; msg.textContent = r.status === 409 ? "Đây là thư cũ. Tuấn đang giữ quẻ bạn lắc sau đó rồi, nên không đổi gì cả." : r.status === 404 ? "Link này đã quá 30 ngày hoặc không đúng. Bạn lắc quẻ khác rồi gửi lại nhé." : "Máy chủ đang bận, bạn bấm lại sau một lúc nhé."; }
+    } catch { msg.textContent = "Không kết nối được, bạn thử lại sau một lúc nhé."; $(".gq-nut").hidden = false; }
     nut.disabled = false;
-  });
+  }
+  nut.addEventListener("click", giu);
+  // Máy quét link của hộp thư thì không tự giữ; người mở (kể cả mở ở tab nền rồi mới xem) thì giữ luôn
+  const xem = () => { if (!document.hidden) { document.removeEventListener("visibilitychange", xem); giu(); } };
+  if (san && !navigator.webdriver) { document.addEventListener("visibilitychange", xem); xem(); }
 </script>
