@@ -5,7 +5,7 @@ import Window from "../components/Window.astro";
 import { SUPABASE_URL } from "../truongxua";
 ---
 <Base title="Giữ quẻ của bạn" noindex hreflang={false} chiVi khongDo>
-  <Window title="Quẻ của bạn" icon="note">
+  <Window title="Quẻ của bạn" icon="letter">
     <section class="gq" data-api={`${SUPABASE_URL}/functions/v1/que/giu`}>
       <h1>Giữ quẻ của bạn</h1>
       <p class="gq-msg" role="status">Trang này mở từ nút trong email gửi quẻ.</p>
