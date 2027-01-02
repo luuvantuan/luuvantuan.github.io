@@ -1,5 +1,6 @@
 ---
-// Mở từ link trong email của "Thư gửi chính mình": xác nhận, xoá, lấy lại lá thư, hoặc báo "không phải tôi viết". Link chỉ mở trang, phải bấm nút mới làm (máy quét link của hộp thư không làm thay được).
+// Mở từ link trong email của "Thư gửi chính mình": xác nhận, xoá, lấy lại lá thư, hoặc báo "không phải tôi viết".
+// Nút Xác nhận trong email (#x.<mã>): trên điện thoại, hoặc trên đúng trình duyệt vừa viết thư, thì xác nhận luôn. Nơi khác vẫn hiện một nút để bấm, vì máy quét link của hộp thư cũng mở trang như người (hàm laNguoi). Link thứ hai trong email (#<mã>) chỉ mở trang, không tự làm gì.
 // Mã của lá thư nằm sau dấu # nên không gửi lên máy chủ web, và trang này không gắn mã đo.
 import Base from "../layouts/Base.astro";
 import Window from "../components/Window.astro";
@@ -10,7 +11,9 @@ import { SUPABASE_URL } from "../truongxua";
     <section class="tc" data-api={`${SUPABASE_URL}/functions/v1/thu-minh`}>
       <h1>Lá thư gửi chính mình</h1>
       <p class="tc-msg" role="status">Đang mở…</p>
+      <div class="tc-mo"></div>
       <label class="gb-optin tc-nhan" hidden><input type="checkbox" /> <span>Nhận thư từ Tuấn. Còn tick thì khi bấm Xác nhận, email này vào danh sách nhận thư của Tuấn, và ở lại đó cả khi lá thư đã xoá. Thư nào cũng có link huỷ nhận. Bỏ tick thì lá thư vẫn được giữ bình thường.</span></label>
+      <p class="tc-doi" hidden><button class="tc-chu" type="button">Muốn xoá lá thư, hoặc không phải bạn viết?</button></p>
       <p class="tc-nut"><button class="btn98 btn98-big" type="button" data-viec="xac-nhan" hidden>✔ Xác nhận, giữ thư này</button> <button class="btn98" type="button" data-viec="xoa" hidden>Xoá thư này</button> <button class="btn98 btn98-big" type="button" data-viec="lay-lai" hidden>↩ Lấy lại thư</button> <button class="btn98" type="button" data-viec="khong-phai" hidden>Không phải tôi viết</button></p>
       <form class="gb-form tc-lai" hidden novalidate>
         <label>Mất email xác nhận? Nhập email nhận thư để lấy lại link<input name="email" type="email" maxlength="200" autocomplete="email" required /></label>
@@ -27,16 +30,23 @@ import { SUPABASE_URL } from "../truongxua";
   .tc-nut { display: flex; flex-wrap: wrap; gap: 10px; }
   .tc [hidden] { display: none !important; }
   .tc-msg2 { margin: 0; }
+  .tc-xong { font-weight: 600; font-size: 1.1rem; }
+  .tc-chu { background: none; border: 0; padding: 8px 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+  .tc :global(.mt-nut) { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tc :global(.mt-nut a) { text-decoration: none; }
+  .tc :global(.mt-loi:empty) { display: none; }
 </style>
 <script>
+  import { gan, ghiNho, docNho, mayGi } from "../mo-thu";
   const box = document.querySelector<HTMLElement>(".tc")!, msg = box.querySelector<HTMLElement>(".tc-msg")!, lai = box.querySelector<HTMLFormElement>(".tc-lai")!, nhan = box.querySelector<HTMLElement>(".tc-nhan")!, msg2 = box.querySelector<HTMLElement>(".tc-msg2")!;
   const nut = (v: string) => box.querySelector<HTMLButtonElement>(`[data-viec="${v}"]`)!, MANG = "Không kết nối được, bạn thử lại sau một lúc nhé.";
   const goi = async (viec: string, x: object) => { const r = await fetch(`${box.dataset.api}/${viec}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }); return { ma: r.status, ...(await r.json().catch(() => ({}))) }; };
-  let hoi = "", gui = false; const XOA = () => (gui ? "Xoá bản lưu ngay" : "Xoá thư này");
+  const mo2 = box.querySelector<HTMLElement>(".tc-mo")!, doi = box.querySelector<HTMLElement>(".tc-doi")!;
+  let hoi = "", gui = false, vua = false; const XOA = () => (gui ? "Xoá bản lưu ngay" : "Xoá thư này");
   function hien(k: { ma: number; tinh?: string; ngay?: string; mat?: string; con?: string; cuoi?: boolean; nhan?: boolean }) {
     const nv = (s = "") => s.split("-").reverse().join("/"), n = nv(k.ngay), t = k.ma === 200 ? k.tinh : k.ma === 404 ? "sai" : "mang";
     msg.textContent = {
-      chua: `Lá thư hẹn ngày ${n} đang chờ bạn xác nhận. Bấm Xác nhận thì tới ngày đó thư sẽ về email của bạn. Không xác nhận trong 7 ngày thì thư tự xoá.`,
+      chua: `Lá thư hẹn ngày ${n} đang chờ bạn xác nhận. Bấm nút dưới đây là xong. Không xác nhận trong 7 ngày thì thư tự xoá.`,
       "dang-cho": `Lá thư đang được giữ. Ngày ${n}, thư sẽ về email của bạn. Cất email có link này lại, muốn xoá thư thì mở lại đây.`,
       "da-gui": `Lá thư này hẹn ngày ${n} và đã gửi về email của bạn. Không thấy thì tìm trong mục Thư rác. ${k.con ? `Bản lưu mã hoá trong kho tự xoá hẳn vào ngày ${nv(k.con)}, muốn xoá ngay thì bấm nút dưới đây.` : "Bản lưu trong kho đã được xoá hẳn, nên bạn giữ email đó lại nhé."}`,
       "cho-xoa": `Bạn đã xoá lá thư này, nó sẽ không gửi đi nữa. Trước ngày ${nv(k.mat)} bạn vẫn lấy lại được, sau đó thư mất hẳn.`,
@@ -47,11 +57,25 @@ import { SUPABASE_URL } from "../truongxua";
     gui = t === "da-gui"; nut("xac-nhan").hidden = nhan.hidden = t !== "chua"; if (t === "chua") nhan.querySelector("input")!.checked = !!k.nhan;
     nut("xoa").hidden = !(t === "dang-cho" || t === "chua" || (gui && k.con)); nut("khong-phai").hidden = !(t === "dang-cho" || t === "chua" || (t === "da-gui" && k.cuoi)); nut("lay-lai").hidden = !(t === "cho-xoa" || (t === "khong-phai" && (k.mat || k.cuoi))); nut("lay-lai").textContent = k.cuoi ? "↩ Cho gửi lại" : "↩ Lấy lại thư"; nut("xoa").textContent = XOA(); nut("khong-phai").textContent = "Không phải tôi viết"; hoi = "";
     lai.hidden = t !== "sai";
+    // Vừa xác nhận xong: chỉ còn một câu và nút về hộp thư, các nút khác nằm sau một dòng chữ
+    const gon = vua && t === "dang-cho"; msg.classList.toggle("tc-xong", gon); doi.hidden = !gon; mo2.replaceChildren();
+    if (gon) { msg.textContent = `✔ Xong. Ngày ${n}, lá thư sẽ về email của bạn.`; nut("xoa").hidden = nut("khong-phai").hidden = true; if (mayGi() !== "may-tinh") gan(mo2); const p = document.createElement("p"); p.textContent = "Bạn đóng trang này được rồi. Cất email xác nhận lại nhé, muốn xoá lá thư thì mở lại từ đó."; mo2.prepend(p); }
   }
-  const the = () => decodeURIComponent(location.hash.slice(1));
+  doi.addEventListener("click", () => { doi.hidden = true; nut("xoa").hidden = nut("khong-phai").hidden = false; });
+  const the = () => decodeURIComponent(location.hash.slice(1)).replace(/^x\./, ""), tuNut = () => location.hash.startsWith("#x.");
+  /** Người mở hay máy quét link của hộp thư mở? Chắc là người thì xác nhận luôn, không thì để nút cho bấm. */
+  async function laNguoi() {
+    if (navigator.webdriver) return false;
+    if (document.hidden) await new Promise<void>((r) => { const f = () => { if (!document.hidden) { document.removeEventListener("visibilitychange", f); r(); } }; document.addEventListener("visibilitychange", f); });
+    if (docNho()[the().split(".")[0]]) return true;
+    if (mayGi() === "may-tinh" || navigator.maxTouchPoints < 1 || !matchMedia("(pointer: coarse)").matches) return false;
+    await new Promise((r) => setTimeout(r, 700)); return !document.hidden;
+  }
+  async function xacNhan(x: object = {}) { const k = await goi("xac-nhan", { t: the(), ...x }); vua = k.tinh === "dang-cho"; if (vua) ghiNho(the().split(".")[0], { xong: true }); hien(k); }
   async function mo() {
     if (!the()) { msg.textContent = "Trang này mở từ nút trong email xác nhận mà bạn nhận sau khi viết thư."; lai.hidden = false; return; }
-    try { hien(await goi("xem", { t: the() })); } catch { hien({ ma: 0 }); }
+    vua = false;
+    try { const k = await goi("xem", { t: the() }); if (k.tinh === "chua" && tuNut() && await laNguoi()) await xacNhan(); else hien(k); } catch { hien({ ma: 0 }); }
   }
   (["xac-nhan", "xoa", "lay-lai", "khong-phai"] as const).forEach((v) => nut(v).addEventListener("click", async () => {
     if ((v === "xoa" || v === "khong-phai") && hoi !== v) {
@@ -59,7 +83,7 @@ import { SUPABASE_URL } from "../truongxua";
       nut("xac-nhan").hidden = nhan.hidden = true; nut("xoa").hidden = v !== "xoa"; nut("khong-phai").hidden = v !== "khong-phai"; nut(v).textContent = v === "xoa" ? "Đúng, xoá" : "Đúng, không phải tôi"; return;
     }
     nut(v).disabled = true;
-    try { hien(await goi(v, { t: the(), ...(v === "xac-nhan" ? { nhan: nhan.querySelector("input")!.checked } : {}) })); } catch { msg.textContent = MANG; }
+    try { if (v === "xac-nhan") await xacNhan({ nhan: nhan.querySelector("input")!.checked }); else { vua = false; hien(await goi(v, { t: the() })); } } catch { msg.textContent = MANG; }
     nut(v).disabled = false;
   }));
   lai.addEventListener("submit", async (e) => {

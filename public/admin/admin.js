@@ -660,6 +660,26 @@
     });
   }
 
+  // Thư gửi chính mình bị hộp thư của khách trả về: ngày, lý do, nút Gửi lại. Không có email hay lời thư của khách.
+  const TRA = {
+    hong: "Hộp thư này không còn hoặc từ chối nhận. Gửi lại thường vẫn bị trả về.",
+    day: "Hộp thư của khách đang đầy. Chờ vài ngày rồi gửi lại.",
+    chan: "Amazon đang chặn địa chỉ này vì từng trả thư về. Bấm Gửi lại thì máy gỡ chặn rồi gửi.",
+    tam: "Hộp thư báo lại một lỗi tạm thời, có khi chỉ là thư trả lời tự động và lá thư đã tới. Gửi lại thì khách có thể nhận hai lá.",
+  };
+  async function thuTraVe() {
+    const { data, error } = await sb.rpc("thu_minh_tra_ve"), o = $("#tm-tra"); if (!o) return;
+    if (error || !data?.length) { o.style.display = "none"; return; }
+    o.style.display = "";
+    o.innerHTML = `<h3>Thư gửi chính mình bị trả về (${data.length})</h3><ul class="mini-list">${data.map((r) => `<li style="align-items:center;gap:12px"><div>Thư hẹn ngày ${fmtDate(r.ngay)}, trả về lúc ${fmtTime(r.tra_at)}${r.so > 1 ? `, lần thứ ${Number(r.so)}` : ""}<br><small class="hint">${TRA[r.loai] || TRA.tam}</small></div><button class="btn" type="button" data-gui-lai="${esc(r.id)}">Gửi lại</button></li>`).join("")}</ul><p class="hint">Lời thư và email của khách đã mã hoá nên không hiện ở đây. Để yên thì bản lưu tự xoá sau 30 ngày kể từ lúc bị trả về.</p>`;
+    o.querySelectorAll("[data-gui-lai]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      const r = await sb.rpc("thu_minh_gui_lai", { p_id: b.dataset.guiLai });
+      if (r.error) { b.disabled = false; return toast("Chưa gửi lại được, anh thử lại sau.", true); }
+      toast(r.data ? "Đang gửi lại. Nếu lại bị trả về, lá thư sẽ hiện lại ở đây." : "Lá thư này không còn gửi lại được, khách đã xoá hoặc đã hết hạn giữ.", !r.data); thuTraVe();
+    }));
+  }
+
   // ===== Bảng tin (Dashboard) =====
   function renderDashboard() {
     editor = null;
@@ -674,6 +694,7 @@
       <div id="deploy-slot">${deployHtml()}</div>
       <div class="page-head"><h1>Bảng tin</h1><a class="btn primary" href="#/new">${ICONS.plus}Viết bài mới</a></div>
       ${window.HUONG_DAN_ADMIN.hopTim}
+      <div class="card side-card" id="tm-tra" style="display:none;margin-bottom:16px"></div>
       <div class="dash-grid">
         <div class="card side-card">
           <h3>Tổng quan</h3>
@@ -722,6 +743,7 @@
       o.style.display = ""; o.innerHTML = `<b>${Number(t.cho)}</b>thư gửi chính mình đang chờ`;
       o.title = `${t.chua_xac_nhan ? `Chưa xác nhận ${t.chua_xac_nhan}, ` : ""}Đã gửi ${t.da_gui}${t.gan_nhat ? `, thư gần nhất ngày ${fmtDate(t.gan_nhat)}` : ""}`;
       if (t.loi) o.insertAdjacentHTML("beforeend", `<br><small style="color:#b3261e">${Number(t.loi)} thư gửi chưa được, máy đang thử lại</small>`);
+      if (t.tra) thuTraVe();
     }, () => {});
     $("#quick").addEventListener("submit", async (e) => {
       e.preventDefault();

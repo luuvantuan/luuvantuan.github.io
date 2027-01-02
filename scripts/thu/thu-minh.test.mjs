@@ -2,12 +2,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { moKhoa, kiem, khoangNgay, homNay, thuToi } from "../../supabase/functions/thu-minh/loi.ts";
-import { viet as vietTho, theoLink, guiLai, toiHan, HAN } from "../../supabase/functions/thu-minh/xu-ly.ts";
+import { viet as vietTho, theoLink, guiLai, toiHan, baoTra, HAN } from "../../supabase/functions/thu-minh/xu-ly.ts";
 
 const LUC = Date.parse("2027-01-01T05:00:00Z"), THU = "Chào mình của năm sau, nhớ gọi cho mẹ nhé. <b>x</b>\n\nDòng hai.";
 const don = (o = {}) => ({ ten: "Lan", email: "Lan@Example.com ", thu: THU, ngay: "2028-01-01", ...o });
 async function dung() {
-  const d = new Map(), thu = [], khach = [];
+  const d = new Map(), thu = [], khach = [], mo = [];
   const kho = {
     d,
     async dem(l) { return [...d.values()].filter((r) => (!l.email_ma || r.email_ma === l.email_ma) && (!l.ip_ma || r.ip_ma === l.ip_ma) && (!l.ngay || r.ngay === l.ngay) && (!l.tu || r.created_at >= l.tu) && (!l.cho || (!r.gui_at && !r.deleted_at)) && (!l.chan || r.khong_phai_at)).length; },
@@ -15,14 +15,15 @@ async function dung() {
     async doc(id) { return d.has(id) ? { ...d.get(id) } : null; },
     async day() { return !!mt.day; },
     async khach(e) { if (mt.khachHong) throw new Error("db"); khach.push(e); },
+    async baoTra() { return { so: mt.tra ?? 0, email: ["anh@x.com"] }; },
     async cua(e) { return [...d.values()].filter((r) => r.email_ma === e && r.goi).map((r) => ({ ...r })); },
     async sua(id, x) { Object.assign(d.get(id), x); },
     async toiHan(n) { const ds = [...d.values()].filter((r) => r.ngay <= homNay(mt.luc) && r.xac_nhan_at && !r.gui_at && ![...d.values()].some((q) => q.email_ma === r.email_ma && q.khong_phai_at) && !r.deleted_at && r.goi && !r.dang_gui_at).slice(0, n); ds.forEach((r) => (r.dang_gui_at = "x")); return ds.map((r) => ({ ...r })); },
   };
-  const mt = { kho, khoa: await moKhoa("a".repeat(40)), gui: async (to, t) => { thu.push({ to, ...t }); }, luc: LUC, ip: "1.2.3.4", thu, khach };
+  const mt = { kho, khoa: await moKhoa("a".repeat(40)), gui: async (to, t) => { thu.push({ to, ...t }); return "ses-" + thu.length; }, moChan: async (e) => { mo.push(e); }, mo, luc: LUC, ip: "1.2.3.4", thu, khach };
   return mt;
 }
-const the = (t) => /#(\S+)/.exec(t.text)[1];
+const the = (t) => /#(?:x\.)?(\S+)/.exec(t.text)[1];
 /** Viết rồi bấm xác nhận luôn, như khách làm đủ bước */
 const viet = async (x, m) => { const n = m.thu.length, k = await vietTho(x, m); if (m.thu.length > n) await theoLink("xac-nhan", { t: the(m.thu[n]) }, m); return k; };
 
@@ -146,4 +147,19 @@ test("bỏ tick ở ô viết hay ở trang xác nhận thì email không vào d
   const c = await dung(); await vietTho(don({ nhan: true }), c); await theoLink("khong-phai", { t: the(c.thu[0]) }, c); await theoLink("xac-nhan", { t: the(c.thu[0]) }, c); assert.deepEqual(c.khach, []); assert.equal([...c.kho.d.values()][0].xac_nhan_at, null);
   const e = await dung(); e.khachHong = true; await vietTho(don({ nhan: true }), e); assert.equal((await theoLink("xac-nhan", { t: the(e.thu[0]) }, e)).body.tinh, "dang-cho");
   const g = await dung(), k = await vietTho(don({ nhan: true }), g); assert.equal((await theoLink("xac-nhan", { t: k.body.sua }, g)).ma, 404, "thẻ sửa trả về trình duyệt không xác nhận được");
+});
+test("email xác nhận: nút chính tự xác nhận (#x.), link thứ hai chỉ mở trang; còn tick thì nói rõ email vào danh sách", async () => {
+  const m = await dung(); await vietTho(don({ nhan: true }), m); await vietTho(don(), m); const [a, b] = m.thu;
+  const l = [...a.text.matchAll(/thu-cua-toi\/#(\S+)/g)].map((x) => x[1]); assert.equal(l.length, 2); assert.equal(l[0], "x." + l[1]);
+  assert.ok(a.text.includes("danh sách nhận thư của Tuấn") && a.html.includes("danh sách nhận thư")); assert.ok(!b.text.includes("danh sách nhận thư"));
+  assert.equal((await theoLink("xem", { t: l[1] }, m)).body.tinh, "chua");
+});
+test("thư bị trả về: 30 ngày tính từ lúc bị trả, gửi lại thì gỡ chặn rồi gửi đúng email cũ; báo anh Tuấn chỉ có con số", async () => {
+  const m = await dung(); await viet(don(), m); m.luc = Date.parse("2028-01-01T01:00:00Z"); await toiHan(m); const r = [...m.kho.d.values()][0];
+  assert.equal(r.ses_id, "ses-2"); assert.deepEqual(m.mo, [], "gửi lần đầu không đụng danh sách chặn");
+  Object.assign(r, { tra_at: "2028-01-02T01:00:00Z", tra_so: 1 }); // thu_minh_tra
+  assert.equal((await theoLink("xem", { t: the(m.thu[0]) }, m)).body.con, "2028-02-01");
+  Object.assign(r, { gui_at: null, tra_at: null, ses_id: null }); // thu_minh_gui_lai
+  await toiHan(m); await toiHan(m); assert.equal(m.thu.length, 3); assert.equal(m.thu[2].to, "lan@example.com"); assert.deepEqual(m.mo, ["lan@example.com"]); assert.equal(r.ses_id, "ses-3");
+  await baoTra(m); assert.equal(m.thu.length, 3); m.tra = 2; await baoTra(m); assert.equal(m.thu[3].to, "anh@x.com"); assert.ok(m.thu[3].subject.startsWith("2 lá thư") && !m.thu[3].text.includes("lan@"));
 });

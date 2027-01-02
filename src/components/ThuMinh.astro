@@ -30,9 +30,13 @@ import { SUPABASE_URL } from "../truongxua";
   <p class="tm-nho">Nếu hôm nay bạn đang rất mệt hoặc thấy không an toàn, đừng ở một mình với lá thư: hãy gọi cho một người bạn tin, hoặc xem <a href="/so-dien-thoai-khan-cap/">số gọi khẩn cấp</a>.</p>
 </form>
 <div class="tm-xong" hidden tabindex="-1">
-  <p><b>Còn một bước nữa: mở email và bấm xác nhận.</b></p>
-  <p>Trang vừa gửi một email tới <b class="tm-toi"></b>. Mở nút trong đó rồi bấm <b>Xác nhận</b> thì lá thư mới được giữ tới ngày <span class="tm-ngay"></span>. Không xác nhận trong 7 ngày thì thư tự xoá.</p>
-  <p>Không thấy email thì tìm trong mục Thư rác. Gõ sai email thì bấm Sửa email, lá gửi nhầm sẽ bị bỏ.</p>
+  <div class="tm-cho">
+    <p><b>Còn một chạm nữa: mở email, bấm Xác nhận lá thư.</b></p>
+    <p>Email vừa gửi tới <b class="tm-toi"></b>. Bấm nút trong đó thì lá thư mới được giữ tới ngày <span class="tm-ngay"></span>. Quá 7 ngày không bấm thì thư tự xoá.</p>
+    <div class="tm-mo"></div>
+    <p class="tm-nho">Không thấy email thì tìm trong mục Thư rác. Gõ sai email thì bấm Sửa email, lá gửi nhầm sẽ bị bỏ.</p>
+  </div>
+  <p class="tm-roi" hidden><b>✔ Xong. Lá thư đã được giữ, ngày <span class="tm-ngay"></span> sẽ về email của bạn.</b></p>
   <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button> <button type="button" class="btn98" data-sua>↩ Sửa email</button></p>
 </div>
 <style is:global>
@@ -54,8 +58,13 @@ import { SUPABASE_URL } from "../truongxua";
   .tm-xong { scroll-margin-top: 200px; }
   .tm-xong:focus { outline: none; }
   .tm-toi { overflow-wrap: anywhere; }
+  .tm-xong [hidden] { display: none; }
+  .mt-nut { display: flex; flex-wrap: wrap; gap: 10px; }
+  .mt-nut a { text-decoration: none; }
+  .mt-loi:empty { display: none; }
 </style>
 <script>
+  import { gan, ghiNho, docNho } from "../mo-thu";
   const f = document.querySelector<HTMLFormElement>(".tm")!, xong = document.querySelector<HTMLElement>(".tm-xong")!;
   const o = (n: string) => f.elements.namedItem(n) as HTMLInputElement & HTMLTextAreaElement;
   const bao = f.querySelector<HTMLElement>(".tm-bao")!, dem = f.querySelector<HTMLElement>(".tm-dem")!, nut = f.querySelector<HTMLButtonElement>("[type=submit]")!;
@@ -103,10 +112,14 @@ import { SUPABASE_URL } from "../truongxua";
       const r = await fetch(`${f.dataset.api}/viet`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }), j = await r.json().catch(() => ({}));
       if (!r.ok) { noi(LOI[j.error] || MANG, true); return; }
       ban = x.thu; dirty = false; sua = j.sua || ""; thay = ""; noi("");
-      xong.querySelector(".tm-toi")!.textContent = x.email; xong.querySelector(".tm-ngay")!.textContent = viet(x.ngay);
+      xong.querySelector(".tm-toi")!.textContent = x.email; xong.querySelectorAll(".tm-ngay").forEach((n) => (n.textContent = viet(x.ngay)));
+      gan(xong.querySelector(".tm-mo")!, x.email); ghiNho(maThu()); daXong();
       f.hidden = true; xong.hidden = false; xong.focus({ preventScroll: true }); xong.scrollIntoView({ block: "start" });
     } catch { noi(MANG, true); } finally { nut.disabled = false; }
   });
+  // Xác nhận ở thẻ khác trên cùng trình duyệt thì màn này tự đổi sang Xong
+  const maThu = () => sua.split(".")[0], daXong = () => { const r = !!docNho()[maThu()]?.xong; xong.querySelector<HTMLElement>(".tm-cho")!.hidden = r; xong.querySelector<HTMLElement>(".tm-roi")!.hidden = !r; xong.querySelector<HTMLElement>("[data-sua]")!.hidden = r; };
+  addEventListener("storage", daXong); document.addEventListener("visibilitychange", daXong);
   // Gõ sai email: quay lại với lời thư còn nguyên
   xong.querySelector("[data-sua]")!.addEventListener("click", () => { thay = sua; xong.hidden = true; f.hidden = false; o("email").focus(); o("email").select(); });
   xong.querySelector("[data-lai]")!.addEventListener("click", () => { ban = ""; o("thu").value = ""; demChu(); xong.hidden = true; f.hidden = false; o("thu").focus(); });

@@ -66,9 +66,17 @@ export type Thu = { subject: string; text: string; html: string };
 const khung = (s: string) => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#222;max-width:600px">${s}</div>`;
 const p = (s: string) => `<p style="margin:0 0 14px">${s}</p>`;
 const nut = (href: string, chu: string) => `<p style="margin:0 0 18px"><a href="${esc(href)}" style="display:inline-block;background:#0b2a7a;color:#fff;padding:12px 22px;text-decoration:none;font-weight:bold">${esc(chu)}</a></p>`;
-export function thuXacNhan(ngay: string, link: string): Thu {
-  const n = ngayViet(ngay), a = `Một lá thư gửi chính mình vừa được hẹn gửi tới địa chỉ email này vào ngày ${n}. Bấm nút dưới đây, rồi bấm Xác nhận ở trang vừa mở, thì lá thư mới được giữ.`, b = "Không xác nhận trong 7 ngày thì lá thư tự xoá. Xác nhận rồi, bạn cất email này lại nhé: muốn xoá lá thư thì mở lại nút này.", c = "Không phải bạn viết thì cứ bỏ qua email này. Muốn trang không gửi gì tới đây nữa thì mở nút đó, bấm Không phải tôi viết.";
-  return { subject: `Xác nhận lá thư gửi chính mình, hẹn ngày ${n}`, text: [a, `Xác nhận lá thư: ${link}`, b, c, TRANG].join("\n\n"), html: khung(p(a) + nut(link, "Xác nhận lá thư") + p(b) + p(c)) };
+/** the: thẻ của lá thư. Nút chính (#x.<thẻ>) xác nhận luôn khi mở; link thứ hai (#<thẻ>) chỉ mở trang để bỏ tick, xoá, hay báo không phải mình viết. */
+export function thuXacNhan(ngay: string, the: string, nhan = false): Thu {
+  const n = ngayViet(ngay), chinh = `${QUAN_LY}#x.${the}`, phu = `${QUAN_LY}#${the}`, a = `Một lá thư gửi chính mình vừa được hẹn gửi tới địa chỉ email này vào ngày ${n}. Bấm nút dưới đây để giữ lá thư tới ngày đó.`;
+  const b = `${nhan ? "Ô Nhận thư từ Tuấn đang được tick, nên xác nhận xong thì email này cũng vào danh sách nhận thư của Tuấn. " : ""}Không xác nhận trong 7 ngày thì lá thư tự xoá.`;
+  const c = `${nhan ? "Muốn bỏ tick, xoá lá thư" : "Muốn xoá lá thư"}, hoặc không phải bạn viết, thì mở`, d = "Bạn cất email này lại nhé, sau này muốn xoá lá thư thì mở lại từ đây.";
+  return { subject: `Xác nhận lá thư gửi chính mình, hẹn ngày ${n}`, text: [a, `Xác nhận lá thư: ${chinh}`, b, `${c}: ${phu}`, d, TRANG].join("\n\n"), html: khung(p(a) + nut(chinh, "Xác nhận lá thư") + p(b) + p(`${c} <a href="${esc(phu)}">trang này</a>. ${d}`)) };
+}
+/** Thư báo anh Tuấn có thư bị trả về: chỉ có con số, không có email hay lời thư của khách */
+export function thuBaoTra(so: number): Thu {
+  const l = `${SITE}/admin/#/`, a = `Có ${so} lá thư gửi chính mình vừa bị hộp thư của khách trả về. Lá thư vẫn còn trong kho, mở Bảng tin để xem lý do và bấm Gửi lại.`;
+  return { subject: `${so} lá thư gửi chính mình bị trả về`, text: `${a}\n\n${l}`, html: khung(p(a) + nut(l, "Mở Bảng tin")) };
 }
 export function thuLink(ds: { ngay: string; link: string; tinh: string }[]): Thu {
   const a = "Đây là những lá thư gửi chính mình của địa chỉ email này. Mở từng link để xác nhận, xoá, hoặc lấy lại thư vừa xoá.", dong = (x: typeof ds[number]) => `Hẹn ngày ${ngayViet(x.ngay)} (${x.tinh})`, c = "Không phải bạn yêu cầu thì cứ bỏ qua.";
