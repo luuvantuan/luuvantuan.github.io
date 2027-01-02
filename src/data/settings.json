@@ -51,7 +51,8 @@
         "zh-hant": "部落格",
         "en": "Blog",
         "es": "Blog"
-      }
+      },
+      "icon": "butchi"
     },
     {
       "label": "Trò chơi",
