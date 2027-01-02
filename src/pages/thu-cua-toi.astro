@@ -30,18 +30,18 @@ import { SUPABASE_URL } from "../truongxua";
   const box = document.querySelector<HTMLElement>(".tc")!, msg = box.querySelector<HTMLElement>(".tc-msg")!, lai = box.querySelector<HTMLFormElement>(".tc-lai")!, msg2 = box.querySelector<HTMLElement>(".tc-msg2")!;
   const nut = (v: string) => box.querySelector<HTMLButtonElement>(`[data-viec="${v}"]`)!, MANG = "Không kết nối được, bạn thử lại sau một lúc nhé.";
   const goi = async (viec: string, x: object) => { const r = await fetch(`${box.dataset.api}/${viec}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(x) }); return { ma: r.status, ...(await r.json().catch(() => ({}))) }; };
-  let hoi = "";
-  function hien(k: { ma: number; tinh?: string; ngay?: string; mat?: string }) {
+  let hoi = "", gui = false;
+  function hien(k: { ma: number; tinh?: string; ngay?: string; mat?: string; cuoi?: boolean }) {
     const nv = (s = "") => s.split("-").reverse().join("/"), n = nv(k.ngay), t = k.ma === 200 ? k.tinh : k.ma === 404 ? "sai" : "mang";
     msg.textContent = {
       "dang-cho": `Lá thư đang được giữ. Ngày ${n}, thư sẽ về email của bạn. Cất email có link này lại, muốn xoá thư thì mở lại đây.`,
-      "da-gui": `Lá thư này hẹn ngày ${n} và đã gửi về email của bạn. Không thấy thì tìm trong mục Thư rác. Bản mã hoá trên web vẫn được giữ cho tới khi bạn bấm xoá.`,
+      "da-gui": `Lá thư này hẹn ngày ${n} và đã gửi về email của bạn. Không thấy thì tìm trong mục Thư rác. Gửi xong, trang đã xoá lời thư và email của bạn khỏi kho, nên bạn giữ email đó lại nhé.`,
       "cho-xoa": `Bạn đã xoá lá thư này, nó sẽ không gửi đi nữa. Trước ngày ${nv(k.mat)} bạn vẫn lấy lại được, sau đó thư mất hẳn.`,
-      "khong-phai": `Xong. Lá thư này đã bị xoá và trang sẽ không gửi gì tới email của bạn nữa.${k.mat ? ` Bấm nhầm thì trước ngày ${nv(k.mat)} bạn bấm Lấy lại thư để mở lại.` : ""}`,
+      "khong-phai": `Xong. Lá thư này đã được xoá và trang sẽ không gửi gì tới email của bạn nữa.${k.mat ? ` Bấm nhầm thì trước ngày ${nv(k.mat)} bạn bấm Lấy lại thư để mở lại.` : k.cuoi ? " Bấm nhầm thì bấm Cho gửi lại." : ""}`,
       "da-xoa": "Lá thư này đã được xoá hẳn, không lấy lại được nữa.",
       sai: "Link không đúng hoặc bị thiếu một đoạn. Bạn mở lại từ nút trong email nhé.", mang: MANG,
     }[t!] ?? MANG;
-    nut("xoa").hidden = nut("khong-phai").hidden = !["dang-cho", "da-gui"].includes(t!); nut("lay-lai").hidden = !(t === "cho-xoa" || (t === "khong-phai" && k.mat)); nut("xoa").textContent = "Xoá thư này"; nut("khong-phai").textContent = "Không phải tôi viết"; hoi = "";
+    nut("xoa").hidden = t !== "dang-cho"; nut("khong-phai").hidden = !(t === "dang-cho" || (t === "da-gui" && k.cuoi)); nut("lay-lai").hidden = !(t === "cho-xoa" || (t === "khong-phai" && (k.mat || k.cuoi))); nut("lay-lai").textContent = k.cuoi ? "↩ Cho gửi lại" : "↩ Lấy lại thư"; gui = t === "da-gui"; nut("xoa").textContent = "Xoá thư này"; nut("khong-phai").textContent = "Không phải tôi viết"; hoi = "";
     lai.hidden = t !== "sai";
   }
   const the = () => decodeURIComponent(location.hash.slice(1));
@@ -51,7 +51,7 @@ import { SUPABASE_URL } from "../truongxua";
   }
   (["xoa", "lay-lai", "khong-phai"] as const).forEach((v) => nut(v).addEventListener("click", async () => {
     if (v !== "lay-lai" && hoi !== v) {
-      hoi = v; msg.textContent = v === "xoa" ? "Xoá thì thư không gửi đi nữa. Trong 30 ngày bạn còn lấy lại được, sau đó mất hẳn. Bạn chắc chứ?" : "Lá thư này sẽ bị xoá, và trang không gửi bất cứ lá thư nào tới email này nữa. Đúng vậy không?";
+      hoi = v; msg.textContent = v === "xoa" ? "Xoá thì thư không gửi đi nữa. Trong 30 ngày bạn còn lấy lại được, sau đó mất hẳn. Bạn chắc chứ?" : (gui ? "Trang sẽ không gửi bất cứ lá thư nào tới email này nữa. Đúng vậy không?" : "Lá thư này sẽ bị xoá, và trang không gửi bất cứ lá thư nào tới email này nữa. Đúng vậy không?");
       nut("xoa").hidden = v !== "xoa"; nut("khong-phai").hidden = v !== "khong-phai"; nut(v).textContent = v === "xoa" ? "Đúng, xoá" : "Đúng, không phải tôi"; return;
     }
     nut(v).disabled = true;

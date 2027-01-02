@@ -28,7 +28,7 @@ export async function moKhoa(goc: string) {
       const [a, b] = s.split(".");
       return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(a), additionalData: te.encode(id) }, aes, ub64(b))));
     },
-    /** Thẻ = mã thư + chữ ký, không lưu ở đâu. "link": nằm trong email, chỉ chủ hộp thư có. "sua": trả cho người vừa viết, chỉ dùng để thay lá gõ sai email. */
+    /** Thẻ = mã thư + chữ ký, không lưu ở đâu. "link": nằm trong email, chỉ chủ hộp thư có. "cuoi|<mã email>": nằm trong lá thư đã gửi. "sua": trả cho người vừa viết, chỉ dùng để thay lá gõ sai email. */
     async the(id: string, loai = "link") { return `${id}.${await ma(loai, id)}`; },
     async docThe(t: string, loai = "link"): Promise<string | null> {
       const m = /^([0-9a-f-]{36})\.([\w-]{43})$/.exec(t || "");
@@ -75,10 +75,10 @@ export function thuLink(ds: { ngay: string; link: string; tinh: string }[]): Thu
 }
 export function thuToi(g: Goi, link: string): Thu {
   const n = ngayViet(g.viet), chao = `${g.ten ? `Chào ${g.ten}. ` : ""}Ngày ${n}, bạn đã viết lá thư này cho chính mình, và hẹn hôm nay đọc lại.`;
-  const ket = `Viết tiếp một lá cho mấy năm nữa: ${TRANG}`, xoa = "Bản thư mã hoá trên web vẫn được giữ cho bạn. Muốn xoá, hoặc không phải bạn viết, thì mở";
+  const ket = `Viết tiếp một lá cho mấy năm nữa: ${TRANG}`, giu = "Bạn giữ email này lại nhé: gửi xong là trang xoá luôn lá thư và email của bạn khỏi kho, không còn bản nào khác trên web.", xoa = "Không phải bạn viết thì mở";
   return {
     subject: `Thư bạn viết cho mình ngày ${n}`,
-    text: [chao, "-----", g.thu, "-----", ket, `${xoa}: ${link}`].join("\n\n"),
-    html: khung(p(esc(chao)) + `<div style="background:#fffbe9;border:1px solid #d9cfa8;padding:18px 20px;margin:0 0 18px">${esc(g.thu).replace(/\n/g, "<br>")}</div>` + p(`<a href="${TRANG}">Viết tiếp một lá cho mấy năm nữa</a>`) + `<p style="margin:0;font-size:13px;color:#666">${xoa} <a href="${esc(link)}">trang lá thư này</a>.</p>`),
+    text: [chao, "-----", g.thu, "-----", giu, ket, `${xoa}: ${link}`].join("\n\n"),
+    html: khung(p(esc(chao)) + `<div style="background:#fffbe9;border:1px solid #d9cfa8;padding:18px 20px;margin:0 0 18px">${esc(g.thu).replace(/\n/g, "<br>")}</div>` + p(`<a href="${TRANG}">Viết tiếp một lá cho mấy năm nữa</a>`) + `<p style="margin:0;font-size:13px;color:#666">${giu} ${xoa} <a href="${esc(link)}">trang này</a> để báo.</p>`),
   };
 }

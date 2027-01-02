@@ -42,16 +42,18 @@ language sql security definer set search_path = '' as $$
   returning t.*;
 $$;
 
--- Giữ thư (anh quyết 1/1/2027): thư khách không xoá thì giữ mãi, kể cả đã gửi; thư khách bấm xoá thì giữ thêm 30 ngày để lấy lại, rồi mất hẳn nội dung và email, chỉ còn dòng trống để đếm.
+-- Giữ thư (anh quyết 2/1/2027): thư gửi về xong thì hàm xoá luôn lời thư, tên, email (ở đây quét lại phòng khi sót). Thư chưa gửi mà khách bấm xoá thì giữ thêm 30 ngày để lấy lại, rồi mất hẳn. Chỉ còn dòng ngày tháng để đếm.
 -- Địa chỉ đã bấm "Không phải tôi viết" thì giữ lại mã một chiều của email để nhớ mà không gửi nữa. Mã IP xoá sau 1 ngày.
 create or replace function public.thu_minh_don(p_xoa_giu int default 30) returns void
 language sql security definer set search_path = '' as $$
   update public.thu_minh set ip_ma = null where ip_ma is not null and created_at < now() - interval '1 day';
+  update public.thu_minh set goi = null, ip_ma = null, email_ma = case when khong_phai_at is null then null else email_ma end
+  where gui_at is not null and (goi is not null or (email_ma is not null and khong_phai_at is null));
   update public.thu_minh set goi = null, email_ma = case when khong_phai_at is null then null else email_ma end
   where (goi is not null or (email_ma is not null and khong_phai_at is null)) and deleted_at < now() - make_interval(days => p_xoa_giu);
 $$;
 
--- Kho đã lớn tới mức nên dừng nhận thư mới chưa (gói miễn phí có 500 MB cho mọi thứ, thư được giữ mãi nên phải có trần).
+-- Kho đã lớn tới mức nên dừng nhận thư mới chưa (gói miễn phí có 500 MB cho mọi thứ, thư chờ tới 5 năm nên phải có trần).
 create or replace function public.thu_minh_day() returns boolean
 language sql stable security definer set search_path = '' as $$
   select pg_catalog.pg_total_relation_size('public.thu_minh'::regclass) > 150 * 1024 * 1024 or pg_catalog.pg_database_size(pg_catalog.current_database()) > 400 * 1024 * 1024;

@@ -36,6 +36,9 @@ test("viết là giữ luôn, tới ngày thì gửi đúng một lần", async 
   m.luc = Date.parse("2027-12-31T17:01:00Z"); await toiHan(m); await toiHan(m); assert.equal(m.thu.length, 2);
   assert.ok(m.thu[1].text.includes("gọi cho mẹ") && m.thu[1].html.includes("&lt;b&gt;x") && m.thu[1].subject.includes("01/01/2027"));
   assert.equal((await theoLink("xem", { t }, m)).body.tinh, "da-gui");
+  assert.deepEqual([r.goi, r.email_ma, r.ip_ma], [null, null, null], "gửi xong là xoá sạch"); assert.ok(r.gui_at && r.ngay, "còn dòng ngày tháng để đếm");
+  assert.equal((await theoLink("lay-lai", { t }, m)).body.tinh, "da-gui"); await toiHan(m); assert.equal(m.thu.length, 2);
+  m.luc += 86400_000; await guiLai({ email: "lan@example.com" }, m); assert.equal(m.thu.length, 2, "đã gửi thì không còn link nào để gửi lại");
 });
 test("xoá: không gửi nữa, lấy lại được, link giả không dùng được, hết hạn giữ thì mất hẳn", async () => {
   const m = await dung(); await viet(don(), m); const t = the(m.thu[0]);
@@ -46,8 +49,7 @@ test("xoá: không gửi nữa, lấy lại được, link giả không dùng đ
   m.luc = Date.parse("2028-02-01T00:00:00Z"); await toiHan(m); assert.equal(m.thu.length, 1, "thư đã xoá không gửi");
   assert.equal((await theoLink("lay-lai", { t }, m)).body.tinh, "dang-cho"); await toiHan(m); assert.equal(m.thu.length, 2, "lấy lại thì gửi");
   assert.equal((await theoLink("xem", { t: the(m.thu[1]) }, m)).body.tinh, "da-gui", "link trong thư tới hạn mở đúng lá thư");
-  assert.equal((await theoLink("xoa", { t }, m)).body.tinh, "cho-xoa", "thư đã gửi vẫn xoá được");
-  Object.assign(r, { goi: null, email_ma: null }); // thu_minh_don làm việc này
+  Object.assign(r, { goi: null, email_ma: null, gui_at: null, deleted_at: "x" }); // thu_minh_don làm việc này với thư khách xoá quá 30 ngày
   assert.equal((await theoLink("lay-lai", { t }, m)).body.tinh, "da-xoa"); assert.equal((await theoLink("xoa", { t }, m)).body.tinh, "da-xoa");
 });
 test("chặn: email sai, thư ngắn, thư dài, ngày ngoài khoảng, ngày không có", () => {
@@ -88,8 +90,8 @@ test("không phải tôi viết: xoá thư, không nhận thư mới, không g�
   assert.deepEqual((await theoLink("khong-phai", { t }, m)).body, { ok: true, tinh: "khong-phai", ngay: "2028-01-01", mat: "2027-01-31" });
   assert.equal((await viet(don(), m)).body.error, "chan"); m.luc = Date.parse("2028-03-01T00:00:00Z"); await toiHan(m); assert.equal(m.thu.length, 2);
   assert.equal((await theoLink("lay-lai", { t }, m)).body.tinh, "dang-cho"); await toiHan(m); assert.equal(m.thu.length, 4);
-  assert.equal((await theoLink("khong-phai", { t }, m)).ma, 200); const r = [...m.kho.d.values()][0]; r.goi = null;
-  assert.deepEqual((await theoLink("lay-lai", { t }, m)).body, { ok: true, tinh: "khong-phai", ngay: "2028-01-01" });
+  const k = await dung(); await viet(don(), k); const t2 = the(k.thu[0]); await theoLink("khong-phai", { t: t2 }, k); [...k.kho.d.values()][0].goi = null; // quá 30 ngày
+  assert.deepEqual((await theoLink("lay-lai", { t: t2 }, k)).body, { ok: true, tinh: "khong-phai", ngay: "2028-01-01" });
 });
 test("lỗi lúc gửi thì thử lại, đổi khoá thì báo lỗi chứ không mất thư", async () => {
   const m = await dung(); await viet(don(), m); m.luc = Date.parse("2028-01-01T00:00:00Z");
@@ -102,4 +104,15 @@ test("chép gói thư sang dòng khác thì không mở được; khoá ngắn b
   const k = await moKhoa("k".repeat(32)), g = await k.goi("id-1", { ten: "", email: "a@b.com", thu: "x", viet: "2027-01-01" });
   await assert.rejects(k.mo("id-2", g)); assert.equal((await k.mo("id-1", g)).thu, "x"); await assert.rejects(moKhoa("ngan"));
   assert.ok(!thuToi({ ten: "", email: "", thu: "x", viet: "2027-01-01" }, "https://x").text.startsWith("Chào ."));
+});
+test("lá thư đã gửi và đã xoá khỏi kho: người nhận nhầm vẫn chặn được, bấm nhầm thì mở lại; link cũ và link sửa bậy thì không", async () => {
+  const m = await dung(); await viet(don(), m); m.luc = Date.parse("2028-01-01T01:00:00Z"); await toiHan(m);
+  const cu = the(m.thu[0]), t = the(m.thu[1]), r = [...m.kho.d.values()][0];
+  assert.equal(t.split(".").length, 3); assert.ok(m.thu[1].text.includes("không còn bản nào khác"));
+  assert.deepEqual((await theoLink("xem", { t }, m)).body, { ok: true, tinh: "da-gui", ngay: "2028-01-01", cuoi: true });
+  assert.equal((await theoLink("khong-phai", { t: cu }, m)).body.tinh, "da-gui"); assert.equal(r.khong_phai_at, null);
+  const [a, b, e] = t.split("."); assert.equal((await theoLink("khong-phai", { t: `${a}.${b}.${"A" + e.slice(1)}x` }, m)).ma, 404); assert.equal((await theoLink("khong-phai", { t: `${a}.${b}` }, m)).ma, 404);
+  assert.equal((await theoLink("khong-phai", { t }, m)).body.tinh, "khong-phai"); assert.equal((await viet(don({ ngay: "2029-01-01" }), m)).body.error, "chan");
+  await theoLink("khong-phai", { t }, m); // bấm hai lần
+  assert.equal((await theoLink("lay-lai", { t }, m)).body.tinh, "da-gui"); assert.equal(r.email_ma, null); assert.equal((await viet(don({ ngay: "2029-01-01" }), m)).ma, 200);
 });
