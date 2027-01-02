@@ -21,16 +21,18 @@ import { SUPABASE_URL } from "../truongxua";
   <label>Tên bạn (không bắt buộc)<input name="ten" maxlength="60" autocomplete="given-name" /></label>
   <label>Email nhận thư<input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
   <p class="tm-nho"><b>Bạn xem lại email đã đúng từng chữ chưa nhé.</b> Gõ sai một chữ là thư không về được. Chọn email bạn sẽ còn dùng tới ngày đó. Email trường, email công ty có thể bị khoá khi bạn rời đi.</p>
+  <label class="gb-optin"><input name="nhan_thu" type="checkbox" checked /> Nhận thư từ Tuấn</label>
+  <p class="tm-nho">Còn tick thì sau khi bạn xác nhận, email của bạn vào danh sách nhận thư của Tuấn. Không muốn thì bỏ tick, lá thư vẫn được giữ và gửi về như thường.</p>
   <label class="gb-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
   <p class="tm-nut"><button type="submit" class="btn98 btn98-big">✉ Gửi cho mình của sau này</button> <button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button></p>
   <p class="tm-bao" role="status"></p>
-  <p class="tm-nho">🔒 Thư được mã hoá trước khi cất và không hiện ở đâu trên web. Đúng ngày hẹn, thư về email của bạn rồi được xoá luôn khỏi kho, nên bạn nhớ giữ email đó. <a href="#thu-duoc-giu-kin-toi-dau">Thư được giữ kín tới đâu?</a></p>
+  <p class="tm-nho">🔒 Thư được mã hoá trước khi cất và không hiện ở đâu trên web. Đúng ngày hẹn, thư về email của bạn. Bản lưu trong kho còn 30 ngày rồi bị xoá hẳn, nên bạn nhớ giữ email đó. <a href="#thu-duoc-giu-kin-toi-dau">Thư được giữ kín tới đâu?</a></p>
   <p class="tm-nho">Nếu hôm nay bạn đang rất mệt hoặc thấy không an toàn, đừng ở một mình với lá thư: hãy gọi cho một người bạn tin, hoặc xem <a href="/so-dien-thoai-khan-cap/">số gọi khẩn cấp</a>.</p>
 </form>
 <div class="tm-xong" hidden tabindex="-1">
-  <p><b>Xong rồi. Hẹn bạn ngày <span class="tm-ngay"></span>.</b></p>
-  <p>Ngày đó, lá thư sẽ về email <b class="tm-toi"></b>. Bạn nhìn lại email lần nữa nhé, sai thì bấm Sửa email, lá gửi nhầm sẽ bị bỏ.</p>
-  <p>Một email báo cũng vừa được gửi tới đó. Cất nó lại, vì muốn xoá lá thư thì bấm nút trong email ấy. Không thấy thì tìm trong mục Thư rác.</p>
+  <p><b>Còn một bước nữa: mở email và bấm xác nhận.</b></p>
+  <p>Trang vừa gửi một email tới <b class="tm-toi"></b>. Mở nút trong đó rồi bấm <b>Xác nhận</b> thì lá thư mới được giữ tới ngày <span class="tm-ngay"></span>. Không xác nhận trong 7 ngày thì thư tự xoá.</p>
+  <p>Không thấy email thì tìm trong mục Thư rác. Gõ sai email thì bấm Sửa email, lá gửi nhầm sẽ bị bỏ.</p>
   <p class="tm-nut"><button type="button" class="btn98" data-tai>⬇ Tải thư về máy</button> <button type="button" class="btn98" data-lai>✎ Viết lá khác</button> <button type="button" class="btn98" data-sua>↩ Sửa email</button></p>
 </div>
 <style is:global>
@@ -93,7 +95,7 @@ import { SUPABASE_URL } from "../truongxua";
   addEventListener("beforeunload", (e) => { if (dirty && so(o("thu").value) > 40) e.preventDefault(); });
   f.addEventListener("submit", async (e) => {
     e.preventDefault(); if (nut.disabled) return;
-    const x = { ten: o("ten").value.trim(), email: o("email").value.trim(), thu: o("thu").value.trim(), ngay: o("ngay").value, website: o("website").value, thay };
+    const x = { ten: o("ten").value.trim(), email: o("email").value.trim(), thu: o("thu").value.trim(), ngay: o("ngay").value, website: o("website").value, nhan: o("nhan_thu").checked, thay };
     const sai = so(x.thu) < 20 ? ["ngan", "thu"] : !x.ngay || x.ngay < o("ngay").min || x.ngay > o("ngay").max ? ["ngay", "ngay"] : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(x.email) ? ["email", "email"] : null;
     if (sai) { noi(LOI[sai[0]], true); o(sai[1]).focus(); return; }
     nut.disabled = true; noi("Đang gửi…");

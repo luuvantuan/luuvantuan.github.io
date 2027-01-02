@@ -1,6 +1,6 @@
 // Hàm Supabase "thu-minh": Thư gửi chính mình (luuvantuan.com/thu-gui-chinh-minh/). verify_jwt = false, hàm tự kiểm.
-//   POST /viet {ten,email,thu,ngay}   mã hoá, cất, gửi thư báo kèm link xoá
-//   POST /xem | /xoa | /lay-lai | /khong-phai {t}  theo link trong email (trang /thu-cua-toi/); không bao giờ trả nội dung thư
+//   POST /viet {ten,email,thu,ngay,nhan}   mã hoá, cất, gửi thư xác nhận; chưa xác nhận thì chưa gửi vào ngày hẹn
+//   POST /xem | /xac-nhan {nhan} | /xoa | /lay-lai | /khong-phai {t}  theo link trong email (trang /thu-cua-toi/); không bao giờ trả nội dung thư
 //   POST /gui-lai {email}             gửi lại link vào đúng hộp thư đó
 //   POST /toi-han                     pg_cron gọi khi có thư tới ngày (supabase/2027-01-01-thu-minh.sql)
 // Secrets: THU_MINH_KHOA (khoá mã hoá, từ 32 ký tự; mất khoá là mất hết thư, đổi khoá là thư cũ không mở được), và bộ AWS_SES_* đã có của app Tự động.
@@ -46,6 +46,7 @@ const kho: Kho = {
   async sua(id, x) { can(await bang().update(x).eq("id", id)); },
   async toiHan(so) { return (can(await db().rpc("thu_minh_lay", { p_so: so })) ?? []) as Dong[]; },
   async day() { return !!can(await db().rpc("thu_minh_day")); },
+  async khach(email) { can(await db().rpc("thu_minh_khach", { p_email: email })); },
 };
 
 let khoa: Khoa | null = null;
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
     try { x = JSON.parse(chu || "{}") ?? {}; } catch { return ra({ ma: 400, body: { error: "khong" } }); }
     const mt = { kho, khoa, gui, ip: (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() };
     if (viec === "viet") return ra(await viet(x, mt));
-    if (viec === "xem" || viec === "xoa" || viec === "lay-lai" || viec === "khong-phai") return ra(await theoLink(viec, x, mt));
+    if (viec === "xem" || viec === "xac-nhan" || viec === "xoa" || viec === "lay-lai" || viec === "khong-phai") return ra(await theoLink(viec, x, mt));
     if (viec === "gui-lai") return ra(await guiLai(x, mt));
     if (viec === "toi-han") return ra(await toiHan(mt, Date.now() + 100_000));
     return ra({ ma: 404, body: { error: "khong" } });

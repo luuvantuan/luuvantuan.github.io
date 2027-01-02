@@ -1,12 +1,13 @@
 // Các việc của "Thư gửi chính mình". Kho (cơ sở dữ liệu) và gửi thư đưa từ ngoài vào để thử được trên máy.
-import { gonEmail, homNay, kiem, laEmail, QUAN_LY, thuLink, thuBao, thuToi, type Khoa, type Thu } from "./loi.ts";
+import { gonEmail, homNay, kiem, laEmail, QUAN_LY, thuLink, thuToi, thuXacNhan, type Khoa, type Thu } from "./loi.ts";
 
-// Anh quyết 2/1/2027: thư gửi về tới nơi thì xoá luôn lời thư, tên, email khỏi kho. Thư chưa gửi mà khách bấm xoá thì giữ 30 ngày để lấy lại rồi xoá hẳn (thu_minh_don trong SQL dọn, sửa số thì sửa cả hai nơi và chữ trên trang).
+// Anh quyết 2/1/2027: thư đã gửi thì giữ thêm 30 ngày phòng khi bị trả về, rồi xoá hẳn lời thư, tên, email; trong 30 ngày đó khách tự bấm thì xoá ngay. Thư chưa gửi mà khách bấm xoá thì giữ 30 ngày để lấy lại rồi xoá hẳn (thu_minh_don trong SQL dọn cả hai, sửa số thì sửa cả hai nơi và chữ trên trang).
 export const XOA_GIU_NGAY = 30;
+// Anh quyết 2/1/2027: khách phải xác nhận từ email thì thư mới được giữ; quá 7 ngày không xác nhận thì xoá (thu_minh_don). Xác nhận mà còn tick "Nhận thư từ Tuấn" thì email vào danh sách Khách của app Tự động, nhãn thu-gui-chinh-minh.
 // Giới hạn để kho và hạn mức gửi thư luôn đủ dùng
 export const HAN = { emailNgay: 3, emailCho: 10, ipGio: 5, ipNgay: 10, gioCa: 60, ngayCa: 200, motNgayHen: 250, guiLaiPhut: 30 };
 
-export type Dong = { id: string; goi: string | null; khoa: string; email_ma: string | null; ngay: string; created_at: string; khong_phai_at: string | null; gui_at: string | null; deleted_at: string | null; gui_link_at: string; lan_loi: number };
+export type Dong = { id: string; goi: string | null; khoa: string; email_ma: string | null; ngay: string; created_at: string; xac_nhan_at: string | null; khong_phai_at: string | null; gui_at: string | null; deleted_at: string | null; gui_link_at: string; lan_loi: number };
 export type Kho = {
   dem(loc: { email_ma?: string; ip_ma?: string; ngay?: string; tu?: string; cho?: boolean; chan?: boolean }): Promise<number>;
   them(d: Record<string, unknown>): Promise<void>;
@@ -16,6 +17,8 @@ export type Kho = {
   toiHan(so: number): Promise<Dong[]>;
   /** Kho gần đầy thì ngừng nhận thư mới */
   day(): Promise<boolean>;
+  /** Đưa email vào danh sách Khách (chỉ email và nhãn, không có lời thư hay ngày hẹn) */
+  khach(email: string): Promise<void>;
 };
 export type Kq = { ma: number; body: Record<string, unknown> };
 type Mt = { kho: Kho; khoa: Khoa; gui: (to: string, t: Thu) => Promise<void>; luc?: number; ip?: string };
@@ -36,10 +39,10 @@ export async function viet(x: Record<string, unknown>, { kho, khoa, gui, luc = D
   if (h >= HAN.motNgayHen) return loi(409, "kin");
   if (await kho.day()) return loi(503, "day");
   const id = crypto.randomUUID();
-  await kho.them({ id, goi: await khoa.goi(id, { ten: d.ten, email: d.email, thu: d.thu, viet: homNay(luc) }), khoa: khoa.dau, email_ma, ip_ma, ngay: d.ngay });
-  try { await gui(d.email, thuBao(d.ngay, `${QUAN_LY}#${await khoa.the(id)}`)); }
+  await kho.them({ id, goi: await khoa.goi(id, { ten: d.ten, email: d.email, thu: d.thu, viet: homNay(luc), nhan: d.nhan }), khoa: khoa.dau, email_ma, ip_ma, ngay: d.ngay });
+  try { await gui(d.email, thuXacNhan(d.ngay, `${QUAN_LY}#${await khoa.the(id)}`)); }
   catch (e) {
-    await kho.sua(id, { goi: null, email_ma: null, deleted_at: new Date(luc).toISOString(), loi: "khong gui duoc thu bao" }); // thư chưa tới tay ai, không giữ lại
+    await kho.sua(id, { goi: null, email_ma: null, deleted_at: new Date(luc).toISOString(), loi: "khong gui duoc thu xac nhan" }); // thư chưa tới tay ai, không giữ lại
     console.error("thu-minh viet", String(e).slice(0, 200));
     return loi(502, "gui");
   }
@@ -49,26 +52,41 @@ export async function viet(x: Record<string, unknown>, { kho, khoa, gui, luc = D
   return ok({ sua: await khoa.the(id, "sua") });
 }
 
-const tinh = (d: Dong) => (d.khong_phai_at ? "khong-phai" : d.gui_at && !d.deleted_at ? "da-gui" : !d.goi ? "da-xoa" : d.deleted_at ? "cho-xoa" : "dang-cho");
-/** Xem, xoá, lấy lại, hoặc báo "không phải tôi viết" bằng link trong email. Không bao giờ trả lời thư ra ngoài. */
-export async function theoLink(viec: "xem" | "xoa" | "lay-lai" | "khong-phai", x: Record<string, unknown>, { kho, khoa, luc = Date.now() }: Mt): Promise<Kq> {
-  // Link trong lá thư đã gửi mang theo mã một chiều của email (có ký): kho đã xoá sạch mà người nhận vẫn báo "không phải tôi viết" được
+const tinh = (d: Dong) => (d.khong_phai_at ? "khong-phai" : d.gui_at ? "da-gui" : !d.goi ? "da-xoa" : d.deleted_at ? "cho-xoa" : d.xac_nhan_at ? "dang-cho" : "chua");
+/** Xem, xác nhận, xoá, lấy lại, hoặc báo "không phải tôi viết" bằng link trong email. Không bao giờ trả lời thư ra ngoài. */
+export async function theoLink(viec: "xem" | "xac-nhan" | "xoa" | "lay-lai" | "khong-phai", x: Record<string, unknown>, { kho, khoa, luc = Date.now() }: Mt): Promise<Kq> {
+  // Link trong lá thư đã gửi mang theo mã một chiều của email (có ký): kho xoá sạch rồi mà người nhận vẫn báo "không phải tôi viết" được
   const [ma, ky, em] = String(x.t ?? "").split("."), id = await khoa.docThe(`${ma}.${ky}`, em ? `cuoi|${em}` : "link"), d = id ? await kho.doc(id) : null;
   if (!d) return loi(404, "link");
-  const cuoi = !!em && !!d.gui_at && !d.goi;
+  const ma_em = em || d.email_ma, cuoi = !!d.gui_at && !!ma_em;
   const nay = new Date(luc).toISOString();
+  let nhan: boolean | undefined;
+  if (tinh(d) === "chua") {
+    const g = await khoa.mo(d.id, d.goi!);
+    nhan = !!g.nhan;
+    if (viec === "xac-nhan") {
+      await kho.sua(d.id, { xac_nhan_at: nay }); d.xac_nhan_at = nay;
+      if (typeof x.nhan === "boolean" ? x.nhan : nhan) {
+        // Lá thư đã giữ xong; danh sách Khách trục trặc thì thử lại, không làm hỏng lá thư
+        for (let i = 0; i < 3; i++) { try { await kho.khach(g.email); break; } catch (e) { if (i === 2) console.error("thu-minh khach", String(e).replace(/\S+@\S+/g, "(email)").slice(0, 200)); } }
+      }
+    }
+  }
   // Không phải tôi viết: xoá thư này và ngừng mọi thư tới địa chỉ này. Bấm nhầm thì "lấy lại" mở cả hai.
-  if (viec === "khong-phai" && d.email_ma && !cuoi) { const x = { khong_phai_at: nay, deleted_at: d.deleted_at ?? nay }; await kho.sua(d.id, x); Object.assign(d, x); }
-  if (cuoi && viec === "khong-phai" && !d.khong_phai_at) { const x = { khong_phai_at: nay, email_ma: em }; await kho.sua(d.id, x); Object.assign(d, x); }
-  if (cuoi && viec === "lay-lai" && d.khong_phai_at) { const x = { khong_phai_at: null, email_ma: null }; await kho.sua(d.id, x); Object.assign(d, x); }
-  if (viec === "xoa" && d.goi && !d.deleted_at) { await kho.sua(d.id, { deleted_at: nay }); d.deleted_at = nay; }
-  if (viec === "lay-lai" && d.goi && d.deleted_at) { const x = { deleted_at: null, khong_phai_at: null }; await kho.sua(d.id, x); Object.assign(d, x); }
+  if (!d.gui_at && viec === "khong-phai" && d.email_ma) { const x = { khong_phai_at: nay, deleted_at: d.deleted_at ?? nay }; await kho.sua(d.id, x); Object.assign(d, x); }
+  if (cuoi && viec === "khong-phai" && !d.khong_phai_at) { const x = { khong_phai_at: nay, email_ma: ma_em, goi: null }; await kho.sua(d.id, x); Object.assign(d, x); }
+  if (cuoi && viec === "lay-lai" && d.khong_phai_at) { const x = { khong_phai_at: null, ...(d.goi ? {} : { email_ma: null }) }; await kho.sua(d.id, x); Object.assign(d, x); }
+  // Thư đã gửi: khách đã có bản trong hộp thư, bấm xoá là xoá ngay
+  if (d.gui_at && viec === "xoa" && d.goi) { const x = { goi: null, ...(d.khong_phai_at ? {} : { email_ma: null }) }; await kho.sua(d.id, x); Object.assign(d, x); }
+  if (!d.gui_at && viec === "xoa" && d.goi && !d.deleted_at) { await kho.sua(d.id, { deleted_at: nay }); d.deleted_at = nay; }
+  if (!d.gui_at && viec === "lay-lai" && d.goi && d.deleted_at) { const x = { deleted_at: null, khong_phai_at: null }; await kho.sua(d.id, x); Object.assign(d, x); }
   const t = tinh(d);
-  return ok({ tinh: t, ngay: d.ngay, ...(t === "cho-xoa" || (t === "khong-phai" && d.goi) ? { mat: homNay(Date.parse(d.deleted_at!) + XOA_GIU_NGAY * 86400_000) } : {}), ...(cuoi ? { cuoi } : {}) });
+  const han = (luc: string) => homNay(Date.parse(luc) + XOA_GIU_NGAY * 86400_000);
+  return ok({ tinh: t, ngay: d.ngay, ...(d.goi && (t === "cho-xoa" || t === "khong-phai") ? { mat: han(d.deleted_at!) } : {}), ...(d.goi && t === "da-gui" ? { con: han(d.gui_at!) } : {}), ...(d.gui_at && (em || d.email_ma) ? { cuoi: true } : {}), ...(t === "chua" ? { nhan } : {}) });
 }
 
-const TEN: Record<string, string> = { "dang-cho": "đang chờ tới ngày", "cho-xoa": "đang chờ xoá" };
-/** Mất email báo: gửi lại link vào đúng hộp thư đó. Trả lời giống nhau dù có thư hay không, để không ai dò được email của người khác. */
+const TEN: Record<string, string> = { chua: "chưa xác nhận", "dang-cho": "đang chờ tới ngày", "da-gui": "đã gửi, bản lưu sắp tự xoá", "cho-xoa": "đang chờ xoá" };
+/** Mất email xác nhận: gửi lại link vào đúng hộp thư đó. Trả lời giống nhau dù có thư hay không, để không ai dò được email của người khác. */
 export async function guiLai(x: Record<string, unknown>, { kho, khoa, gui, luc = Date.now() }: Mt): Promise<Kq> {
   const email = gonEmail(String(x.email ?? ""));
   if (!laEmail(email)) return loi(400, "email");
@@ -92,8 +110,8 @@ export async function toiHan({ kho, khoa, gui, luc = Date.now() }: Mt, hetGio = 
       const g = await khoa.mo(d.id, d.goi!);
       await gui(g.email, thuToi(g, `${QUAN_LY}#${await khoa.the(d.id, `cuoi|${d.email_ma}`)}.${d.email_ma}`));
       xong++;
-      // Thư đã đi rồi: ghi cho bằng được, nếu không lượt sau gửi trùng. Cùng lúc xoá sạch lời thư, tên, email; chỉ còn dòng ngày tháng để đếm
-      for (let i = 0; i < 3; i++) { try { await kho.sua(d.id, { gui_at: new Date(luc).toISOString(), goi: null, email_ma: null, ip_ma: null, dang_gui_at: null, loi: null }); break; } catch (e) { if (i === 2) console.error("thu-minh ghi", d.id, String(e).slice(0, 100)); } }
+      // Thư đã đi rồi: ghi cho bằng được, nếu không lượt sau gửi trùng. Bản lưu còn 30 ngày, thu_minh_don xoá
+      for (let i = 0; i < 3; i++) { try { await kho.sua(d.id, { gui_at: new Date(luc).toISOString(), ip_ma: null, dang_gui_at: null, loi: null }); break; } catch (e) { if (i === 2) console.error("thu-minh ghi", d.id, String(e).slice(0, 100)); } }
     } catch (e) {
       hong++;
       await kho.sua(d.id, { dang_gui_at: null, lan_loi: d.lan_loi + 1, loi: String(e).replace(/\S+@\S+/g, "(email)").slice(0, 200) });
