@@ -1,7 +1,7 @@
 // Phong cách trẻ: chú nghé, sao bắn khi chạm, lời khen trong trò chơi, sổ hình dán, thanh đọc bài. Món nào bật là do data-tre trên <html> (src/tre.ts).
 // Không đụng vào mã trò chơi hay lưu bút: chỉ nghe cú bấm, nghe tiếng báo của game-sound.js. Không gửi gì lên mạng.
 import type { PixelArt } from "../retro";
-import { CHE, NGHE, SAO, SET, TIM } from "../tre-hinh";
+import { DIEU, NGHE, SAO, SET, TIM } from "../tre-hinh";
 import { TRE } from "../tre";
 import type { Lang } from "../i18n";
 
@@ -134,9 +134,9 @@ function thaNghe() {
     noi?.remove(); clearTimeout(henNoi);
     noi = them("span", "tre-noi", san); noi.setAttribute("aria-hidden", "true"); noi.textContent = chu;
     if (lan > 1) { const e = document.createElement("em"); e.textContent = `×${lan}`; noi.append(e); }
-    const p = dangO(), rong = noi.offsetWidth, tran = p + 30 + rong > san.clientWidth; // gần mép phải thì lời quay sang trái
+    const p = dangO(), rong = noi.offsetWidth, tran = p + 66 + rong > san.clientWidth; // lời nằm ngang cạnh nghé để không che chữ bên trên; gần mép phải thì quay sang trái
     noi.classList.toggle("phai", tran);
-    noi.style.left = `${Math.max(0, tran ? p + 34 - rong : p + 26)}px`;
+    noi.style.left = `${Math.max(0, tran ? p - rong - 6 : p + 66)}px`;
     henNoi = window.setTimeout(() => { noi?.remove(); noi = null; n = 0; delete b.dataset.mat; if (!b.classList.contains("di")) nghi(600); }, lau);
   }
   const nghi = (ms: number) => { clearTimeout(hen); hen = window.setTimeout(buoc, ms); };
@@ -199,7 +199,7 @@ function docBai() {
   let xong = false, doi = false;
   const tinh = () => {
     doi = false;
-    const r = bai.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * 0.55 - r.top) / Math.max(1, r.height - innerHeight * 0.3)));
+    const het = scrollY + bai.getBoundingClientRect().bottom - innerHeight * 0.85, p = het <= 0 ? 1 : Math.max(0, Math.min(1, scrollY / het)); // đầu trang là 0, dòng cuối hiện ra là đầy
     i.style.width = `${(p * 100).toFixed(1)}%`;
     if (p < 1 || xong || performance.now() - vao < 15000) return; // lướt vèo xuống cuối thì chưa tính là đọc
     xong = true;
@@ -234,7 +234,7 @@ function mo() {
   if (co("doc")) docBai();
   if (co("so")) { veSo(); if ($(".hero98")) duoc("nha"); }
   if (chay) return; chay = true;
-  them("div", "tre-ben", document.body).innerHTML = [SAO, CHE, TIM, SET, CHE, SAO].map((h, i) => svg(h, i % 2 ? 50 : 42)).join("");
+  them("div", "tre-ben", document.body).innerHTML = [SAO, DIEU, TIM, SET, DIEU, SAO].map((h, i) => svg(h, i % 2 ? 50 : 42)).join("");
   $(".tre-ben")!.setAttribute("aria-hidden", "true");
   gheGame(); luuBut();
 

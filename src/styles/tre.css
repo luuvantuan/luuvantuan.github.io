@@ -58,9 +58,9 @@
 [data-tre~="mau"] :is(.trang-o, .prose) h2:not(.win-name):nth-of-type(3n + 2) { background: linear-gradient(transparent 64%, rgba(60, 205, 240, .45) 64% 92%, transparent 92%); }
 [data-tre~="mau"] :is(.trang-o, .prose) h2:not(.win-name):nth-of-type(3n) { background: linear-gradient(transparent 64%, rgba(255, 205, 40, .55) 64% 92%, transparent 92%); }
 :root[data-theme="dark"][data-tre~="mau"] :is(.trang-o, .prose) h2:not(.win-name) { background: linear-gradient(transparent 70%, rgba(200, 80, 190, .5) 70% 92%, transparent 92%) !important; }
-[data-tre~="mau"] .mau > blockquote { border-left-color: #c0186f; }
-[data-tre~="mau"] .mau > blockquote:nth-child(3n + 2) { border-left-color: #0e8fb5; }
-[data-tre~="mau"] .mau > blockquote:nth-child(3n) { border-left-color: #d98a00; }
+:root[data-tre~="mau"] .mau > blockquote { border-left-color: #c0186f; }
+:root[data-tre~="mau"] .mau > blockquote:nth-child(3n + 2) { border-left-color: #0e8fb5; }
+:root[data-tre~="mau"] .mau > blockquote:nth-child(3n) { border-left-color: #d98a00; }
 
 /* Lưu bút: lời nhắn là giấy nhớ nhiều màu, thanh đầy dần tới đủ 100 chữ */
 [data-tre~="mau"] .gb-list li:not(.gb-muted) { border-left-width: 6px; border-left-color: #c0186f; }
@@ -89,7 +89,7 @@
 @keyframes tre-buoc-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes tre-buoc-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
 /* Lời nghé nói */
-.tre-noi { position: absolute; left: 0; bottom: 47px; z-index: 3; padding: 2px 12px 4px; font: 22px/1.15 var(--pixel); white-space: nowrap; color: #fff; background: linear-gradient(95deg, #c0186f, #6d28d9); border: 2px solid #fff; border-radius: 12px 12px 12px 2px; box-shadow: 0 3px 8px rgba(40, 10, 60, .35); pointer-events: none; }
+.tre-noi { position: absolute; left: 0; bottom: 12px; z-index: 3; padding: 2px 12px 4px; font: 22px/1.15 var(--pixel); white-space: nowrap; color: #fff; background: linear-gradient(95deg, #c0186f, #6d28d9); border: 2px solid #fff; border-radius: 12px 12px 12px 3px; box-shadow: 0 3px 8px rgba(40, 10, 60, .35); pointer-events: none; }
 .tre-noi.phai { border-radius: 12px 12px 2px 12px; }
 .tre-noi em { font-style: normal; margin-left: 6px; color: #ffe45c; }
 [data-tre] .tre-noi { display: block; }

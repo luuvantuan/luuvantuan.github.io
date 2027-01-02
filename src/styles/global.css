@@ -545,7 +545,7 @@ button.egg-lcd:focus-visible { outline: 3px dashed #5a2342; outline-offset: 2px;
 .win { scroll-margin-top: 70px; }
 
 /* SOS: nút menu và nút gọi màu đỏ cho dễ thấy */
-.nav a[href="/sos/"], .btn98.sos-so { background: #c81e1e; color: #fff; }
+.nav a[href="/sos/"], .btn98.sos-so { background: #c81e1e; color: #fff !important; }
 .nav a[href="/sos/"]:hover, .btn98.sos-so:hover { background: #a11313; color: #fff; }
 .sos-goi { display: flex; flex-wrap: wrap; gap: 10px; }
 .sos-so small { font: 14px/1.2 var(--sans, sans-serif); }
