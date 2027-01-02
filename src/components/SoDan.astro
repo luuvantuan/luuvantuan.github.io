@@ -1,0 +1,31 @@
+---
+// Sổ hình dán ở trang chủ: mỗi việc làm trên trang (chơi một trò, đọc hết một bài, nghe băng…) được một hình. Ghi trên máy người xem, không gửi đi đâu.
+// Lúc đầu ẩn; src/scripts/tre.ts bật lên khi món "so" đang bật. Hình đã dán do script đánh dấu (class "co").
+import Pixel from "./Pixel.astro";
+import { ICONS } from "../retro";
+import { DAN_CHUOI, DAN_QUAN, DAN_RAN, DAN_TANG } from "../tre-hinh";
+import { TRE } from "../tre";
+import { localize, type Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = TRE[lang], vi = lang === "vi", nha = localize("/", lang), choi = `${nha}#choi-game`;
+const hinh = [
+  ["nha", ICONS.lamp, "#dau"],
+  ["bang", ICONS.cassette, "#bang-cat-xet"],
+  ["tang", DAN_TANG, vi ? "/xe-tang-but-bi/" : choi],
+  ["teo", DAN_CHUOI, vi ? "/teo-di-hai-chuoi/" : choi],
+  ["ran", DAN_RAN, vi ? "/ran-san-moi/" : choi],
+  ["quan", DAN_QUAN, vi ? "/o-an-quan/" : choi],
+  ["but", ICONS.letter, vi ? "/luu-but/" : `${nha}#luu-but`],
+  ["blog", ICONS.notebook, localize("/blog/", lang)],
+] as const;
+---
+<div class="so-dan" id="so-dan" data-nosnippet>
+  <p class="so-dau"><b>{s.so}</b> <span class="so-dem">0/{hinh.length}</span> <small>{s.soMo}</small></p>
+  <ul>
+    {hinh.map(([id, art, href]) => (
+      <li data-dan={id}><a href={href} target="_self" title={s.dan[id][1]}><span class="so-o"><Pixel art={art} size={34} /></span><span>{s.dan[id][0]}</span></a></li>
+    ))}
+  </ul>
+</div>

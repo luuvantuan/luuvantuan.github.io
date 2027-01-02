@@ -3127,6 +3127,8 @@
 
   // Phần cài đặt nằm ngay trong trang Trang chủ (anh dặn 29/12/2026: khỏi chạy đi chạy lại). trang-chu.js giữ dữ liệu, bản nháp và nút Lưu chung.
   let iconMoi = null, iconCu = "";
+  // Các món của phong cách trẻ, giống MON ở src/tre.ts
+  const TRE_MON = [["mau", "Màu kẹo, hình dán, gạch bút dạ"], ["nghe", "Chú nghé đi trên cửa sổ, chạm là nhảy"], ["cham", "Sao bắn khi chạm, lời khen trong trò chơi"], ["so", "Sổ hình dán ở trang chủ"], ["doc", "Thanh đọc bài"]];
   const caiDat = {
     // Dạng ghi vào file: bỏ dòng trống, sửa link gõ thiếu
     chuan: (cd) => ({ ...cd, menu: readMenu(cd.menu || []), menuRac: cd.menuRac || [] }),
@@ -3163,6 +3165,11 @@
           <input id="s-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
         </div>
       </div></details>
+      <details class="card tc-cd" id="cd-tre"><summary>Hiệu ứng trẻ</summary><div class="tc-than">
+        <p class="hint">Bỏ tick món nào thì món đó tắt ở mọi trang. Bỏ hết là về đúng giao diện 9x cũ.</p>
+        ${TRE_MON.map(([m, t]) => `<label class="checkbox"><input type="checkbox" data-tre-mon="${m}" ${data.hieuUng?.tat?.includes(m) ? "" : "checked"}> ${t}</label>`).join("")}
+        <p class="hint">Trang SOS, thư gửi chính mình luôn yên: chỉ có màu, không có gì chuyển động. Người xem cũng tự tắt được bằng nút ✨ ở thanh dưới cùng.</p>
+      </div></details>
       <details class="card tc-cd" id="cd-dich"><summary>Bản dịch Anh, Trung, Tây Ban Nha</summary><div class="tc-than">
         <div><button class="btn" id="s-translate" type="button">🌐 Dịch tự động</button></div>
         <p class="hint" id="s-tr-status">Dịch máy, anh nên đọc lại trước khi lưu. Ô để trống thì dùng chữ có sẵn.</p>
@@ -3174,7 +3181,7 @@
       menuItems = cd.menu ||= []; menuRac = cd.menuRac ||= [];
       renderMenuRows(); renderMenuRac();
       const ghiDich = (t) => { const x = ((cd.i18n ||= {})[t.dataset.tr] ||= {}), v = t.value.trim(); if (v) x[t.dataset.key] = v; else delete x[t.dataset.key]; };
-      hop.addEventListener("input", (e) => { const t = e.target; if (t.dataset.cd) cd[t.dataset.cd] = t.value.trim(); else if (t.dataset.tr) ghiDich(t); doi(); });
+      hop.addEventListener("input", (e) => { const t = e.target; if (t.dataset.treMon) { const tat = TRE_MON.map(([m]) => m).filter((m) => (m === t.dataset.treMon ? !t.checked : cd.hieuUng?.tat?.includes(m))); if (tat.length) cd.hieuUng = { tat }; else delete cd.hieuUng; } else if (t.dataset.cd) cd[t.dataset.cd] = t.value.trim(); else if (t.dataset.tr) ghiDich(t); doi(); });
       hop.addEventListener("click", () => doi());
       window.keoXep($("#menu-rows"), { item: "[data-row]", tay: ".keo-tay", xong: (a, b) => { window.doiCho(menuItems, a, b); renderMenuRows(); doi(); } });
       $("#menu-add").addEventListener("click", () => {

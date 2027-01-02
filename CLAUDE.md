@@ -37,6 +37,11 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 
 ## Tình hình hiện tại (cập nhật 02/01/2027)
 
+- **Phong cách trẻ (Gen Alpha) trên nền 9x (02/01/2027, anh dặn "lam hieu ung gen anpha cho toan bo trang luuvantuan.com luon nhe"): mã xong ở nhánh `claude/gen-alpha-home-78g5ek`, CHƯA lên `main`, chưa nhìn bằng mắt trên trình duyệt.**
+  - Món: `mau` (màu kẹo, hình dán), `nghe` (chú nghé pixel đi trên cửa sổ, chạm là nhảy), `cham` (sao khi bấm, khen và báo kỷ lục trong trò chơi), `so` (Sổ hình dán 8 hình ở trang chủ, lưu localStorage `hinh-dan`), `doc` (thanh đọc bài). Bật, tắt ở Quản trị → Trang chủ → Hiệu ứng trẻ (`hieuUng.tat` trong `settings.json`); người xem tự tắt bằng nút ✨ ở thanh dưới (localStorage `hieu-ung`). Tắt hết là về bản 9x cũ.
+  - Mã: `src/tre.ts` (món, chữ 5 thứ tiếng, `maDau` chạy trong head), `src/scripts/tre.ts`, `src/styles/tre.css`, `src/tre-hinh.ts` (hình tự vẽ), `src/components/SoDan.astro`. Thêm món thì thêm cả `TRE_MON` ở `public/admin/admin.js`.
+  - Trang cần yên (SOS, thư gửi chính mình, huỷ thư): `em` ở `Base.astro`, chỉ có màu. Máy chọn giảm chuyển động thì mọi thứ đứng yên.
+  - `DANG_THU = true` ở `src/tre.ts`: chỉ ai mở trang kèm `?hieu-ung=thu` mới thấy. Xem xong trên web thật thì đổi thành `false` để mở cho mọi người.
 - **Ghi trang khách đã xem (02/01/2027, anh đồng ý "ca hai di"):** `public/xem.js`, gắn ở `Base.astro` (trừ trang `khongDo`), `/go/`, `/go/hoa-don/`, `/go/xac-nhan/`, trang quyền riêng tư và shop.luuvantuan.com. Chỉ ghi khách đã có trong danh bạ VÀ bấm Đồng ý; cookie `kx` trên .luuvantuan.com; không ghi trang SOS, thư gửi chính mình, hoá đơn, trang quản trị. Trang mới có dữ liệu riêng tư thì thêm vào danh sách `BO` trong file đó. Đổi file thì tăng `?v=` ở mọi chỗ gắn. Đổi cách ghi thì sửa mục `#xem-trang` ở trang quyền riêng tư.
 - **App Tự động, tính năng kiểu Keap (02/01/2027):** `public/admin/tu-dong/keap.js` (danh sách lưu, trường riêng, bộ thao tác, form điền hộ, mẫu thư, báo cáo mua lại, xếp lại trang Hôm nay), đã lên web, thử bằng dữ liệu giả. Hàm gửi thư bản mới đã đưa lên 02/01/2027 nên nút Ảnh, Nút bấm trong thư đã hiện, chưa thử thư thật. Chi tiết ở CLAUDE.md và `docs/doi-chieu-keap.md` của repo tu-dong. Sửa `keap.js` thì tăng `?v=` ở cả `public/admin/tu-dong/index.html` và `public/app/index.html`.
 

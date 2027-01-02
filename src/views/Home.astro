@@ -10,6 +10,7 @@ import { LANGS, LANG_INFO, T, localize, splitPath } from "../i18n";
 import Window from "../components/Window.astro";
 import Icon from "../components/Icon.astro";
 import Toys from "../components/Toys.astro";
+import SoDan from "../components/SoDan.astro";
 import TapeDeck from "../components/TapeDeck.astro";
 import { RETRO, iconFor } from "../retro";
 import Guestbook from "../components/Guestbook.astro";
@@ -129,6 +130,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
               {heading && <h1>{heading}</h1>}
               {intro.map((line) => <p class="intro-line">{line}</p>)}
               {note && <p class="note98"><span class="new-badge" aria-hidden="true">NEW!</span> {note}</p>}
+              <SoDan lang={lang} />
             </section>
           </Window>
           );

@@ -15,6 +15,7 @@ window.HUONG_DAN_ADMIN = (() => {
       ["Dán mã HTML", "Bấm <b>+ Thêm ô</b>, chọn <b>Mã HTML</b>, đặt tên, dán cả mã vào ô Nội dung rồi Lưu."],
       ["Đổi hình nhỏ", `Ô trên trang chủ: bấm tên ô, chọn <b>Hình nhỏ</b> hoặc <b>Tải hình của mình</b> (ảnh nào cũng được, kể cả hình anh tự làm sau này). Biểu tượng menu: mở <a href="#/trang-chu">Trang chủ</a>, mục <b>Hình trên trang chủ</b> của từng nút.`],
       ["Thêm trường, hồ sơ, ảnh xưa, nhạc", "Bấm tên ô Trường xưa, Hồ sơ 9x, Album ảnh xưa hoặc Góc tuổi thơ, bấm nút <b>+ Thêm</b> ở dưới."],
+      ["Bật, tắt hiệu ứng trẻ (chú nghé, màu kẹo, sổ hình dán)", `Mở <a href="#/trang-chu">Trang chủ</a>, mục <b>Hiệu ứng trẻ</b> ở đầu trang, tick món nào thì món đó bật ở mọi trang. Bỏ hết tick là về giao diện 9x cũ.`],
       ["Đưa lên web", "Bấm <b>Lưu và đưa lên web</b>. Chưa bấm thì web chưa đổi, bản đang sửa vẫn giữ trên máy anh."],
       ["Sửa lời chào, menu, chân trang, logo", `Mở <a href="#/trang-chu">Trang chủ</a>, các mục ở đầu trang: Menu và chân trang, Lời chào, Tên trang và logo, Bản dịch. Nút menu sửa một lần, đầu trang và chân trang cùng đổi. Kéo ⠿ để đổi chỗ, bỏ tick <b>Hiện trên web</b> để ẩn.`],
     ]],

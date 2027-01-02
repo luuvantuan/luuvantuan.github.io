@@ -1,6 +1,8 @@
 ---
 import settings from "../data/settings.json";
 import "../styles/global.css";
+import "../styles/tre.css";
+import { maDau } from "../tre";
 import { SITE, SHOW } from "../site";
 import { LANGS, LANG_INFO, DEFAULT_LANG, T, localize, splitPath, type Lang } from "../i18n";
 import Pixel from "../components/Pixel.astro";
@@ -33,10 +35,13 @@ interface Props {
   khongDo?: boolean;
   /** Trang chỉ có bản tiếng Việt: không đưa khách sang bản ngôn ngữ khác, nút đổi ngôn ngữ về trang chủ. */
   chiVi?: boolean;
+  /** Trang cần yên (SOS, thư riêng, huỷ thư): chỉ có màu, không nghé, không sao, không hình trôi. Trang không gắn mã đo thì luôn yên. */
+  em?: boolean;
   /** Dùng cả bề ngang (trang chủ); mặc định là cột chữ hẹp cho dễ đọc. */
   wide?: boolean;
 }
 const { title, type = "website", newTab = false, rawTitle, jsonLd, hreflang = true, canonicalVi = false, noindex = false, khongDo = false, chiVi = false, image, wide = false } = Astro.props;
+const { em = khongDo } = Astro.props;
 const altLangs: Lang[] = hreflang === true ? [...LANGS] : hreflang === false ? [] : hreflang;
 const imageUrl = image ? new URL(image, Astro.site).href : undefined;
 // Ngôn ngữ và đường dẫn gốc (tiếng Việt) suy ra từ URL: /en/blog/ -> en + /blog/
@@ -52,6 +57,8 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? "page" 
 // Menu do anh đặt, chân trang dùng chung danh sách này (anh dặn 29/12/2026), sửa ở Quản trị → Trang chủ. Link "/" là trang chủ của ngôn ngữ đang xem.
 type Link = { label: string; url: string; highlight?: boolean; an?: boolean; i18n?: Record<string, string> };
 const conf = settings as { menu?: Link[]; footerText?: string; i18n?: Record<string, { footerText?: string }> };
+// Phong cách trẻ: món anh tắt ở Quản trị → Trang chủ → Hiệu ứng trẻ
+const treTat = (settings as { hieuUng?: { tat?: string[] } }).hieuUng?.tat ?? [];
 const footerText = (lang !== "vi" && conf.i18n?.[lang]?.footerText) || (conf.footerText ?? SITE.author);
 const toLink = (goc: Link) => {
   const item = { ...goc, url: doiHoc(goc.url).replace(/^https?:\/\/(www\.)?luuvantuan\.com(?=\/)/i, "") }; // link dán cả tên miền của mình vẫn mở tại chỗ
@@ -127,6 +134,7 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
         if (dark) document.documentElement.dataset.theme = "dark";
       })();
     </script>
+    <script is:inline set:html={maDau(treTat, em)} />
     <script is:inline>(function(){var h=location.hash.match(/^#kx=([0-9a-f-]{36})$/i);if(h){window.KX=h[1];history.replaceState(history.state,"",location.pathname+location.search)}})();</script>
     {!khongDo && <script is:inline src="/xem.js?v=1" defer></script>}
     <!-- Google Tag Manager (GA4 G-SWDMEE39KR được gắn bên trong GTM) -->
@@ -187,10 +195,12 @@ const adminLabel: Record<Lang, string> = { vi: "Quản trị", en: "Admin", "zh-
         </div>
         <div class="tray">
           <span class="visits"><small>{r.visits}</small> <b data-visits>000001</b></span>
+          <button type="button" class="tre-nut">✨</button>
           <time class="clock" data-clock>--:--</time>
         </div>
       </div>
     </footer>
+    <script>import "../scripts/tre";</script>
     <script is:inline>
       // Nhớ ngôn ngữ đã chọn; bấm ra ngoài thì đóng menu ngôn ngữ.
       document.querySelectorAll(".lang-switch a[data-lang]").forEach((a) =>

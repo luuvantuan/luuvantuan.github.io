@@ -63,7 +63,7 @@ const bai = (doiHoc(k.bai) ?? "").replace(/\]\(\/(?!\/)/g, k.mien ? "](https://l
 const schools = hoso9x.schools as { name: string; years?: string; note?: string }[];
 
 ---
-<Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide khongDo={thuMinh} canonical={k.mien ? url : undefined}>
+<Base title={k.seoTen || ten} rawTitle={hoSo ? k.seoTen : undefined} description={moTa} image={anh} jsonLd={jsonLd} hreflang={false} chiVi wide khongDo={thuMinh} em={thuMinh || k.me === "sos"} canonical={k.mien ? url : undefined}>
   {k.mien && <script is:inline slot="head" define:vars={{ mien: k.mien }}>if (/^(www\.)?luuvantuan\.com$/.test(location.hostname)) location.replace("https://" + mien + "/" + location.search + location.hash);</script>}
   <div class="trang-o">
     <p class="ve"><a href={k.mien ? "https://luuvantuan.com/" : "/"}>← Trang chủ</a>{me && <> › <a href={linkTrang(me)}>{tenO(me)}</a></>}</p>
