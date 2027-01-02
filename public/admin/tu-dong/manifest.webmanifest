@@ -1,0 +1,21 @@
+{
+  "id": "/admin/tu-dong/",
+  "name": "Tự động hoá · Lưu Văn Tuấn",
+  "short_name": "Tự động",
+  "lang": "vi",
+  "start_url": "/admin/tu-dong/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1f7a3a",
+  "icons": [
+    { "src": "/icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Đơn hàng", "url": "/admin/tu-dong/#/don" },
+    { "name": "Hộp thư", "url": "/admin/tu-dong/#/hop-thu" },
+    { "name": "Form điền hộ", "url": "/admin/tu-dong/#/form" }
+  ]
+}

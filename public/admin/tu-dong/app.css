@@ -290,8 +290,8 @@ body.vb-full .pal,body.vb-camp .pal{padding-bottom:64px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.chead .grow{min-width:240px}.chead p{margin:4px 0 0}
 .rec{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}.rec .panel{margin:0 0 14px}
 .tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px;scrollbar-width:none}
-.tabs button{flex:none;border:0;background:none;font:inherit;color:var(--mut);padding:6px 11px;border-bottom:2px solid transparent;cursor:pointer;outline-offset:-3px!important}
-.tabs button:hover{color:var(--fg)}.tabs button.on{color:var(--pri);font-weight:600;border-bottom-color:var(--pri)}
+.tabs :is(button,a){text-decoration:none;flex:none;border:0;background:none;font:inherit;color:var(--mut);padding:6px 11px;border-bottom:2px solid transparent;cursor:pointer;outline-offset:-3px!important}
+.tabs :is(button,a):hover{color:var(--fg)}.tabs .on{color:var(--pri);font-weight:600;border-bottom-color:var(--pri)}
 .tbl tbody tr:hover{background:#f8fbf9}.tbl .ck{width:38px;padding-right:0}.ck input{width:15px;height:15px}
 .bulk{position:sticky;top:50px;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#eaf6ee;border:1px solid #b9dcc4;border-radius:10px;padding:8px 12px;margin:8px 0}.bulk b{margin-right:auto}
 body.vb-full :is(.topbar,.subnav){display:none}body.vb-full .main{max-width:none}
@@ -411,3 +411,14 @@ details.panel summary{cursor:pointer;font-weight:600}
 /* Sửa trang cửa hàng */
 .ch-d{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px;border:1px solid #e3e7ea;border-radius:8px;margin-bottom:6px;background:#fff}.ch-d.mo>*:not(.btn):not(.chk):not(.keo-tay){opacity:.5}.ch-d .f{margin:0}.ch-bia{display:block;max-width:320px;max-height:180px;border-radius:8px;margin-bottom:8px}
 details.hd{border-top:1px solid #e9edef;padding:9px 0}details.hd summary{cursor:pointer;font-weight:500}details.hd p{margin:8px 0 2px 16px}
+/* Phần kiểu Keap (keap.js) */
+.an-di{display:none!important}
+.dk,.buoc{align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}.dk select,.dk input,.buoc input,.buoc select,.buoc textarea,#l-hoac,#l-gom,.thanh-thu select{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #cfd4dc;border-radius:5px;background:#fff;color:var(--fg);max-width:100%}
+.buoc{border-top:1px solid #eef0f2;padding-top:6px}.buoc>b{min-width:120px}.buoc .grow{min-width:0}.buoc textarea{flex:1 1 100%}.buoc input[type=number]{width:80px}.buoc .grow>input:not([type=number]){flex:1 1 180px;min-width:0}
+.thanh-thu{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}.thanh-thu select{max-width:170px}.props .thanh-thu select{width:auto;flex:1 1 110px}
+.modal iframe{width:100%;height:52vh;border:1px solid var(--line);border-radius:6px;background:#fff}
+.f small{display:block;color:var(--mut);font-size:12px}
+.nd-k{position:absolute;top:-10px;right:-8px;min-width:22px;padding:2px 6px;border-radius:99px;background:var(--pri);color:#fff;font:700 11px/1.5 system-ui;text-align:center}
+.canvas-wrap .drawflow .drawflow-node.n-phu{border-left-color:#b9a13a;background:#fffbe9}.canvas-wrap .drawflow .drawflow-node.n-phu .nd-s{white-space:pre-wrap;color:#4c4630}
+.pal details summary{cursor:pointer;font-size:12px;color:var(--mut);padding:4px 6px}
+.head #xep{align-self:center}

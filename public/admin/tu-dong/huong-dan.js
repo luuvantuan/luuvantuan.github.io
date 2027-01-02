@@ -24,13 +24,36 @@ window.HUONG_DAN_APP = (chu) => {
     ["Chiến dịch và thư", [
       ["Tạo chiến dịch tự chạy", `Mở <a href="#/tu-dong">Chiến dịch</a>, bấm <b>+ Chiến dịch mới</b>, chọn mẫu, sửa các bước rồi bấm <b>Bật chạy</b>.`],
       ["Gửi một thư cho nhiều người", `Mở <a href="#/hang-loat">Gửi hàng loạt</a>, bấm <b>+ Đợt gửi mới</b>. Thư về lớp học thì chọn <b>Học viên</b> ở ô Gửi cho. Gửi khách thì bấm vào nhãn để chọn nhóm, không chọn nhãn nào là gửi tất cả. Gửi thử cho mình trước.`],
+      ...(chu ? [
+        ["Khách mua rồi thì thôi nhắc", "Trong bảng vẽ chiến dịch, kéo khối <b>🎯 Dừng khi đạt mục tiêu</b> ra chỗ trống, không cần nối dây. Khách đặt mua, hoặc được gắn nhãn bạn chọn, là rời chiến dịch."],
+        ["Nhắc khách lâu chưa mua lại, chúc sinh nhật, xin đánh giá", `Mở <a href="#/tu-dong">Chiến dịch</a>, bấm <b>+ Chiến dịch mới</b>, chọn mẫu cùng tên. Thay chữ trong ngoặc [ ] rồi bấm <b>Bật chạy</b>.`],
+        ["Chờ tới đúng giờ, đúng ngày", "Bấm khối <b>Đồng hồ chờ</b>: chọn sau bao nhiêu ngày, một ngày cố định, hoặc một ngày trong hồ sơ khách, rồi chọn giờ đi tiếp."],
+        ["Thử hai cách xem cách nào bán tốt hơn", "Thêm khối <b>Rẽ nhánh</b>, chọn <b>Chia ngẫu nhiên để so hai cách</b>. Cuối mỗi nhánh gắn một nhãn khác nhau rồi so ở Danh sách lưu."],
+        ["Xem ai đang ở bước nào, cho một người ra", "Mở chiến dịch, số xanh trên khối là số khách đang ở đó. Bấm khối để xem tên và nút <b>Cho ra</b>. Trong hồ sơ khách cũng có, ở mục Email, chiến dịch."],
+        ["Nhân bản, xếp nhóm chiến dịch", `Ở danh sách <a href="#/tu-dong">Chiến dịch</a>, mỗi dòng có nút <b>Nhân bản</b> và <b>Nhóm</b>.`],
+        ["Dùng lại thư đã viết", `Dưới khung soạn thư nào cũng có ô <b>Mẫu thư</b>: chọn mẫu để chèn, hoặc <b>+ Lưu thư này thành mẫu</b>. Sửa, xoá mẫu ở <a href="#/tuy-chinh/thu">Tuỳ chỉnh → Mẫu thư</a>.`],
+        ["Thêm ảnh, nút bấm vào thư", "Dưới khung soạn thư có nút <b>Ảnh</b>, <b>Nút bấm</b>, <b>Xem trước</b>. Chưa thấy nút Ảnh là máy chủ gửi thư chưa cập nhật."],
+        ["Gửi lại cho người chưa mở thư", `Mở đợt đã gửi xong ở <a href="#/hang-loat">Gửi hàng loạt</a>, bấm <b>Gửi lại cho người chưa mở</b>, đổi tiêu đề rồi gửi.`],
+      ] : []),
       ["Vì sao khách không nhận được thư", "Chỉ người đã đồng ý nhận thư mới nhận thư quảng cáo. Ai bấm huỷ nhận thì app không gửi nữa."],
     ]],
     ["Khách, lịch, nhiệm vụ", [
       ["Thêm khách, gắn nhãn", `Mở <a href="#/khach">Danh bạ</a>, bấm <b>+ Thêm khách</b>. Nhãn dùng để lọc và chạy chiến dịch.`],
+      ...(chu ? [
+        ["Thêm ô thông tin riêng cho khách (sinh nhật, size áo, đại lý…)", `Mở <a href="#/tuy-chinh">Tuỳ chỉnh</a>, bấm <b>+ Thêm</b>, đặt tên và chọn kiểu. Ô đó hiện trong hồ sơ từng khách, trong hộp Thêm khách và khi nhập file. Gõ dấu ngoặc nhọn kèm mã của ô (app ghi sẵn cạnh tên) để chèn vào lời nhắn.`],
+        ["Lọc khách theo nhiều điều kiện, lưu lại dùng dần", `Mở <a href="#/danh-sach">Danh sách lưu</a>, bấm một mẫu có sẵn hoặc <b>+ Danh sách mới</b>. Tick <b>Hiện ở trang Hôm nay</b> để thấy số người mỗi ngày. Chọn <b>Gom theo</b> để xem từng đại lý hay từng nguồn mua bao nhiêu.`],
+        ["Làm nhiều việc bằng một nút", `Mở <a href="#/tuy-chinh/bo">Bộ thao tác</a>, bấm <b>+ Thêm</b>, chọn các việc: gắn nhãn, giao nhiệm vụ, ghi chú, thêm thẻ Chốt đơn. Chạy bằng nút <b>Bộ thao tác</b> trong hồ sơ khách, hoặc tick nhiều khách ở Danh bạ.`],
+        ["Khách gọi điện, vừa nghe vừa điền", `Mở <a href="#/form">Form điền hộ</a>, tạo form một lần, lần sau bấm <b>Mở để điền</b>. Gõ số điện thoại là app báo ngay khách cũ hay mới.`],
+      ] : []),
       ["Lịch hẹn", `Mở <a href="#/lich">Lịch hẹn</a>, bấm <b>+ Loại lịch</b>, gửi link cho khách tự chọn giờ.`],
       ["Nhiệm vụ", `Mở <a href="#/viec">Nhiệm vụ</a>, bấm <b>+ Nhiệm vụ</b>.`],
     ]],
+    ...(chu ? [["Số liệu và trang Hôm nay", [
+      ["Khách mua lại bao nhiêu, nguồn nào ra tiền, món nào bán chạy", `Mở <a href="#/bao-cao">Báo cáo</a>, kéo xuống dưới. Đơn thử không tính.`],
+      ["Thư có bị dội hay bị báo rác không", `Cũng ở <a href="#/bao-cao">Báo cáo</a>, khối <b>Sức khoẻ email</b>.`],
+      ["Đổi chỗ, ẩn bớt khối ở trang Hôm nay", `Mở <a href="#/">Hôm nay</a>, bấm <b>Xếp lại trang này</b>.`],
+      ["Cài app lên màn hình điện thoại", "Mở trang này bằng Chrome trên điện thoại, bấm ba chấm, chọn <b>Thêm vào màn hình chính</b>. iPhone thì mở bằng Safari, bấm nút Chia sẻ rồi chọn <b>Thêm vào MH chính</b>."],
+    ]]] : []),
     ["Lấy lại thứ đã xoá", [["Bot, món, khách, funnel, chiến dịch…", `Mở <a href="#/thung-rac">Thùng rác</a>, bấm <b>Khôi phục</b>.`]]],
     ...(chu ? [["Kết nối và trục trặc", [
       ["Facebook hoặc Gmail báo mất kết nối", `Mở <a href="#/ket-noi">Kết nối</a>, bấm nối lại rồi đăng nhập như lần đầu.`],

@@ -106,7 +106,7 @@
     }
     const { data: s } = await sb.auth.getSession();
     if (!s.session) return MODE === "app" ? loginForm() : needLogin("Anh chưa đăng nhập.");
-    state.uid = s.session.user.id; state.tat = s.session.user.user_metadata?.menu || {};
+    state.uid = s.session.user.id; state.tat = s.session.user.user_metadata?.menu || {}; state.nha = s.session.user.user_metadata?.nha || {};
     const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.nextLevel === "aal2" && aal?.currentLevel !== "aal2") {
       return MODE === "app" ? mfaForm() : needLogin("Cần nhập mã Google Authenticator ở trang Quản trị.");
@@ -246,15 +246,19 @@
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const NAV = [
     ["Của tôi", [["", "Hôm nay"], ["viec", "Nhiệm vụ"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
-    ["CRM", [["khach", "Danh bạ"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
+    ["CRM", [["khach", "Danh bạ"], ["danh-sach", "Danh sách lưu"], ["form", "Form điền hộ"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
     ["Marketing", [["tu-dong", "Chiến dịch"], ["pheu", "Funnel"], ["hang-loat", "Gửi hàng loạt"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
     ["Bán hàng", [["don", "Đơn hàng"], ["san-pham", "Sản phẩm"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
-    ["Quản trị", [["cai-dat", "Cài đặt shop"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
+    ["Quản trị", [["cai-dat", "Cài đặt shop"], ["tuy-chinh", "Tuỳ chỉnh"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
   ];
   // Anh thôi cho thuê phần mềm (24/12/2026): ẩn mọi thứ dành cho khách thuê. Đổi thành true là hiện lại.
   const CHO_THUE = false;
   const OWNER_NAV = [["nen-tang", "Khách thuê"], ["ho-tro", "Hỗ trợ khách"]];
-  const navGoc = () => (state.isOwner && CHO_THUE ? NAV.map((g) => (g[0] === "Quản trị" ? [g[0], [...g[1], ...OWNER_NAV]] : g)) : NAV);
+  const RIENG_ANH = ["danh-sach", "form", "tuy-chinh"]; // keap.js, chỉ có ở trang của anh
+  const navGoc = () => {
+    const goc = keap.co() ? NAV : NAV.map((g) => [g[0], g[1].filter((x) => !RIENG_ANH.includes(x[0]))]);
+    return state.isOwner && CHO_THUE ? goc.map((g) => (g[0] === "Quản trị" ? [g[0], [...g[1], ...OWNER_NAV]] : g)) : goc;
+  };
   // Lối tắt anh tự kéo trong menu: { "Của tôi": ["don"], ... }. Mục gốc luôn ở yên cột của nó, lối tắt chỉ là thêm chỗ bấm.
   // Lưu theo tài khoản (user_metadata.menu) nên máy nào đăng nhập cũng thấy như nhau.
   const tatOf = (g) => { const x = state.tat?.[g]; return Array.isArray(x) ? x : []; };
@@ -353,6 +357,7 @@
     ["Khách hàng", () => addContact()],
     ["Ghi chú cho khách", async () => { const c = await pickContact("Ghi chú cho khách nào?"); if (c) noteForm(c); }],
     ["Nhiệm vụ", () => taskForm()],
+    ["Form điền hộ", () => { location.hash = "#/form"; }],
     ["Báo giá", () => newQuote({})],
     ["Trang thu khách / bán hàng", () => newFunnel()],
     ["Chiến dịch", () => newCampaign()],
@@ -404,7 +409,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": b === "trang" && ["chu-nen-tang"].includes(state.ws?.plan) ? () => cuaHangUI.trang() : products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": b === "trang" && ["chu-nen-tang"].includes(state.ws?.plan) ? () => cuaHangUI.trang() : products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false), "danh-sach": () => keap.danhSach(b), form: () => keap.formUI(b), "tuy-chinh": () => keap.tuyChinh(b) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -444,6 +449,7 @@
     const main = shell("", `<div class="head"><div><h1>Bạn muốn làm gì?</h1>${MODE === "app" ? `<p class="muted">Gói ${esc(ws.plan)} · ${ws.max_contacts} khách · ${ws.max_funnels} funnel${ws.expires_at ? " · hết hạn " + fmtDate(ws.expires_at) : ""}${ws.role === "chu" && ws.plan !== "chu-nen-tang" ? ' · <a href="#/gia-han">Gia hạn</a>' : ""}</p>` : ""}</div></div>
       <div class="panel" id="d-gap" hidden></div><div class="todo" id="todo">${TODO.map(([t, d], i) => `<button type="button" data-do="${i}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
       <div class="kpis" id="cards">Đang tải…</div><div class="dash"><div><div class="panel" id="d-viec" hidden></div><div class="panel" id="d-lich" hidden></div><div class="panel" id="d-khach"></div></div><div><div id="d-bd"></div><details class="panel" id="d-so"></details></div></div>`);
+    keap.homNay(main).catch(console.error);
     $("#todo").addEventListener("click", (e) => { const b = e.target.closest("[data-do]"); if (b) Promise.resolve(TODO[b.dataset.do][2]()).catch((err) => console.error(err)); });
     const soft = async (p) => { const { data, error } = await p; return error ? null : data; };
     const [d0, tk, bk, ct, cp, pg, chs, wi, st, ib, od, gd] = await Promise.all([
@@ -1098,10 +1104,11 @@
       return Array.from(out, (x) => x ?? "");
     }).filter((r) => r.some((c) => String(c).trim()));
   }
-  const IMP_FIELDS = [["", "(bỏ qua)"], ["name", "Họ tên"], ["email", "Email"], ["phone", "Số điện thoại"], ["tags", "Nhãn"], ["note", "Ghi chú"]];
+  const IMP_GOC = [["", "(bỏ qua)"], ["name", "Họ tên"], ["email", "Email"], ["phone", "Số điện thoại"], ["tags", "Nhãn"], ["note", "Ghi chú"]];
   const guessField = (h) => { const s = norm(h); return /mail/.test(s) ? "email" : /(dien thoai|sdt|phone|mobile|zalo|so dt)/.test(s) ? "phone" : /(ten|name|khach)/.test(s) ? "name" : /(nhan|tag|nhom)/.test(s) ? "tags" : /(ghi chu|note)/.test(s) ? "note" : ""; };
   function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim(); }
-  function importContacts() {
+  async function importContacts() {
+    const IMP_FIELDS = [...IMP_GOC, ...(await keap.truong()).map((f) => ["r:" + f.key, f.name])], doan = (h) => IMP_FIELDS.slice(IMP_GOC.length).find(([, t]) => norm(t) === norm(h))?.[0] || guessField(h) || "";
     const m = modal("Nhập danh bạ", `<p class="muted">Chọn file CSV hoặc Excel (.xlsx). Dòng đầu là tên cột. Khách nhập vào chỉ được lưu liên lạc, không nhận email quảng cáo cho tới khi chính họ đăng ký và bấm xác nhận. Trùng email hoặc số điện thoại thì gộp, không tạo trùng.</p>
       <input type="file" id="f" accept=".csv,.txt,.xlsx,text/csv"><div id="map"></div>
       <label class="f">Gắn thêm nhãn cho cả file<input data-nhan1 name="tag" value="nhap-${new Date().toISOString().slice(0, 10)}" maxlength="60"></label>`, async (mm) => {
@@ -1116,6 +1123,7 @@
         if (error) { toast(error.message, true); return false; }
         for (const k in tot) tot[k] += r[k] || 0;
       }
+      await keap.nhapRieng(data).catch((e) => toast("Khách đã nhập, nhưng trường riêng chưa ghi hết: " + e.message, true));
       alert(`Xong: ${tot.moi} khách mới, ${tot.gop} người đã có (đã gộp), ${tot.bo} dòng bỏ qua vì thiếu email và số điện thoại${tot.het_cho ? `, ${tot.het_cho} người chưa nhập vì gói đã đủ số khách` : ""}.`);
       route();
     }, "Nhập");
@@ -1127,7 +1135,7 @@
       catch (err) { rows = null; return toast(err.message || "Không đọc được file", true); }
       if (rows.length < 2) { rows = null; return toast("File không có dòng dữ liệu nào", true); }
       const head = rows[0];
-      $("#map", m).innerHTML = `<p><b>${rows.length - 1}</b> dòng. Chọn cột nào là gì:</p><table class="tbl"><tr>${head.map((h, i) => `<th>${esc(h)}<br><select data-col="${i}">${IMP_FIELDS.map(([k, t]) => `<option value="${k}" ${guessField(h) === k ? "selected" : ""}>${t}</option>`).join("")}</select></th>`).join("")}</tr>
+      $("#map", m).innerHTML = `<p><b>${rows.length - 1}</b> dòng. Chọn cột nào là gì:</p><table class="tbl"><tr>${head.map((h, i) => `<th>${esc(h)}<br><select data-col="${i}">${IMP_FIELDS.map(([k, t]) => `<option value="${k}" ${doan(h) === k ? "selected" : ""}>${t}</option>`).join("")}</select></th>`).join("")}</tr>
         ${rows.slice(1, 4).map((r) => `<tr>${head.map((_, i) => `<td>${esc(r[i] ?? "")}</td>`).join("")}</tr>`).join("")}</table>`;
     });
   }
@@ -1144,8 +1152,10 @@
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         if (!v("email") && !v("phone")) { toast("Cần email hoặc số điện thoại", true); return false; }
         const r = await must(sb.from("td_contacts").insert({ workspace_id: W(), name: v("name") || null, email: v("email").toLowerCase() || null, phone: v("phone") || null, tags: tagList(v("tags")), notes: v("notes") || null, source: "them-tay", status: "chi-luu" }).select("id").single());
+        const rg = docRieng?.() || {}; if (Object.keys(rg).length) await keap.luuRieng(r.id, rg);
         toast("Đã thêm khách"); location.hash = "#/khach/" + r.id;
       });
+    let docRieng = null; keap.oThem(mk).then((f) => { docRieng = f; }, console.error);
     chonNhan($("[name=tags]", mk));
   }
   // Chọn nhiều khách: gắn nhãn, bỏ nhãn, bỏ vào thùng rác
@@ -1266,12 +1276,12 @@
       if (d.nv) _ctab = { id: c.id, tab: "vc" }; // mở hồ sơ đúng tab nhiệm vụ
       else if (d.mail) mailForm(c); else if (d.task) taskForm({ contact: c }); else noteForm(c);
     });
-    bindBulk(rows);
+    bindBulk(rows); keap.danhBa(main, rows).catch(console.error);
     $("#imp").addEventListener("click", importContacts);
     $("#csv").addEventListener("click", async () => {
-      const all = await must((ll ? LL[ll][1] : (x) => x)(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at").eq("workspace_id", W()).is("deleted_at", null)).order("created_at").limit(10000));
-      const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = "\ufeffTên,Email,SĐT,Trạng thái,Nhãn,Nguồn,Ngày đăng ký,Ngày xác nhận\n" + all.map((c) => [c.name, c.email, c.phone, STATUS[c.status]?.[0] || c.status, (c.tags || []).join(" "), c.source, c.created_at, c.confirmed_at].map(cell).join(",")).join("\n");
+      const all = await must((ll ? LL[ll][1] : (x) => x)(sb.from("td_contacts").select("name, email, phone, status, tags, source, created_at, confirmed_at, meta").eq("workspace_id", W()).is("deleted_at", null)).order("created_at").limit(10000));
+      const fs = await keap.truong(), cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\ufeffTên,Email,SĐT,Trạng thái,Nhãn,Nguồn,Ngày đăng ký,Ngày xác nhận" + fs.map((f) => "," + cell(f.name)).join("") + "\n" + all.map((c) => [c.name, c.email, c.phone, STATUS[c.status]?.[0] || c.status, (c.tags || []).join(" "), c.source, c.created_at, c.confirmed_at, ...fs.map((f) => keap.hien(f, c.meta?.rieng?.[f.key]))].map(cell).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       a.download = `khach-hang-${ll ? ll + "-" : ""}${new Date().toISOString().slice(0, 10)}.csv`;
@@ -1312,14 +1322,14 @@
     "khach-noi": ["💬", "Khách nói"], "shop-noi": ["🤖", "Shop trả lời"], "ghi-chu": ["📝", "Ghi chú"], viec: ["✅", "Việc"],
     don: ["🧾", "Đơn hàng"], thu: ["✉️", "Email"], "su-kien": ["•", ""],
   };
-  const EV = { "dang-ky": "Điền form", "bot-luu": "Cho chatbot biết thông tin", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "dat-hang": "Đặt hàng", "da-giao": "Đã giao hàng", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn" };
+  const EV = { "dang-ky": "Điền form", "bot-luu": "Cho chatbot biết thông tin", "nguon-qc": "Tới từ quảng cáo", "xac-nhan": "Xác nhận nhận email", "huy-nhan": "Huỷ nhận email", "thanh-toan": "Thanh toán", "dat-hang": "Đặt hàng", "da-giao": "Đã giao hàng", "co-hoi": "Chuyển cột chốt đơn", "xong-viec": "Xong việc", "thu-doi": "Thư bị dội", "bao-thu-rac": "Báo thư rác", "gia-han": "Gia hạn", "form-noi-bo": "Form điền hộ", "chien-dich-bo-qua": "Chiến dịch bỏ qua một bước" };
   const TASK_ST = { "can-lam": "Cần làm", "dang-lam": "Đang làm", xong: "Xong" };
   function tlLine(r) {
     const [ic, lb] = TL[r.kind] || ["•", r.kind];
     let text = esc(cheKhoa(r.body));
     if (r.kind === "su-kien") {
       let d = {}; try { d = JSON.parse(r.body || "{}"); } catch (_) { /* bỏ qua */ }
-      text = `<b>${esc(EV[r.title] || r.title)}</b>${d.src ? " " + esc(AD_SRC[d.src] || d.src) + (d.camp ? " · " + esc(d.camp) : "") + (d.ad ? " · " + esc(d.ad) : "") : ""}${d.funnel ? " · funnel " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}`;
+      text = `<b>${esc(EV[r.title] || r.title)}</b>${d.src ? " " + esc(AD_SRC[d.src] || d.src) + (d.camp ? " · " + esc(d.camp) : "") + (d.ad ? " · " + esc(d.ad) : "") : ""}${d.funnel ? " · funnel " + esc(d.funnel) : ""}${d.stage ? " · " + esc(d.title) + " → " + esc(d.stage) : ""}${d.title && !d.stage ? " · " + esc(d.title) : ""}${d.form ? " · " + esc(d.form) : ""}`;
     } else if (r.kind === "khach-noi" || r.kind === "shop-noi") text = `<span class="muted">${esc(r.title)}:</span> ${text}`;
     else if (r.kind === "viec") text = `${text} <span class="pill">${TASK_ST[r.title] || esc(r.title)}</span>`;
     else if (r.kind === "don") text = `${text} <span class="pill ${r.title === "da-thanh-toan" ? "ok" : ""}">${r.title === "da-thanh-toan" ? "đã trả" : r.title === "huy" ? "huỷ" : "chờ trả"}</span>`;
@@ -1351,12 +1361,12 @@
       async (m) => {
         const v = (n) => $(`[name=${n}]`, m).value.trim();
         try {
-          const j = await guiThu(c.id, v("subject"), v("body"));
+          const j = await guiThu(c.id, keap.dien(v("subject"), c), keap.dien(v("body"), c));
           sessionStorage.removeItem(nhap); _ctab = { id: c.id, tab: "em" };
           toast(`Đã gửi tới ${j.to}`); route();
         } catch (err) { toast(err.message === "Failed to fetch" ? "Mất mạng, thư chưa chắc đã gửi. Xem mục Thư đã gửi trước khi gửi lại." : err.message, true); return false; }
       }, "Gửi thư");
-    $(".modal-box", m).classList.add("wide");
+    $(".modal-box", m).classList.add("wide", "thu-rieng");
     { const t = $("[name=body]", m); t.setSelectionRange(t.value.length, t.value.length); } // con trỏ nằm sau lời chào
     // Giữ nháp trong tab này, lỡ đóng thì mở lại còn chữ
     m.addEventListener("input", () => sessionStorage.setItem(nhap, JSON.stringify({ subject: $("[name=subject]", m).value, body: $("[name=body]", m).value })));
@@ -1444,7 +1454,7 @@
     const only = (k) => tl.filter((r) => r.kind === k).map(tlLine).join("") || '<p class="muted">Chưa có.</p>';
     $("#tl-gc").innerHTML = only("ghi-chu"); $("#tl-em").innerHTML = only("thu");
     $("#tf").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; $$("#tf .chip").forEach((x) => x.classList.toggle("on", x === b)); draw(b.dataset.f); });
-    chonNhan($("#cf").elements.tags);
+    chonNhan($("#cf").elements.tags); keap.hoSo(c, main).catch(console.error);
     $("#cf").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = (n) => $(`[name=${n}]`, e.target).value.trim();
@@ -1908,16 +1918,27 @@
     "nguon-diem": { g: "src", icon: "⭐", label: "Đạt điểm", out: 1, fields: [["match", "Khi điểm đạt từ", "num"]] },
     "nguon-xac-nhan": { g: "src", icon: "✅", label: "Xác nhận nhận email", out: 1, fields: [] },
     "nguon-dat-lich": { g: "src", icon: "📅", label: "Đặt lịch hẹn", out: 1, fields: [["match", "Tên loại lịch (trống = mọi)", "text"]] },
+    "nguon-lau": { g: "src", icon: "🔁", label: "Lâu chưa mua lại", out: 1, fields: [["days", "Bao nhiêu ngày từ lần mua cuối", "num"]] },
+    "nguon-ngay": { g: "src", icon: "🎂", label: "Tới ngày trong hồ sơ", out: 1, fields: [["truong", "Ngày nào", "tr-ngay"], ["days", "Báo trước mấy ngày", "num"], ["hang_nam", "Lặp lại", "nam"]] },
+    "nguon-cot": { g: "src", icon: "🗂️", label: "Thẻ sang cột chốt đơn", out: 1, fields: [["match", "Cột (trống = mọi cột)", "cot"]] },
+    "nguon-viec": { g: "src", icon: "☑️", label: "Xong một nhiệm vụ", out: 1, fields: [["match", "Tên nhiệm vụ (trống = mọi)", "text"]] },
+    "nguon-form": { g: "src", icon: "📞", label: "Lưu form điền hộ", out: 1, fields: [["match", "Form (trống = mọi form)", "form"]] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
     "thanh-toan": { g: "act", icon: "💳", label: "Thanh toán (gửi link QR, chờ trả tiền)", in: 1, out: 2, fields: [["product", "Sản phẩm / dịch vụ", "text"], ["amount", "Số tiền (đồng)", "num"], ["days", "Chờ khách trả tối đa (ngày)", "num"]] },
-    cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["days", "Số ngày", "num"], ["hours", "Số giờ", "num"]] },
+    cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["kieu", "Chờ tới khi nào", "kieu"], ["days", "Số ngày", "num", (d) => !d.kieu], ["hours", "Số giờ", "num", (d) => !d.kieu], ["ngay", "Ngày", "date", (d) => d.kieu === "ngay"], ["truong", "Ngày nào trong hồ sơ", "tr-ngay", (d) => d.kieu === "truong"], ["truoc", "Trước đó mấy ngày", "num", (d) => d.kieu === "truong"], ["at", "Đi tiếp lúc (giờ Việt Nam, trống là không chọn giờ)", "time"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "nhan"]] },
     "bo-nhan": { g: "act", icon: "➖", label: "Bỏ nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "nhan"]] },
     "vao-chuoi": { g: "act", icon: "📨", label: "Gửi loạt thư", in: 1, out: 1, fields: [["sequence_id", "Chuỗi", "seq"]] },
-    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "nhan", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"]] },
+    "re-nhanh": { g: "act", icon: "🔀", label: "Rẽ nhánh theo điều kiện", in: 1, out: 2, fields: [["by", "Hỏi điều gì", "by"], ["tag", "Nhãn", "nhan", (d) => !d.by || d.by === "nhan"], ["min", "Từ bao nhiêu điểm", "num", (d) => d.by === "diem"], ["mon", "Món (trống = món nào cũng được)", "sp", (d) => d.by === "mua"], ["truong", "Trường riêng", "tr", (d) => d.by === "truong"], ["phep", "So thế nào", "phep", (d) => d.by === "truong"], ["gt", "Giá trị", "text", (d) => d.by === "truong" && d.phep !== "co"], ["pct", "Phần trăm khách đi ra trên", "num", (d) => d.by === "chia"]] },
     "nhan-zalo": { g: "act", icon: "💬", label: "Nhắn Zalo", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
     "nhan-messenger": { g: "act", icon: "💭", label: "Nhắn Messenger", in: 1, out: 1, fields: [["text", "Tin nhắn", "area"]] },
-    "giao-viec": { g: "act", icon: "📝", label: "Nhắc tôi nhắn khách", in: 1, out: 1, fields: [["title", "Việc cần làm", "text"], ["text", "Lời nhắn soạn sẵn (gõ {ten} để chèn tên)", "area"]] },
+    "giao-viec": { g: "act", icon: "📝", label: "Nhắc tôi nhắn khách", in: 1, out: 1, fields: [["title", "Việc cần làm", "text"], ["text", "Lời nhắn soạn sẵn (gõ {ten} để chèn tên)", "area"], ["han", "Hạn làm sau mấy ngày (trống là 1)", "num"]] },
+    "dat-truong": { g: "act", hiem: 1, icon: "🧾", label: "Điền trường riêng", in: 1, out: 1, fields: [["truong", "Trường riêng", "tr"], ["gt", "Giá trị ({hom-nay} là ngày hôm đó)", "text"]] },
+    "cong-diem": { g: "act", hiem: 1, icon: "➕", label: "Cộng, trừ điểm", in: 1, out: 1, fields: [["diem", "Số điểm (số âm là trừ)", "diem"]] },
+    "ghi-chu-khach": { g: "act", hiem: 1, icon: "🗒️", label: "Ghi chú vào hồ sơ", in: 1, out: 1, fields: [["text", "Ghi chú (gõ {ten} để chèn tên)", "area"]] },
+    "tao-co-hoi": { g: "act", hiem: 1, icon: "🗂️", label: "Thêm thẻ Chốt đơn", in: 1, out: 1, fields: [["title", "Tên thẻ", "text"], ["cot", "Cột", "cot-mo"], ["value", "Giá trị dự kiến (đồng)", "num"]] },
+    "dung-khi": { g: "phu", icon: "🎯", label: "Dừng khi đạt mục tiêu", out: 0, fields: [["by", "Mục tiêu là", "muc"], ["tag", "Nhãn", "nhan", (d) => d.by === "nhan"], ["mon", "Món (trống = món nào cũng được)", "sp", (d) => d.by !== "nhan"]] },
+    "ghi-chu": { g: "phu", icon: "📌", label: "Giấy ghi chú", out: 0, fields: [["text", "Viết gì đó cho dễ nhớ", "area"]] },
     "ket-thuc": { g: "act", icon: "🏁", label: "Kết thúc", in: 1, out: 0, fields: [] },
   };
   // "3 thư · trong 5 ngày" (bỏ thư đã vào thùng rác)
@@ -1925,19 +1946,29 @@
     const st = (q.td_steps || []).filter((x) => !x.deleted_at), h = st.reduce((a, x) => a + (Number(x.delay_hours) || 0), 0);
     return st.length ? `${st.length} thư · ${h >= 24 ? `trong ${Math.round(h / 24)} ngày` : `trong ${h} giờ`}` : "chưa có thư";
   };
+  const tenTr = (ctx, k) => ctx.truong?.find((f) => f.key === k)?.name || k;
   const nodeSum = (t, d, ctx) => {
     d = d || {};
     switch (t) {
       case "nguon-pheu": return d.match ? "Funnel " + d.match : "Mọi funnel";
+      case "nguon-lau": return Number(d.days) ? `${d.days} ngày chưa mua lại` : "Chưa đặt số ngày";
+      case "nguon-ngay": return d.truong ? `${tenTr(ctx, d.truong)}${Number(d.days) ? `, trước ${d.days} ngày` : ""}` : "Chưa chọn ngày";
+      case "nguon-cot": return d.match || "Mọi cột"; case "nguon-viec": return d.match || "Mọi nhiệm vụ"; case "nguon-form": return d.match || "Mọi form";
+      case "dat-truong": return d.truong ? `${tenTr(ctx, d.truong)}: ${d.gt === "{hom-nay}" ? "ngày hôm đó" : d.gt || "(xoá trống)"}` : "Chưa chọn trường";
+      case "cong-diem": return Number(d.diem) ? `${Number(d.diem) > 0 ? "+" : ""}${Number(d.diem)} điểm` : "Chưa điền số điểm";
+      case "ghi-chu-khach": case "ghi-chu": return d.text || "Chưa viết gì"; case "tao-co-hoi": return d.title || "Theo {ten}";
+      case "dung-khi": return d.by === "nhan" ? (d.tag ? `Có nhãn ${d.tag} thì rời chiến dịch` : "Chưa chọn nhãn") : `Đặt mua ${d.mon || "món nào đó"} thì rời chiến dịch`;
       case "nguon-diem": return d.match ? `Từ ${d.match} điểm` : "Chưa đặt mức điểm";
       case "nguon-nhan": return d.match ? "Nhãn " + d.match : "Chưa chọn nhãn";
       case "nguon-dat-hang": case "nguon-thanh-toan": case "nguon-da-giao": return d.match || "Mọi sản phẩm";
       case "nguon-dat-lich": return d.match || "Mọi loại lịch";
       case "gui-email": return d.subject || "Chưa có tiêu đề";
-      case "cho": return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ`;
+      case "cho": { const luc = d.at ? `, lúc ${d.at}` : ""; if (d.kieu === "ngay") return (d.ngay ? "Tới " + d.ngay.split("-").reverse().join("/") : "Chưa chọn ngày") + luc; if (d.kieu === "truong") return (d.truong ? `Tới ${tenTr(ctx, d.truong)}${Number(d.truoc) ? `, trước ${d.truoc} ngày` : ""}` : "Chưa chọn ngày") + luc; return `${Number(d.days) || 0} ngày ${Number(d.hours) || 0} giờ${luc}`; }
       case "thanh-toan": return d.product && Number(d.amount) > 0 ? `${d.product} · ${Number(d.amount).toLocaleString("vi-VN")}đ` : "Chưa điền sản phẩm và số tiền";
       case "re-nhanh": if (d.by === "mo-thu") return "Đã mở thư?"; if (d.by === "bam-link") return "Đã bấm link trong thư?";
         if (d.by === "diem") return d.min ? `Đủ ${d.min} điểm?` : "Chưa đặt mức điểm";
+        if (d.by === "mua") return `Đã mua ${d.mon || "món nào chưa"}?`; if (d.by === "co-email") return "Nhận được email?"; if (d.by === "chia") return `Chia ${d.pct || 50}% và ${100 - (Number(d.pct) || 50)}%`;
+        if (d.by === "truong") return d.truong ? `${tenTr(ctx, d.truong)} ${{ co: "đã điền", chua: "có chứa " + (d.gt || "…"), tu: "từ " + (d.gt || "…") }[d.phep] || "là " + (d.gt || "…")}?` : "Chưa chọn trường";
         return d.tag ? `Có nhãn ${d.tag}?` : "Chưa chọn nhãn";
       case "giao-viec": return d.title || "Chưa ghi việc cần làm";
       case "gan-nhan": case "bo-nhan": return d.tag || "Chưa chọn nhãn";
@@ -2023,6 +2054,18 @@
         [3, "giao-viec", { title: "Hỏi thăm khách sau khi nhận hàng", text: "Chào {ten}, bạn nhận hàng dùng có ổn không? Có gì chưa vừa ý thì cứ nhắn mình nhé." }, 510, 60],
         [4, "cho", { days: "27", hours: "0" }, 750, 60],
         [5, "giao-viec", { title: "Mời khách mua lại", text: "Chào {ten}, [lời mời mua lại, vd. hàng mới về hoặc sắp dùng hết]" }, 990, 60], [6, "ket-thuc", {}, 1230, 60]], [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]))],
+      ["Xin đánh giá, tặng mã cho lần sau", "Giao xong 5 ngày thì nhắc anh nhắn xin đánh giá, kèm mã giảm giá cho đơn kế. Khách đặt lại rồi thì thôi nhắc", () => make("Xin đánh giá sau khi giao", dfGraph([
+        [1, "nguon-da-giao", { match: "" }, 30, 60], [2, "cho", { days: "5", hours: "0", at: "09:00" }, 270, 60],
+        [3, "giao-viec", { title: "Xin đánh giá", text: "Chào {ten}, bạn dùng hàng thấy thế nào, cho mình xin vài lời nhận xét ở đây nhé: [link đánh giá]. Tặng bạn mã [mã giảm giá] cho đơn sau, dùng tới [ngày hết hạn]." }, 510, 60],
+        [4, "cho", { days: "10", hours: "0", at: "09:00" }, 750, 60], [5, "giao-viec", { title: "Nhắc mã sắp hết hạn", text: "Chào {ten}, mã [mã giảm giá] của bạn sắp hết hạn, bạn có cần lấy thêm gì không?" }, 990, 60], [6, "ket-thuc", {}, 1230, 60], [7, "dung-khi", { by: "mua", mon: "" }, 30, 220]], [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]))],
+      ["Nhắc khách lâu chưa mua lại", "60 ngày từ lần mua cuối mà chưa quay lại thì nhắc anh nhắn một câu, một tuần sau nhắc lần nữa", () => make("Khách lâu chưa quay lại", dfGraph([
+        [1, "nguon-lau", { days: "60" }, 30, 60], [2, "giao-viec", { title: "Hỏi thăm khách cũ", text: "Chào {ten}, lâu rồi chưa thấy bạn ghé. [Lời hỏi thăm hoặc hàng mới về]" }, 270, 60],
+        [3, "cho", { days: "7", hours: "0", at: "09:00" }, 510, 60], [4, "giao-viec", { title: "Nhắn khách cũ lần hai", text: "Chào {ten}, [ưu đãi dành cho khách cũ]" }, 750, 60], [5, "ket-thuc", {}, 990, 60], [6, "dung-khi", { by: "mua", mon: "" }, 30, 220]], [[1, 2], [2, 3], [3, 4], [4, 5]]))],
+      ["Chúc mừng sinh nhật", "Trước sinh nhật khách một ngày thì nhắc anh nhắn lời chúc. Cần trường riêng kiểu Ngày", async () => {
+        const t = (await keap.truong()).filter((f) => f.kieu === "ngay"), sn = t.find((f) => /sinh/i.test(f.name)) || t[0];
+        if (!sn) { toast("Tạo trường riêng Sinh nhật, kiểu Ngày trước đã"); location.hash = "#/tuy-chinh"; return; }
+        return make("Chúc mừng sinh nhật", dfGraph([[1, "nguon-ngay", { truong: sn.key, days: "1", hang_nam: "1" }, 30, 60], [2, "giao-viec", { title: "Chúc mừng sinh nhật", text: "Chào {ten}, chúc bạn sinh nhật vui vẻ! [Quà hoặc ưu đãi nếu có]" }, 270, 60], [3, "ket-thuc", {}, 510, 60]], [[1, 2], [2, 3]]));
+      }],
       ["Tự vẽ từ đầu", "Bảng trống, tự chọn từng bước", () => make("Chiến dịch mới")],
     ];
     const m = modal("Bạn muốn máy tự làm gì?", L.map(([t, d], i) => `<button type="button" class="pick" data-i="${i}"><b>${t}</b><br><span class="muted">${d}</span></button>`).join(""), async () => {}, "Đóng");
@@ -2066,7 +2109,7 @@
         <td><span class="pill ${r.active ? "ok" : ""}">${r.active ? "Đang bật" : "Đang tắt"}</span></td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">Chưa có chiến dịch nào. Bấm "+ Chiến dịch mới".</div>`;
     if (rieng.length) $("#list", main).insertAdjacentHTML("beforeend", `<div class="panel"><h3>Loạt thư chạy riêng, tạo từ trước</h3>${rieng.map((q) => `<p><a href="#/email/${q.id}">${esc(q.name)}</a> <span class="pill ${q.active ? "ok" : ""}">${q.active ? "Đang bật" : "Đang tắt"}</span></p>`).join("")}</div>`);
-    $("#new").addEventListener("click", newCampaign);
+    $("#new").addEventListener("click", newCampaign); keap.dsChienDich(main, rows).catch(console.error);
   }
 
   // Ô "Chèn link" dưới khung soạn thư: link đặt lịch hẹn hoặc trang phễu, chèn vào chỗ con trỏ
@@ -2119,23 +2162,23 @@
 
   async function campaignEdit(id) {
     const main = shell("tu-dong", "Đang tải…");
-    const [cp, seqs, funnelsL, lichL] = await Promise.all([
+    const [cp, seqs, funnelsL, lichL, them] = await Promise.all([
       must(sb.from("td_campaigns").select("*").eq("id", id).single()),
       must(sb.from("td_sequences").select("id, name, active, td_steps(id, delay_hours, deleted_at)").eq("workspace_id", W()).is("deleted_at", null).order("name")),
       must(sb.from("td_funnels").select("slug, name").eq("workspace_id", W()).is("deleted_at", null).order("name")),
       must(sb.from("td_booking_types").select("name, token").eq("workspace_id", W()).eq("active", true).is("deleted_at", null).order("id")),
-      loadDrawflow(),
+      keap.ctxCd(), loadDrawflow(),
     ]);
     const links = [...lichL.map((l) => ({ name: "📅 " + l.name, url: `${SITE}/go/dat-lich/?t=${l.token}` })), ...funnelsL.map((f) => ({ name: "🧲 " + f.name, url: `${SITE}/go/?p=${f.slug}` }))];
     document.body.classList.add("vb-full", "vb-camp");
-    const ctx = { seqs };
-    const pal = (g) => Object.entries(NODES).filter(([, v]) => v.g === g).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="${esc(v.label)}: kéo ra bảng vẽ, hoặc bấm để thêm"><span class="pi">${v.icon}</span> <span class="pl">${esc(v.label)}</span></div>`).join("");
+    const ctx = { seqs, ...them };
+    const pal = (g, hiem = 0) => Object.entries(NODES).filter(([, v]) => v.g === g && !!v.hiem === !!hiem).map(([k, v]) => `<div class="pal-item" draggable="true" data-node="${k}" title="${esc(v.label)}: kéo ra bảng vẽ, hoặc bấm để thêm"><span class="pi">${v.icon}</span> <span class="pl">${esc(v.label)}</span></div>`).join("");
     main.innerHTML = `<a href="#/tu-dong" class="muted">← Chiến dịch</a>
       <div class="head"><input id="cname" class="cname" value="${esc(cp.name)}">
         <div class="row"><span class="muted" id="dirty"></span><button class="btn" id="vers">Bản đã lưu</button><button class="btn primary" id="save">Lưu</button>
           <button class="btn ${cp.active ? "" : "primary"}" id="tog">${cp.active ? "Tắt" : "Bật chạy"}</button><button class="btn danger sm" id="delc">Bỏ vào thùng rác</button></div></div>
       <div class="builder">
-        <aside class="pal"><b>Bắt đầu khi khách…</b>${pal("src")}<b>Thì máy làm…</b>${pal("act")}
+        <aside class="pal"><b>Bắt đầu khi khách…</b>${pal("src")}<b>Thì máy làm…</b>${pal("act")}<details><summary>Việc khác</summary>${pal("act", 1)}</details><b>Đặt ở đâu cũng được</b>${pal("phu")}
           <p class="muted small">Bấm một khối là nó nối ngay sau khối đang chọn. Xoá khối hay dây: bấm chọn rồi nhấn phím Delete.</p></aside>
         <div class="canvas-wrap"><div id="df" class="df"></div>
           <div class="zoom"><button class="btn sm" data-z="in">+</button><button class="btn sm" data-z="out">−</button><button class="btn sm" data-z="reset">100%</button></div></div>
@@ -2146,6 +2189,7 @@
     ed.reroute = false;
     ed.start();
     try { ed.import(cp.graph && cp.graph.drawflow ? cp.graph : { drawflow: { Home: { data: {} } } }); } catch (e) { toast("Sơ đồ cũ lỗi, mở bảng trống", true); }
+    const ai = await keap.trongChienDich(cp.id, el);
     let dirty = false;
     const mark = () => { dirty = true; $("#dirty").textContent = "Chưa lưu"; };
     const refresh = (nid) => {
@@ -2214,9 +2258,19 @@
       const v = NODES[n.name]; const d = n.data || {};
       const field = ([k, label, kind]) => {
         const val = esc(d[k] ?? "");
-        if (kind === "by") return `<label class="f">${label}<select data-k="${k}">${[["nhan", "Có nhãn"], ["mo-thu", "Đã mở thư"], ["bam-link", "Đã bấm link trong thư"], ["diem", "Đủ điểm"]].map(([x, t]) => `<option value="${x}" ${(d[k] || "nhan") === x ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+        const chon = (ds, trong) => `<label class="f">${label}<select data-k="${k}">${trong != null ? `<option value="">${trong}</option>` : ""}${d[k] && !ds.some(([x]) => String(x) === String(d[k])) ? `<option value="${val}" selected>${val}</option>` : ""}${ds.map(([x, t]) => `<option value="${esc(x)}" ${String(d[k] ?? "") === String(x) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+        if (kind === "kieu") return chon([["ngay", "Một ngày cố định"], ["truong", "Một ngày trong hồ sơ khách"]], "Sau một khoảng thời gian");
+        if (kind === "nam") return chon([["0", "Chỉ đúng ngày đó, một lần"]], "Năm nào cũng có (sinh nhật)");
+        if (kind === "muc") return chon([["nhan", "Khách được gắn nhãn"]], "Khách đặt mua hàng");
+        if (kind === "phep") return chon([["chua", "có chứa"], ["tu", "là số, từ"], ["co", "đã điền"]], "là");
+        if (kind === "cot") return chon(them.cots.map((c) => [c.name, c.name]), "Mọi cột"); if (kind === "cot-mo") return chon(them.cots.filter((c) => c.kind === "mo").map((c) => [c.name, c.name]), "Cột đầu tiên");
+        if (kind === "form") return chon(them.forms.map((f) => [f.name, f.name]), "Mọi form"); if (kind === "sp") return chon(them.sp.map((p) => [p.name, p.name]), "Món nào cũng được");
+        if (kind === "tr" || kind === "tr-ngay") { const ds = them.truong.filter((f) => kind === "tr" || f.kieu === "ngay"); return chon(ds.map((f) => [f.key, f.name]), "Chọn…") + (ds.length ? "" : `<p class="muted small">Chưa có trường nào${kind === "tr-ngay" ? " kiểu Ngày" : ""}. <a href="#/tuy-chinh">Tạo ở Tuỳ chỉnh</a>.</p>`); }
+        if (kind === "date" || kind === "time") return `<label class="f">${label}<input data-k="${k}" type="${kind}" value="${val}"></label>`;
+        if (kind === "diem") return `<label class="f">${label}<input data-k="${k}" type="number" min="-1000" max="1000" value="${val}"></label>`;
+        if (kind === "by") return `<label class="f">${label}<select data-k="${k}">${[["nhan", "Có nhãn"], ["mo-thu", "Đã mở thư"], ["bam-link", "Đã bấm link trong thư"], ["diem", "Đủ điểm"], ["mua", "Đã mua hàng"], ["truong", "Trường riêng"], ["co-email", "Nhận được email"], ["chia", "Chia ngẫu nhiên để so hai cách"]].map(([x, t]) => `<option value="${x}" ${(d[k] || "nhan") === x ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
         if (kind === "area") return `<label class="f">${label}<textarea data-k="${k}" rows="8">${val}</textarea></label>`;
-        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${k === "days" ? 365 : k === "hours" ? 23 : k === "amount" ? 10000000000 : 100000}" value="${val}"></label>`;
+        if (kind === "num") return `<label class="f">${label}<input data-k="${k}" type="number" min="0" max="${["days", "truoc", "han"].includes(k) ? 365 : k === "pct" ? 100 : k === "hours" ? 23 : ["amount", "value"].includes(k) ? 10000000000 : 100000}" value="${val}"></label>`;
         if (kind === "seq") return `<label class="f">${label}<select data-k="${k}"><option value="">Chọn chuỗi…</option>${seqs.map((q) => `<option value="${q.id}" ${String(d[k]) === String(q.id) ? "selected" : ""}>${esc(q.name)}</option>`).join("")}</select></label>`;
         if (kind === "funnel") return `<label class="f">${label}<select data-k="${k}"><option value="">Mọi funnel</option>${funnelsL.map((f) => `<option value="${esc(f.slug)}" ${d[k] === f.slug ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`;
         return `<label class="f">${label}<input data-k="${k}" value="${val}"${kind === "nhan" ? " data-nhan1" : ""}></label>`;
@@ -2231,10 +2285,15 @@
             <p class="muted small">Cả loạt thư nằm trong một khối. Khách vào chuỗi rồi đi tiếp ngay sang khối kế, thư vẫn gửi dần theo lịch. Muốn khối kế đợi gửi xong thì đặt thêm Đồng hồ chờ. Mỗi khách chỉ nhận một chuỗi một lần.</p>`;
         })() : ""}
         ${n.name === "re-nhanh" ? `<p class="muted small"><b>Ra trên</b> = đúng, <b>ra dưới</b> = không.${d.by === "mo-thu" || d.by === "bam-link" ? " Tính mọi thư khách nhận từ lúc vào chiến dịch này. Đặt Đồng hồ chờ trước khối này để khách kịp đọc thư." : ""}${d.by === "mo-thu" ? " Số mở thư chỉ gần đúng vì có ứng dụng tự tải ảnh hoặc chặn ảnh; bấm link chắc hơn." : ""}</p>` : ""}
+        ${n.name === "dung-khi" ? `<p class="muted small">Không cần nối dây. Khách nào đạt mục tiêu này thì rời chiến dịch trước bước kế tiếp, không bị nhắc nữa. Với đơn hàng, chỉ tính đơn đặt sau lúc khách vào chiến dịch.</p>` : ""}
+        ${n.name === "ghi-chu" ? `<p class="muted small">Chỉ mình thấy, không ảnh hưởng tới chiến dịch.</p>` : ""}
+        ${n.name === "nguon-lau" || n.name === "nguon-ngay" ? `<p class="muted small">Máy xem một lần mỗi ngày, lúc 8 giờ sáng.${n.name === "nguon-lau" ? " Mỗi lần mua chỉ nhắc một lần. Khách mua cuối từ trước đó lâu hơn nữa thì không tự vào: dùng Danh sách lưu để đưa vào một lượt." : " Khách chưa điền ngày này thì bỏ qua."}</p>` : ""}
+        ${n.name === "cho" && d.kieu === "truong" ? `<p class="muted small">Khách chưa điền ngày này thì đi tiếp luôn, không chờ.</p>` : ""}
         ${n.name === "giao-viec" ? `<p class="muted small">Tới lúc, mục Nhiệm vụ có một dòng kèm lời nhắn này và nút mở Zalo của khách. Dùng được cho khách chỉ có số điện thoại, không có email.</p>` : ""}
         ${n.name === "nguon-da-giao" ? `<p class="muted small">Chạy khi anh bấm "Đã giao" ở mục Đơn hàng. Mỗi đơn chỉ chạy một lần.</p>` : ""}
         ${n.name === "gui-email" ? `${linkPick(links)}<p class="muted small">Chỉ gửi cho khách đã xác nhận nhận email. Thư tự có link huỷ nhận.</p>` : ""}
         ${n.name.startsWith("nhan-") ? `<p class="muted small">Chỉ nhắn được khi khách đã nhắn cho Trang/OA trước (Messenger trong 24 giờ, Zalo trong 48 giờ) và shop đã nối kênh ở mục Kết nối. Không nhắn được thì khách đi tiếp sang khối kế, không bị kẹt.</p>${lateChat(ed.export().drawflow.Home.data, n) ? `<p class="small" style="color:var(--bad)">Khối này chạy sau ít nhất ${waitHours(ed.export().drawflow.Home.data, nid)} giờ, quá khung cho phép, nên chỉ tới được khách vừa nhắn lại. Nên đổi sang khối Gửi email.</p>` : ""}` : ""}`;
+      ai.ve(nid, $("#props"));
       const fo = freeOut(nid), haiRa = (v.out ?? 1) > 1;
       if (fo.length) $("#props").insertAdjacentHTML("beforeend", `<div class="next">${fo.map((o) => `<h4>${haiRa ? (n.name === "thanh-toan" ? (o === "output_1" ? "Khách đã trả thì…" : "Chưa trả thì…") : o === "output_1" ? "Nếu đúng thì…" : "Nếu không thì…") : "Rồi làm gì tiếp?"}</h4><div class="chips">${[["gui-email", "Gửi email"], ["cho", "Chờ"], ["giao-viec", "Nhắc tôi nhắn khách"], ["gan-nhan", "Gắn nhãn"], ["thanh-toan", "Gửi link trả tiền"], ["re-nhanh", "Rẽ nhánh"], ["ket-thuc", "Kết thúc"]].map(([k, t]) => `<button type="button" class="chip" data-nx="${k}" data-o="${o}">${t}</button>`).join("")}</div>`).join("")}</div>`);
       $$("#props [data-nx]").forEach((b) => b.addEventListener("click", () => addAfter(b.dataset.nx, nid, b.dataset.o)));
@@ -2269,7 +2328,7 @@
       $("#props").onchange = (e) => {
         if (e.target.matches("[data-ins]")) return insertLink(e.target, $("#props textarea"));
         $("#props").oninput(e);
-        if (["sequence_id", "by"].includes(e.target.dataset.k)) showProps(nid);
+        if (["sequence_id", "by", "kieu", "phep"].includes(e.target.dataset.k)) showProps(nid);
       };
     }
 
@@ -2291,6 +2350,8 @@
           if (!q.active) return toast(`Chuỗi "${q.name}" đang tắt. Bấm vào khối Gửi loạt thư rồi mở chuỗi để bật trước`, true);
         }
         if (Object.values(data).some((x) => x.name === "giao-viec" && (!x.data?.title || /\[[^\]]+\]/.test(x.data?.text || "")))) return toast("Có khối Nhắc tôi nhắn khách chưa viết xong, còn chỗ trong ngoặc [ ]", true);
+        const thieu = Object.values(data).find((x) => { const q = x.data || {}; return (x.name === "dung-khi" && q.by === "nhan" && !q.tag) || (x.name === "nguon-lau" && !(Number(q.days) > 0)) || (["nguon-ngay", "dat-truong"].includes(x.name) && !q.truong) || (x.name === "cho" && ((q.kieu === "ngay" && !q.ngay) || (q.kieu === "truong" && !q.truong))) || (x.name === "re-nhanh" && q.by === "truong" && !q.truong); });
+        if (thieu) return toast(`Khối "${NODES[thieu.name].label}" chưa điền xong`, true);
         const late = Object.values(data).filter((x) => lateChat(data, x));
         if (late.length && !confirm(`Có ${late.length} khối nhắn Zalo / Messenger đặt sau thời gian chờ quá dài. Zalo chỉ cho nhắn trong 48 giờ, Messenger trong 24 giờ kể từ lúc khách nhắn, nên phần lớn khách sẽ không nhận được. Vẫn bật?`)) return;
         if (!confirm("Bật chiến dịch? Từ giờ khách mới vào khối nguồn sẽ chạy theo sơ đồ. Email chỉ gửi cho người đã xác nhận nhận thư.")) return;
@@ -2644,6 +2705,7 @@
       <div class="panel"><h3>12 tháng</h3>${bars(d.thang || [], (r) => String(r.m).slice(5) + "/" + String(r.m).slice(2, 4))}</div>
       <div class="panel"><h3>Theo funnel</h3>${(d.pheu || []).length ? `<table class="tbl"><thead><tr><th>Funnel</th><th>Số đơn</th><th>Doanh thu</th></tr></thead><tbody>${d.pheu.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.n}</td><td><b>${money(p.v)}</b></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Chưa có đơn đã thanh toán.</p>`}</div>
       <p class="muted small">Chỉ tính đơn đã thanh toán. Dự báo là ước tính, không phải con số chắc chắn.</p>`;
+    await keap.baoCao($("#rp", main)).catch(console.error);
   }
 
   // ===== Mã giảm giá =====
@@ -2719,6 +2781,7 @@
           <input type="datetime-local" id="at"><button type="button" class="btn" id="later">Hẹn giờ</button><button type="button" class="btn primary" id="now">Gửi ngay</button></div>`}
       </form>
       ${b.status === "dang-gui" ? `<button class="btn" id="stop">Dừng gửi</button>` : ""}`;
+    keap.dotGui(b, main);
     const f = $("#bf");
     const hoc = () => f.elements.nhom?.value === "hoc";
     const vals = () => ({ name: f.elements.name.value.trim(), subject: f.elements.subject.value.trim(), body: f.elements.body.value, tags: hoc() ? [HOC] : tagList(f.elements.tags.value), min_score: hoc() ? 0 : Math.max(0, Number(f.elements.min.value) || 0) });
@@ -2958,8 +3021,10 @@
       const rows = await must(sb.from(t).select(cols).eq("workspace_id", W()).not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100));
       return rows.length ? `<h3>${label}</h3><table class="tbl"><tbody>${rows.map((r) => `<tr><td>${show(r)}</td><td class="muted">xoá lúc ${fmtDate(r.deleted_at)}</td><td class="right"><button class="btn sm" data-t="${t}" data-id="${r.id}">Khôi phục</button></td></tr>`).join("")}</tbody></table>` : "";
     }));
+    const kr = await keap.thungRac(); if (kr.length) parts.push(`<h3>Tuỳ chỉnh, danh sách, form, mẫu thư</h3><table class="tbl"><tbody>${kr.map((r) => `<tr><td>${esc(r.name)} <span class="muted">${r.loai}</span></td><td class="muted">xoá lúc ${fmtDate(r.deleted_at)}</td><td class="right"><button class="btn sm" data-kho="${r.id}">Khôi phục</button></td></tr>`).join("")}</tbody></table>`);
     $("#list", main).innerHTML = parts.join("") || `<div class="empty">Thùng rác trống.</div>`;
     $("#list", main).addEventListener("click", async (e) => {
+      if (e.target.dataset.kho) { await keap.kho.lai(Number(e.target.dataset.kho)); toast("Đã khôi phục"); return route(); }
       const b = e.target.closest("[data-t]"); if (!b) return;
       const { error } = await sb.from(b.dataset.t).update({ deleted_at: null }).eq("id", Number(b.dataset.id));
       if (error) return toast(/duplicate|unique/i.test(error.message) ? "Đang có một mục trùng (cùng email hoặc đường dẫn), sửa mục đó trước rồi khôi phục." : error.message, true);
@@ -2969,6 +3034,7 @@
 
   // ===== Chatbot (bot.js, máy chạy bot ở kich-ban.js) =====
   const cuaHangUI = window.CuaHangUI({ $, $$, esc, sb, W, shell, must, toast, money, taiAnh, MODE });
+  const keap = window.KeapUI({ $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, money, fmtDate, cname, pill, state, slugify, MODE, SITE, NODES, STATUS, chonNhan, guiNhom, toCampaign, contacts, taiAnh, fn, plain });
   const botUI = window.BotUI({ url: SB_URL, $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====
