@@ -28,6 +28,7 @@ window.HUONG_DAN_APP = (chu) => {
         ["Khách mua rồi thì thôi nhắc", "Trong bảng vẽ chiến dịch, kéo khối <b>🎯 Dừng khi đạt mục tiêu</b> ra chỗ trống, không cần nối dây. Khách đặt mua, hoặc được gắn nhãn bạn chọn, là rời chiến dịch."],
         ["Nhắc khách lâu chưa mua lại, chúc sinh nhật, xin đánh giá", `Mở <a href="#/tu-dong">Chiến dịch</a>, bấm <b>+ Chiến dịch mới</b>, chọn mẫu cùng tên. Thay chữ trong ngoặc [ ] rồi bấm <b>Bật chạy</b>.`],
         ["Thư sinh nhật theo quẻ Bánh xe cuộc đời", `Mở <a href="#/tu-dong">Chiến dịch</a>, chọn <b>Chúc mừng sinh nhật theo quẻ</b>. Bấm khối Gửi email để sửa chữ quanh lời chúc. {que} là tên quẻ, {loi-chuc} là lời chúc riêng của quẻ đó. Muốn ngừng thì tắt chiến dịch.`],
+        ["Để thư đỡ rơi vào mục Quảng cáo của Gmail", "Thư chúc mừng, hỏi thăm: bấm khối <b>Gửi email</b>, chọn Kiểu thư là <b>Thư riêng</b>. Thư gọn như người viết cho người, đổi lại là không đếm được lượt mở. Gmail vẫn tự quyết định xếp vào đâu."],
         ["Chờ tới đúng giờ, đúng ngày", "Bấm khối <b>Đồng hồ chờ</b>: chọn sau bao nhiêu ngày, một ngày cố định, hoặc một ngày trong hồ sơ khách, rồi chọn giờ đi tiếp."],
         ["Thử hai cách xem cách nào bán tốt hơn", "Thêm khối <b>Rẽ nhánh</b>, chọn <b>Chia ngẫu nhiên để so hai cách</b>. Cuối mỗi nhánh gắn một nhãn khác nhau rồi so ở Danh sách lưu."],
         ["Xem ai đang ở bước nào, cho một người ra", "Mở chiến dịch, số xanh trên khối là số khách đang ở đó. Bấm khối để xem tên và nút <b>Cho ra</b>. Trong hồ sơ khách cũng có, ở mục Email, chiến dịch."],

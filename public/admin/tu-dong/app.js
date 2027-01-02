@@ -1924,7 +1924,7 @@
     "nguon-viec": { g: "src", icon: "☑️", label: "Xong một nhiệm vụ", out: 1, fields: [["match", "Tên nhiệm vụ (trống = mọi)", "text"]] },
     "nguon-xem": { g: "src", icon: "👀", label: "Khách xem trang", out: 1, fields: [["match", "Chữ có trong tên hoặc địa chỉ trang (trống = trang nào cũng tính)", "text"]] },
     "nguon-form": { g: "src", icon: "📞", label: "Lưu form điền hộ", out: 1, fields: [["match", "Form (trống = mọi form)", "form"]] },
-    "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
+    "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"], ["kieu", "Kiểu thư", "kieu-thu"]] },
     "thanh-toan": { g: "act", icon: "💳", label: "Thanh toán (gửi link QR, chờ trả tiền)", in: 1, out: 2, fields: [["product", "Sản phẩm / dịch vụ", "text"], ["amount", "Số tiền (đồng)", "num"], ["days", "Chờ khách trả tối đa (ngày)", "num"]] },
     cho: { g: "act", icon: "⏰", label: "Đồng hồ chờ", in: 1, out: 1, fields: [["kieu", "Chờ tới khi nào", "kieu"], ["days", "Số ngày", "num", (d) => !d.kieu], ["hours", "Số giờ", "num", (d) => !d.kieu], ["ngay", "Ngày", "date", (d) => d.kieu === "ngay"], ["truong", "Ngày nào trong hồ sơ", "tr-ngay", (d) => d.kieu === "truong"], ["truoc", "Trước đó mấy ngày", "num", (d) => d.kieu === "truong"], ["at", "Đi tiếp lúc (giờ Việt Nam, trống là không chọn giờ)", "time"]] },
     "gan-nhan": { g: "act", icon: "➕", label: "Gắn nhãn", in: 1, out: 1, fields: [["tag", "Nhãn", "nhan"]] },
@@ -2263,6 +2263,7 @@
         const val = esc(d[k] ?? "");
         const chon = (ds, trong) => `<label class="f">${label}<select data-k="${k}">${trong != null ? `<option value="">${trong}</option>` : ""}${d[k] && !ds.some(([x]) => String(x) === String(d[k])) ? `<option value="${val}" selected>${val}</option>` : ""}${ds.map(([x, t]) => `<option value="${esc(x)}" ${String(d[k] ?? "") === String(x) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
         if (kind === "kieu") return chon([["ngay", "Một ngày cố định"], ["truong", "Một ngày trong hồ sơ khách"]], "Sau một khoảng thời gian");
+        if (kind === "kieu-thu") return chon([["rieng", "Thư riêng (chúc mừng, hỏi thăm): không đếm lượt mở"]], "Thư thường: có đếm lượt mở, bấm link");
         if (kind === "nam") return chon([["0", "Chỉ đúng ngày đó, một lần"]], "Năm nào cũng có (sinh nhật)");
         if (kind === "muc") return chon([["nhan", "Khách được gắn nhãn"]], "Khách đặt mua hàng");
         if (kind === "phep") return chon([["chua", "có chứa"], ["tu", "là số, từ"], ["co", "đã điền"]], "là");
