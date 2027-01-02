@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Khung thử cỡ điện thoại</title>
+<body style="margin:0;background:#888;display:flex;gap:16px"><script>
+const q=new URLSearchParams(location.search);
+for(const p of q.getAll("p")){if(!/^\/(?!\/)/.test(p))continue;const f=document.createElement("iframe");f.src=p;f.title=p;f.style="width:390px;height:"+(Number(q.get("h"))||900)+"px;border:0;flex:none";document.body.append(f)}
+</script>
