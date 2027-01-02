@@ -1,0 +1,43 @@
+---
+// Mở từ nút trong email gửi quẻ (hàm Supabase "que"). Mọi thứ khách điền nằm sau dấu # nên không gửi lên máy chủ web; bấm nút thì mới giữ.
+import Base from "../layouts/Base.astro";
+import Window from "../components/Window.astro";
+import { SUPABASE_URL } from "../truongxua";
+---
+<Base title="Giữ quẻ của bạn" noindex hreflang={false} chiVi khongDo>
+  <Window title="Quẻ của bạn" icon="note">
+    <section class="gq" data-api={`${SUPABASE_URL}/functions/v1/que/giu`}>
+      <h1>Giữ quẻ của bạn</h1>
+      <p class="gq-msg" role="status">Trang này mở từ nút trong email gửi quẻ.</p>
+      <ul class="gq-ds" hidden></ul>
+      <p class="gq-nut" hidden><button class="btn98 btn98-big" type="button">✔ Giữ quẻ và nhận thư từ Tuấn</button></p>
+      <p class="gq-nho" hidden>Thư nào cũng có nút huỷ. Muốn biết Tuấn giữ gì và dùng làm gì thì xem <a href="/chinh-sach-quyen-rieng/#que">Quyền riêng tư</a>.</p>
+      <p><a href="https://banhxecuocdoi.luuvantuan.com/">Lắc quẻ khác</a></p>
+    </section>
+  </Window>
+</Base>
+<style>
+  .gq h1 { font-size: 1.3rem; margin: 0 0 14px; }
+  .gq [hidden] { display: none !important; }
+  .gq-msg { font-size: 1.1rem; }
+</style>
+<script>
+  const o = document.querySelector<HTMLElement>(".gq")!, $ = <T extends HTMLElement>(s: string) => o.querySelector<T>(s)!, msg = $(".gq-msg"), nut = $<HTMLButtonElement>(".gq-nut button");
+  const the = location.hash.slice(1), an = (x: boolean) => { for (const s of [".gq-ds", ".gq-nut", ".gq-nho"]) $(s).hidden = x; };
+  if (the) {
+    try {
+      const [email, ten, sinh] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(the.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+      $(".gq-ds").replaceChildren(...[["Tên", ten], ["Email", email], ["Ngày sinh", sinh && sinh.split("-").reverse().join("/")]].filter((x) => x[1]).map(([a, b]) => { const l = document.createElement("li"); l.textContent = `${a}: ${b}`; return l; }));
+      msg.textContent = "Bấm nút dưới đây thì Tuấn giữ quẻ của bạn cùng những điều này, để viết riêng cho bạn vào những dịp đáng nhớ."; an(false);
+    } catch { msg.textContent = "Link không đúng hoặc bị thiếu một đoạn. Bạn mở lại từ nút trong email nhé."; }
+  }
+  nut.addEventListener("click", async () => {
+    nut.disabled = true;
+    try {
+      const r = await fetch(o.dataset.api!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: the }) });
+      if (r.ok) { msg.textContent = "✔ Xong rồi. Tuấn đã giữ quẻ của bạn. Hẹn gặp bạn vào một ngày đẹp trời."; an(true); history.replaceState(null, "", location.pathname); }
+      else msg.textContent = r.status === 404 ? "Link này đã quá 30 ngày hoặc không đúng. Bạn lắc quẻ khác rồi gửi lại nhé." : "Máy chủ đang bận, bạn bấm lại sau một lúc nhé.";
+    } catch { msg.textContent = "Không kết nối được, bạn thử lại sau một lúc nhé."; }
+    nut.disabled = false;
+  });
+</script>
