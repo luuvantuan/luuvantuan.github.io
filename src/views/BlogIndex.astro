@@ -12,7 +12,7 @@ const posts = await getPosts();
 const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
 ---
 <Base title={T[lang].nav.blog} description={t.blog.description} noindex={!posts.length}>
-  <Window title={t.nav.blog} icon="notebook">
+  <Window title={t.nav.blog} icon="blog">
   <section class="intro">
     <h1>{t.nav.blog}</h1>
     <p>{t.blog.intro(posts.length)}</p>

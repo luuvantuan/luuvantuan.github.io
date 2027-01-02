@@ -84,8 +84,8 @@ const oCuaLink = (u: string) => u.startsWith(HOC) ? "truong-xua" :
   oTuViet.find((k) => k.loai && [linkTrang(k), `/#${duongO(k)}`, `/${duongO(k)}/`, `/${duongO(k)}`].includes(u))?.id ?? (
   u === "/sos/" || u === "/#sos" ? "sos" : u === "/" || u.startsWith("/blog") ? "bai-viet" : u === "/#choi-game" || u === "/#goc-tuoi-tho" ? "tuoi-tho" : u.startsWith(SHOP_URL) ? "cua-hang" : u.startsWith("/#") ? u.slice(2) : "");
 const MAC_DINH: Record<string, [string, string]> = {
-  sos: ["SOS", "sos"], "bai-viet": [r.posts, "notebook"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
-  "luu-but": [x.gb, "letter"], "truong-xua": [x.schools, "bag"], "cua-hang": [SHOP[lang].title, "shop"],
+  sos: ["SOS", "sos"], "bai-viet": [r.posts, "blog"], "ho-so": [x.profile, "letter"], album: [x.album, "camera"], "tuoi-tho": [r.toys, "game"],
+  "luu-but": [x.gb, "luubut"], "truong-xua": [x.schools, "bag"], "cua-hang": [SHOP[lang].title, "shop"],
 };
 const coGi = (id: string) => id !== "gioi-thieu" && (id !== "ho-so" || hoso9x.profile.length > 0) && (id !== "album" || hoso9x.album.length > 0);
 const idO = [...Object.keys(MAC_DINH), ...cacKhoi(true).map((k) => k.id), ...((trangChu.khoi as { id: string }[]).map((k) => k.id))];
@@ -110,7 +110,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
     <nav class="desk-icons" aria-label={t.nav.main}>
       {icons.map((i) => (
         <a class="desk-icon" href={i.href} target={i.external ? "_blank" : "_self"} rel={i.external ? "noopener" : undefined}>
-          <Icon icon={i.icon} size={40} />
+          <Icon icon={i.icon} size={48} />
           <span data-nosnippet>{i.text}</span>
         </a>
       ))}
@@ -145,7 +145,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           );
           case "bai-viet": return (
           years.length > 0 && (
-            <Window title={k.ten || r.posts} id="bai-viet" icon={k.icon || "notebook"} class="posts-win" the="h2">
+            <Window title={k.ten || r.posts} id="bai-viet" icon={k.icon || "blog"} class="posts-win" the="h2">
               {years.map((year) => (
                 <>
                   <h2 class="year">{year}</h2>
@@ -158,7 +158,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           case "ho-so":
           case "album": return <Profile9x lang={lang} phan={k.id} ten={k.ten} icon={k.icon} />;
           case "tuoi-tho": return (
-          <Window title={k.ten || r.toys} icon={k.icon || "cassette"} paper={false} id="goc-tuoi-tho" the="h2">
+          <Window title={k.ten || r.toys} icon={k.icon || "game"} paper={false} id="goc-tuoi-tho" the="h2">
             <Toys gameName={x.game} tankName={x.tank} snakeName={x.snake} quanName={QUAN[lang].name} />
             <BrickGame lang={lang} />
             <TankGame lang={lang} />
@@ -170,7 +170,7 @@ const schools = hoso9x.schools as { name: string; years?: string; note?: string 
           </Window>
           );
           case "luu-but": return (
-          <Window title={k.ten || x.gb} icon={k.icon || "letter"} id="luu-but" the="h2">
+          <Window title={k.ten || x.gb} icon={k.icon || "luubut"} id="luu-but" the="h2">
             <Guestbook lang={lang} />
             <TrangRieng k={k} />
           </Window>

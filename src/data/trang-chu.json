@@ -32,14 +32,14 @@
       "duongPhu": "luubut",
       "anh": "/images/chia-se-luu-but.png",
       "capNhat": "2027-01-01",
-      "icon": "notebook"
+      "icon": "luubut"
     },
     {
       "id": "o-thuminh2027",
       "loai": "tu-viet",
       "ten": "Thư gửi chính mình",
       "tro": "thu-minh",
-      "icon": "letter",
+      "icon": "thubay",
       "chu": "Viết vài dòng cho mình của năm sau. Đúng ngày bạn hẹn, lá thư sẽ về email của bạn.",
       "duong": "thu-gui-chinh-minh",
       "duongPhu": "thu-gui-tuong-lai, thuguichinhminh",

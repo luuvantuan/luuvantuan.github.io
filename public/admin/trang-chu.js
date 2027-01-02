@@ -15,7 +15,6 @@ window.TrangChuUI = (h) => {
     "tuoi-tho": ["Góc tuổi thơ", `Trò chơi, thú cưng, máy cát-xét. Danh sách nhạc của băng cát-xét ở dưới: link SoundCloud chính chủ, hoặc bài trong <a href="#/media">Thư viện Media</a> (mở bài, bấm Cho vào băng cát-xét).`], "luu-but": ["Lưu bút", `Duyệt lời nhắn ở <a href="#/luu-but">Lưu bút</a>.`],
     "truong-xua": ["Trường xưa", "Danh sách trường và lời mời học cùng.", true], "cua-hang": ["Cửa hàng", "Lời mời vào shop. Món hàng sửa ở Tự động hoá → Sản phẩm.", true],
   };
-  const ICON = [["note", "Tờ ghi chú"], ["letter", "Lá thư"], ["notebook", "Quyển vở"], ["bag", "Cặp sách"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh"], ["cassette", "Băng cát-xét"], ["game", "Trò chơi"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"], ["lamp", "Đèn dầu"], ["sos", "Phao cứu sinh"]];
   // Danh sách con: [file, khoá, tên một dòng, các cột]
   const DS = {
     sos: ["sos", "so", "số khẩn cấp", [["so", "Số gọi", "114"], ["ten", "Tên"], ["khi", "Gọi khi nào"]]],
@@ -30,9 +29,8 @@ window.TrangChuUI = (h) => {
   const tenO = (k) => (CO[k.id] ? k.ten || CO[k.id][0] : k.ten || "Ô mới chưa đặt tên"), doi = () => Object.keys(FILE).filter((f) => ra(f) !== moc[f]);
   const laMa = (s) => /^\s*<(!doctype|!--|[a-z][\w-]*[\s/>])/i.test(s || "");
   // Hình mặc định của ô có sẵn (đúng với src/views/Home.astro)
-  const MAC_DINH = { sos: "sos", "gioi-thieu": "lamp", "bai-viet": "notebook", "ho-so": "letter", album: "camera", "tuoi-tho": "cassette", "luu-but": "letter", "truong-xua": "bag", "cua-hang": "shop" };
-  const oHinh = (k) => { const rieng = (k.icon || "").startsWith("/"), chon = rieng ? "anh" : k.icon || (CO[k.id] ? "" : "note");
-    return `<div class="tc-hang"><label class="tc-f">Hình nhỏ<select class="input" data-k="icon">${CO[k.id] ? `<option value="">Mặc định (${ICON.find(([v]) => v === MAC_DINH[k.id])?.[1] || "có sẵn"})</option>` : ""}${rieng ? `<option value="${esc(k.icon)}" selected>Ảnh của anh</option>` : ""}${ICON.map(([v, t]) => `<option value="${v}" ${chon === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>${rieng ? `<img src="${esc(mediaSrc(k.icon))}" alt="" width="40" height="40" style="object-fit:contain">` : ""}<button type="button" class="btn small" data-hinh>Tải hình của mình</button></div>`; };
+  const MAC_DINH = { sos: "sos", "gioi-thieu": "lamp", "bai-viet": "blog", "ho-so": "letter", album: "camera", "tuoi-tho": "game", "luu-but": "luubut", "truong-xua": "bag", "cua-hang": "shop" };
+  const oHinh = (k) => `<div class="tc-f">Hình nhỏ${window.chonHinh({ chon: k.icon || (CO[k.id] ? "" : "note"), thuoc: 'data-k="icon"', macDinh: CO[k.id] ? MAC_DINH[k.id] : null, anh: (k.icon || "").startsWith("/") ? mediaSrc(k.icon) : "" })}</div>`;
   // Giống slugify ở src/duong.ts. Lưu lần đầu là chốt đường dẫn, sau này đổi tên ô thì link cũ vẫn chạy.
   const duongTu = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   // Ô có sẵn có trang riêng, giống TRANG_RIENG ở src/trang-chu.ts

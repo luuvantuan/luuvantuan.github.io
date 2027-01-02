@@ -10,6 +10,8 @@ export const RETRO: Record<Lang, { toys: string; online: string; visits: string;
   es: { toys: "Rincón de la infancia", online: "en línea", visits: "Tus visitas", feed: "Alimentar a la mascota", posts: "Artículos" },
 };
 
+import { HINH_NHO, MAU_HINH } from "./hinh-nho";
+
 export type PixelArt = { rows: string[]; colors: Record<string, string> };
 
 export const ICONS: Record<string, PixelArt> = {
@@ -55,28 +57,6 @@ export const ICONS: Record<string, PixelArt> = {
       "GRWWWWWWWWWR....",
       ".RRRRRRRRRRR....",
       "................",
-    ],
-  },
-  // Phao cứu sinh: SOS
-  sos: {
-    colors: { R: "#d6262b", W: "#ffffff", K: "#5f0b0b" },
-    rows: [
-      ".....KKKKKK.....",
-      "...KKWWRRWWKK...",
-      "..KWWWRRRRWWWK..",
-      ".KWWWRRRRRRWWWK.",
-      ".KRRWWKKKKWWRRK.",
-      "KWRRRK....KRRRWK",
-      "KRRRK......KRRRK",
-      "KRRWK......KWRRK",
-      "KRRWK......KWRRK",
-      "KRRRK......KRRRK",
-      "KWRRRK....KRRRWK",
-      ".KRRWWKKKKWWRRK.",
-      ".KWWWRRRRRRWWWK.",
-      "..KWWWRRRRWWWK..",
-      "...KKWWRRWWKK...",
-      ".....KKKKKK.....",
     ],
   },
   // Đĩa mềm: phần mềm
@@ -233,28 +213,6 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
-  // Máy chơi game cầm tay: trò chơi
-  game: {
-    colors: { K: "#3b3b3b", Y: "#f2c230", S: "#a7b58b", D: "#5c6b45", R: "#d6262b", B: "#2e7d32" },
-    rows: [
-      "................",
-      "...KKKKKKKKKK...",
-      "...KYYYYYYYYK...",
-      "...KYKKKKKKYK...",
-      "...KYKSSSSKYK...",
-      "...KYKSDSSKYK...",
-      "...KYKSDDSKYK...",
-      "...KYKKKKKKYK...",
-      "...KYYYYYYYYK...",
-      "...KYKYYYYRYK...",
-      "...KKKKYYRYYK...",
-      "...KYKYYYYYBK...",
-      "...KYYYYYYBYK...",
-      "...KYYYYYYYYK...",
-      "...KKKKKKKKKK...",
-      "................",
-    ],
-  },
   // Hai bạn nắm tay: kết bạn
   friends: {
     colors: { K: "#2a1d14", S: "#f1c79b", W: "#fbfbf6", R: "#d6262b", B: "#2c4fa3" },
@@ -277,18 +235,25 @@ export const ICONS: Record<string, PixelArt> = {
       "................",
     ],
   },
+  // Bộ hình 24×24 (src/hinh-nho.ts), có cả sos và game
+  ...Object.fromEntries(Object.entries(HINH_NHO).map(([k, [, rows]]) => [k, { colors: MAU_HINH, rows }])),
 };
+/** Mọi hình để chọn trong Quản trị, kèm tên: bộ mới trước, hình cũ sau. */
+export const TEN_HINH: [string, string][] = [
+  ...Object.entries(HINH_NHO).map(([k, [ten]]) => [k, ten] as [string, string]),
+  ["lamp", "Đèn dầu"], ["notebook", "Quyển vở"], ["letter", "Lá thư"], ["bag", "Túi cười"], ["shop", "Cửa hàng"], ["camera", "Máy ảnh phim"], ["cassette", "Băng cát-xét"], ["note", "Nốt nhạc"], ["friends", "Bạn bè"], ["floppy", "Đĩa mềm"],
+];
 
 /** Chọn hình cho một link trong menu (theo địa chỉ). */
 export function iconFor(url: string): string {
   if (/^https:\/\/(hoc|truongxua)\.luuvantuan\.com/.test(url)) return "bag";
   // Các mục trên trang chủ (menu "/#...")
   if (url === "/sos/") return "sos";
-  if (url === "/#luu-but" || url === "/luu-but/") return "letter";
+  if (url === "/#luu-but" || url === "/luu-but/") return "luubut";
   if (url === "/#choi-game" || url === "/game-tuoi-tho/") return "game";
   if (url === "/#truong-xua" || url === "/hoc-truc-tuyen/") return "bag";
   if (url.startsWith("/#")) return "letter";
-  if (url === "/" || url.startsWith("/blog")) return "notebook";
+  if (url === "/" || url.startsWith("/blog")) return "blog";
   if (url.startsWith("/")) return "floppy";
   if (/youtube|youtu\.be/i.test(url)) return "cassette";
   if (/shop|shopee/i.test(url)) return "shop";
