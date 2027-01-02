@@ -5,7 +5,7 @@
 // Không cần Secret mới: dùng bộ AWS_SES_*, SES_FROM đã có.
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 import { db } from "../_shared/common.ts";
-import { hoSo, kiem, moKhoa, NHAN, SITE, thuQue, type Don, type Que } from "./xu-ly.ts";
+import { hoSo, kiem, moKhoa, NHAN, SITE, thuCu, thuQue, type Que } from "./xu-ly.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 // Ô Bánh xe chạy trong khung riêng (origin "null") nên mở cho mọi nơi; hàm không dùng cookie hay đăng nhập
@@ -48,20 +48,21 @@ async function gui(x: Record<string, unknown>, ip: string) {
 }
 
 async function giu(x: Record<string, unknown>) {
-  const d: Don | null = await (await moKhoa(env("SUPABASE_SERVICE_ROLE_KEY"))).docThe(String(x.t ?? ""));
+  const d = await (await moKhoa(env("SUPABASE_SERVICE_ROLE_KEY"))).docThe(String(x.t ?? ""));
   if (!d) return ra(404, { error: "link" });
   const q = await docQue(d.que), ws = await shop(), nay = new Date().toISOString(), rieng = hoSo(d, q);
   const tim = async () => can(await db().from("td_contacts").select("id, name, status, tags, meta").eq("workspace_id", ws).ilike("email", d.email.replace(/[\\%_]/g, (c) => "\\" + c)).maybeSingle());
   let c = await tim();
   if (!c) {
-    const r = await db().from("td_contacts").insert({ workspace_id: ws, email: d.email, name: d.ten || null, status: "dang-nhan", tags: [NHAN], source: NHAN, consent_at: nay, confirmed_at: nay, meta: { rieng } });
+    const r = await db().from("td_contacts").insert({ workspace_id: ws, email: d.email, name: d.ten || null, status: "dang-nhan", tags: [NHAN], source: NHAN, consent_at: nay, confirmed_at: nay, meta: { rieng, que_luc: d.luc } });
     if (!r.error) return ra(200, { ok: true });
     if (r.error.code !== "23505") throw new Error("db: " + r.error.message);
     c = await tim(); // vừa có người khác ghi cùng email
   }
+  if (thuCu(d.luc, c!.meta)) return ra(409, { error: "cu" });
   // Bấm trong email là đồng ý nhận thư, kể cả người từng huỷ, giống luật của app Tự động
   can(await db().from("td_contacts").update({
-    deleted_at: null, tags: Array.from(new Set([...(c!.tags ?? []), NHAN])), meta: { ...(c!.meta ?? {}), rieng: { ...(c!.meta?.rieng ?? {}), ...rieng } },
+    deleted_at: null, tags: Array.from(new Set([...(c!.tags ?? []), NHAN])), meta: { ...(c!.meta ?? {}), que_luc: d.luc, rieng: { ...(c!.meta?.rieng ?? {}), ...rieng } },
     ...(d.ten && !c!.name ? { name: d.ten } : {}), ...(c!.status !== "dang-nhan" ? { status: "dang-nhan", consent_at: nay, confirmed_at: nay, unsub_at: null } : {}),
   }).eq("id", c!.id));
   return ra(200, { ok: true });
