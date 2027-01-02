@@ -7,7 +7,7 @@ import type { Lang } from "./i18n";
 export const MON = ["mau", "nghe", "cham", "so", "doc"] as const;
 
 // true: chỉ ai mở trang kèm ?hieu-ung=thu mới thấy (xem thử trên web thật trước khi mở cho mọi người).
-const DANG_THU = true;
+const DANG_THU = false;
 
 /** Chạy trong <head> trước khi vẽ trang để không nháy: data-tre = các món đang bật, data-tre-dong = máy cho phép chuyển động, data-tre-em = trang cần yên. */
 export function maDau(tat: string[], em: boolean): string {
