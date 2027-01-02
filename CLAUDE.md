@@ -35,7 +35,9 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 - **Ảnh:** chỉ ảnh của anh hoặc ảnh giấy phép tự do (Unsplash, Pexels, Wikimedia).
 - **Quyền duyệt lưu bút** kiểm ở Supabase (RLS + hàm `public.is_admin()`), không dựa vào việc ẩn nút trên trang. Trang công khai chỉ dùng publishable key; không bao giờ đưa service_role key vào mã chạy trên trình duyệt.
 
-## Tình hình hiện tại (cập nhật 30/12/2026)
+## Tình hình hiện tại (cập nhật 02/01/2027)
+
+- **App Tự động, tính năng kiểu Keap (02/01/2027):** `public/admin/tu-dong/keap.js` (danh sách lưu, trường riêng, bộ thao tác, form điền hộ, mẫu thư, báo cáo mua lại, xếp lại trang Hôm nay), đã lên web, thử bằng dữ liệu giả. Nút Ảnh, Nút bấm trong thư chỉ hiện khi hàm gửi thư bản mới được đưa lên. Chi tiết ở CLAUDE.md và `docs/doi-chieu-keap.md` của repo tu-dong. Sửa `keap.js` thì tăng `?v=` ở cả `public/admin/tu-dong/index.html` và `public/app/index.html`.
 
 ### Tự làm không cần Claude (25/12/2026)
 - **Quản trị → Trang chủ** (`public/admin/trang-chu.js`, dữ liệu `src/data/trang-chu.json`, đọc ở `src/trang-chu.ts`, `src/views/Home.astro`, ô tự viết `src/components/TuViet.astro`): kéo ⠿ đổi chỗ, ẩn hiện, đổi tên và lời mời, thêm ô Chữ/Ảnh/Video/Nút/Mã HTML (nội dung mở đầu bằng thẻ là HTML, chạy trong iframe `MaHtml.astro`; **không** thêm `allow-same-origin` vào sandbox vì token Quản trị nằm trên máy), đổi hình nhỏ từng ô và từng nút menu (hình pixel hoặc ảnh tải lên, `Icon.astro`), nhân bản, xoá và khôi phục; sửa luôn Hồ sơ 9x, Trường xưa, Album (`hoso9x.json`) và nhạc (`cat-xet.json`). Thêm ô có sẵn mới trong mã thì thêm vào `CO_SAN` và `CO`.
