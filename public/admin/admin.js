@@ -662,9 +662,9 @@
 
   // Thư gửi chính mình bị hộp thư của khách trả về: ngày, lý do, nút Gửi lại. Không có email hay lời thư của khách.
   const TRA = {
-    hong: "Hộp thư này không còn hoặc từ chối nhận. Gửi lại thường vẫn bị trả về.",
+    hong: "Hộp thư này không còn hoặc từ chối nhận. Amazon cũng chặn địa chỉ này, nên gửi lại thường vẫn bị trả về.",
     day: "Hộp thư của khách đang đầy. Chờ vài ngày rồi gửi lại.",
-    chan: "Amazon đang chặn địa chỉ này vì từng trả thư về. Bấm Gửi lại thì máy gỡ chặn rồi gửi.",
+    chan: "Amazon đang chặn địa chỉ này vì từng trả thư về, nên gửi lại chưa tới được. Muốn gửi thì gỡ địa chỉ khỏi Suppression list trong Amazon SES trước.",
     tam: "Hộp thư báo lại một lỗi tạm thời, có khi chỉ là thư trả lời tự động và lá thư đã tới. Gửi lại thì khách có thể nhận hai lá.",
   };
   async function thuTraVe() {
