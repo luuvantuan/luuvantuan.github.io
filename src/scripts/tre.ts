@@ -130,14 +130,22 @@ function thaNghe() {
   const dat = (v: number, ms = 0) => { x = v; b.style.transitionDuration = `${ms}ms`; b.style.setProperty("--x", `${Math.round(v)}px`); };
   /** Chỗ nghé đang đứng thật, kể cả khi đang đi giữa chừng. */
   const dangO = () => b.getBoundingClientRect().left - san.getBoundingClientRect().left;
+  /** Lời nằm ngang cạnh nghé để không che chữ bên trên, luôn trọn trong sàn: bên phải hết chỗ thì sang trái. */
+  function datNoi() {
+    if (!noi) return;
+    const p = Math.min(dangO(), toi()), rong = noi.offsetWidth, het = san.clientWidth - rong, tran = p + 66 > het && p - 6 > san.clientWidth - p - 66;
+    noi.classList.toggle("phai", tran);
+    noi.style.left = `${Math.max(0, Math.min(het, tran ? p - rong - 6 : p + 66))}px`;
+  }
+  // Phông chữ tải xong làm lời rộng ra, hay xoay máy, thì xếp lại
+  const canh = "ResizeObserver" in window ? new ResizeObserver(datNoi) : null;
+  canh?.observe(san);
   function noiGi(chu: string, lan: number, lau: number) {
-    noi?.remove(); clearTimeout(henNoi);
+    if (noi) { canh?.unobserve(noi); noi.remove(); } clearTimeout(henNoi);
     noi = them("span", "tre-noi", san); noi.setAttribute("aria-hidden", "true"); noi.textContent = chu;
     if (lan > 1) { const e = document.createElement("em"); e.textContent = `×${lan}`; noi.append(e); }
-    const p = dangO(), rong = noi.offsetWidth, tran = p + 66 + rong > san.clientWidth; // lời nằm ngang cạnh nghé để không che chữ bên trên; gần mép phải thì quay sang trái
-    noi.classList.toggle("phai", tran);
-    noi.style.left = `${Math.max(0, tran ? p - rong - 6 : p + 66)}px`;
-    henNoi = window.setTimeout(() => { noi?.remove(); noi = null; n = 0; delete b.dataset.mat; if (!b.classList.contains("di")) nghi(600); }, lau);
+    datNoi(); canh?.observe(noi);
+    henNoi = window.setTimeout(() => { if (noi) { canh?.unobserve(noi); noi.remove(); } noi = null; n = 0; delete b.dataset.mat; if (!b.classList.contains("di")) nghi(600); }, lau);
   }
   const nghi = (ms: number) => { clearTimeout(hen); hen = window.setTimeout(buoc, ms); };
   function buoc() {
@@ -160,11 +168,11 @@ function thaNghe() {
   });
   new IntersectionObserver(([e]) => { thay = e.isIntersecting; }).observe(san);
   addEventListener("resize", () => { if (x > toi()) { dung(); dat(toi()); } });
-  dat(Math.min(toi() * 0.55, 340));
   // Chào một câu hợp với trang, mỗi trang một lần trong phiên
   const moi = Number(localStorage.getItem("visits") || 1) < 2;
   const cau = $(".hero98") ? (moi ? s.chao : s.laiGhe) : $(".toys, .quan-dlg") ? s.choi : $(".gb") ? s.but : $("article .prose") || $(".year") ? s.doc : /hoc-truc-tuyen/.test(duong) ? s.hoc : "";
   let da = false; try { da = !!sessionStorage.getItem("nghe:" + duong); sessionStorage.setItem("nghe:" + duong, "1"); } catch { /* không sao */ }
+  dat(cau && !da && san.clientWidth < 520 ? 0 : Math.min(toi() * 0.55, 340)); // màn hẹp: đứng mép trái cho đủ chỗ câu chào
   if (cau && !da) setTimeout(() => { if (!noi && co("nghe")) noiGi(cau, 1, 3600); }, 900);
   nghi(cau && !da ? 5000 : 1200);
 }
