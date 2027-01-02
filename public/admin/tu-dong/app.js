@@ -248,13 +248,13 @@
     ["Của tôi", [["", "Hôm nay"], ["viec", "Nhiệm vụ"], ["lich", "Lịch hẹn"], ["hop-thu", "Hộp thư"], ["huong-dan", "Hướng dẫn"]]],
     ["CRM", [["khach", "Danh bạ"], ["danh-sach", "Danh sách lưu"], ["form", "Form điền hộ"], ["chot-don", "Chốt đơn"], ["ctv", "Cộng tác viên"]]],
     ["Marketing", [["tu-dong", "Chiến dịch"], ["pheu", "Funnel"], ["hang-loat", "Gửi hàng loạt"], ["bot", "Chatbot"], ["mau", "Thư viện mẫu"]]],
-    ["Bán hàng", [["don", "Đơn hàng"], ["san-pham", "Sản phẩm"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
+    ["Bán hàng", [["don", "Đơn hàng"], ["dinh-ky", "Đơn định kỳ"], ["san-pham", "Sản phẩm"], ["bao-gia", "Báo giá"], ["ma-giam-gia", "Mã giảm giá"], ["bao-cao", "Báo cáo"]]],
     ["Quản trị", [["cai-dat", "Cài đặt shop"], ["tuy-chinh", "Tuỳ chỉnh"], ["ket-noi", "Kết nối"], ["tai-khoan", "Tài khoản"], ["thung-rac", "Thùng rác"]]],
   ];
   // Anh thôi cho thuê phần mềm (24/12/2026): ẩn mọi thứ dành cho khách thuê. Đổi thành true là hiện lại.
   const CHO_THUE = false;
   const OWNER_NAV = [["nen-tang", "Khách thuê"], ["ho-tro", "Hỗ trợ khách"]];
-  const RIENG_ANH = ["danh-sach", "form", "tuy-chinh"]; // keap.js, chỉ có ở trang của anh
+  const RIENG_ANH = ["danh-sach", "form", "tuy-chinh", "dinh-ky"]; // keap.js, chỉ có ở trang của anh
   const navGoc = () => {
     const goc = keap.co() ? NAV : NAV.map((g) => [g[0], g[1].filter((x) => !RIENG_ANH.includes(x[0]))]);
     return state.isOwner && CHO_THUE ? goc.map((g) => (g[0] === "Quản trị" ? [g[0], [...g[1], ...OWNER_NAV]] : g)) : goc;
@@ -409,7 +409,7 @@
   function route() {
     document.body.classList.remove("vb-full", "vb-camp");
     const [, a = "", b = "", c = ""] = location.hash.split("?")[0].split("/");
-    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": b === "trang" && ["chu-nen-tang"].includes(state.ws?.plan) ? () => cuaHangUI.trang() : products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false), "danh-sach": () => keap.danhSach(b), form: () => keap.formUI(b), "tuy-chinh": () => keap.tuyChinh(b) }[a] || overview;
+    const go = { "": overview, pheu: b ? () => funnelEdit(b, c) : funnels, "so-do": b ? () => funnelMap(b) : funnels, khach: b ? () => contactView(b) : contacts, email: b ? () => seqEdit(b) : sequences, bot: () => botUI.bot(b), "tu-dong": b ? () => campaignEdit(b) : campaigns, don: orders, "san-pham": b === "trang" && ["chu-nen-tang"].includes(state.ws?.plan) ? () => cuaHangUI.trang() : products, "cai-dat": settings, "bao-cao": report, "hang-loat": b ? () => bcEdit(b) : broadcasts, "ket-noi": connections, "gia-han": renewPage, "ma-giam-gia": coupons, "chot-don": deals, viec: tasks, "hop-thu": () => inbox(b), "bao-gia": b ? () => quoteEdit(b) : quotes, ctv: affiliates, lich: bookings, "tai-khoan": account, "thung-rac": trash, mau: b ? () => templateView(b) : templates, "huong-dan": guide, "nen-tang": state.isOwner ? platform : overview, "ho-tro": state.isOwner ? supportDesk : overview, "mat-khau": async () => changePassword(false), "danh-sach": () => keap.danhSach(b), form: () => keap.formUI(b), "dinh-ky": () => keap.dinhKy(), "tuy-chinh": () => keap.tuyChinh(b) }[a] || overview;
     go().catch((e) => { console.error(e); });
   }
 
@@ -1922,6 +1922,7 @@
     "nguon-ngay": { g: "src", icon: "🎂", label: "Tới ngày trong hồ sơ", out: 1, fields: [["truong", "Ngày nào", "tr-ngay"], ["days", "Báo trước mấy ngày", "num"], ["hang_nam", "Lặp lại", "nam"]] },
     "nguon-cot": { g: "src", icon: "🗂️", label: "Thẻ sang cột chốt đơn", out: 1, fields: [["match", "Cột (trống = mọi cột)", "cot"]] },
     "nguon-viec": { g: "src", icon: "☑️", label: "Xong một nhiệm vụ", out: 1, fields: [["match", "Tên nhiệm vụ (trống = mọi)", "text"]] },
+    "nguon-xem": { g: "src", icon: "👀", label: "Khách xem trang", out: 1, fields: [["match", "Chữ có trong tên hoặc địa chỉ trang (trống = trang nào cũng tính)", "text"]] },
     "nguon-form": { g: "src", icon: "📞", label: "Lưu form điền hộ", out: 1, fields: [["match", "Form (trống = mọi form)", "form"]] },
     "gui-email": { g: "act", icon: "✉️", label: "Gửi email", in: 1, out: 1, fields: [["subject", "Tiêu đề", "text"], ["body", "Nội dung (gõ {ten} để chèn tên)", "area"]] },
     "thanh-toan": { g: "act", icon: "💳", label: "Thanh toán (gửi link QR, chờ trả tiền)", in: 1, out: 2, fields: [["product", "Sản phẩm / dịch vụ", "text"], ["amount", "Số tiền (đồng)", "num"], ["days", "Chờ khách trả tối đa (ngày)", "num"]] },
@@ -1953,7 +1954,7 @@
       case "nguon-pheu": return d.match ? "Funnel " + d.match : "Mọi funnel";
       case "nguon-lau": return Number(d.days) ? `${d.days} ngày chưa mua lại` : "Chưa đặt số ngày";
       case "nguon-ngay": return d.truong ? `${tenTr(ctx, d.truong)}${Number(d.days) ? `, trước ${d.days} ngày` : ""}` : "Chưa chọn ngày";
-      case "nguon-cot": return d.match || "Mọi cột"; case "nguon-viec": return d.match || "Mọi nhiệm vụ"; case "nguon-form": return d.match || "Mọi form";
+      case "nguon-cot": return d.match || "Mọi cột"; case "nguon-viec": return d.match || "Mọi nhiệm vụ"; case "nguon-form": return d.match || "Mọi form"; case "nguon-xem": return d.match ? `Trang có chữ "${d.match}"` : "Trang nào cũng tính";
       case "dat-truong": return d.truong ? `${tenTr(ctx, d.truong)}: ${d.gt === "{hom-nay}" ? "ngày hôm đó" : d.gt || "(xoá trống)"}` : "Chưa chọn trường";
       case "cong-diem": return Number(d.diem) ? `${Number(d.diem) > 0 ? "+" : ""}${Number(d.diem)} điểm` : "Chưa điền số điểm";
       case "ghi-chu-khach": case "ghi-chu": return d.text || "Chưa viết gì"; case "tao-co-hoi": return d.title || "Theo {ten}";
@@ -2061,6 +2062,8 @@
       ["Nhắc khách lâu chưa mua lại", "60 ngày từ lần mua cuối mà chưa quay lại thì nhắc anh nhắn một câu, một tuần sau nhắc lần nữa", () => make("Khách lâu chưa quay lại", dfGraph([
         [1, "nguon-lau", { days: "60" }, 30, 60], [2, "giao-viec", { title: "Hỏi thăm khách cũ", text: "Chào {ten}, lâu rồi chưa thấy bạn ghé. [Lời hỏi thăm hoặc hàng mới về]" }, 270, 60],
         [3, "cho", { days: "7", hours: "0", at: "09:00" }, 510, 60], [4, "giao-viec", { title: "Nhắn khách cũ lần hai", text: "Chào {ten}, [ưu đãi dành cho khách cũ]" }, 750, 60], [5, "ket-thuc", {}, 990, 60], [6, "dung-khi", { by: "mua", mon: "" }, 30, 220]], [[1, 2], [2, 3], [3, 4], [4, 5]]))],
+      ["Khách xem món mà chưa mua", "Khách quen xem trang có tên món, hôm sau vẫn chưa mua thì nhắc anh nhắn một câu", () => make("Xem món mà chưa mua", dfGraph([
+        [1, "nguon-xem", { match: "" }, 30, 60], [2, "cho", { days: "1", hours: "0", at: "09:00" }, 270, 60], [3, "giao-viec", { title: "Hỏi khách vừa xem hàng", text: "Chào {ten}, [hỏi khách đang cần món nào, có gì cần tư vấn không]" }, 510, 60], [4, "ket-thuc", {}, 750, 60], [5, "dung-khi", { by: "mua", mon: "" }, 30, 220]], [[1, 2], [2, 3], [3, 4]]))],
       ["Chúc mừng sinh nhật", "Trước sinh nhật khách một ngày thì nhắc anh nhắn lời chúc. Cần trường riêng kiểu Ngày", async () => {
         const t = (await keap.truong()).filter((f) => f.kieu === "ngay"), sn = t.find((f) => /sinh/i.test(f.name)) || t[0];
         if (!sn) { toast("Tạo trường riêng Sinh nhật, kiểu Ngày trước đã"); location.hash = "#/tuy-chinh"; return; }
@@ -2287,6 +2290,7 @@
         ${n.name === "re-nhanh" ? `<p class="muted small"><b>Ra trên</b> = đúng, <b>ra dưới</b> = không.${d.by === "mo-thu" || d.by === "bam-link" ? " Tính mọi thư khách nhận từ lúc vào chiến dịch này. Đặt Đồng hồ chờ trước khối này để khách kịp đọc thư." : ""}${d.by === "mo-thu" ? " Số mở thư chỉ gần đúng vì có ứng dụng tự tải ảnh hoặc chặn ảnh; bấm link chắc hơn." : ""}</p>` : ""}
         ${n.name === "dung-khi" ? `<p class="muted small">Không cần nối dây. Khách nào đạt mục tiêu này thì rời chiến dịch trước bước kế tiếp, không bị nhắc nữa. Với đơn hàng, chỉ tính đơn đặt sau lúc khách vào chiến dịch.</p>` : ""}
         ${n.name === "ghi-chu" ? `<p class="muted small">Chỉ mình thấy, không ảnh hưởng tới chiến dịch.</p>` : ""}
+        ${n.name === "nguon-xem" ? '<p class="muted small">Chỉ tính khách đã có trong danh bạ và đã bấm Đồng ý trên trang. Mỗi khách vào chiến dịch này 30 ngày một lần. Nên đặt khối chờ vài giờ trước khi nhắn.</p>' : ""}
         ${n.name === "nguon-lau" || n.name === "nguon-ngay" ? `<p class="muted small">Máy xem một lần mỗi ngày, lúc 8 giờ sáng.${n.name === "nguon-lau" ? " Mỗi lần mua chỉ nhắc một lần. Khách mua cuối từ trước đó lâu hơn nữa thì không tự vào: dùng Danh sách lưu để đưa vào một lượt." : " Khách chưa điền ngày này thì bỏ qua."}</p>` : ""}
         ${n.name === "cho" && d.kieu === "truong" ? `<p class="muted small">Khách chưa điền ngày này thì đi tiếp luôn, không chờ.</p>` : ""}
         ${n.name === "giao-viec" ? `<p class="muted small">Tới lúc, mục Nhiệm vụ có một dòng kèm lời nhắn này và nút mở Zalo của khách. Dùng được cho khách chỉ có số điện thoại, không có email.</p>` : ""}
@@ -2389,10 +2393,10 @@
     if (t.includes("KHONG_QUYEN")) return "Tài khoản này không có quyền lên đơn. Đăng xuất rồi đăng nhập lại.";
     return "Chưa tạo được đơn: " + t;
   };
-  async function orderForm({ contact = null, text = "" } = {}) {
+  async function orderForm({ contact = null, text = "", deu = null } = {}) {
     const sp = await loadProducts();
     let cid = contact?.id || null;
-    const m = modal("Lên đơn", `<label class="f">Dán tin nhắn chốt đơn của khách (nếu có)<textarea name="tin" rows="3" placeholder="vd. Lan 0912345678, số 5 Lê Lợi, Vinh. Lấy 2 hũ mật ong, nhận hàng trả tiền"></textarea></label><p class="muted small" id="od-doc">Máy tự điền tên, số điện thoại, địa chỉ, món vào các ô dưới. Anh xem lại rồi mới tạo đơn.</p>
+    const m = modal(deu ? (deu.id ? "Sửa đơn định kỳ" : "Đơn định kỳ mới") : "Lên đơn", `<label class="f">Dán tin nhắn chốt đơn của khách (nếu có)<textarea name="tin" rows="3" placeholder="vd. Lan 0912345678, số 5 Lê Lợi, Vinh. Lấy 2 hũ mật ong, nhận hàng trả tiền"></textarea></label><p class="muted small" id="od-doc">Máy tự điền tên, số điện thoại, địa chỉ, món vào các ô dưới. Anh xem lại rồi mới tạo đơn.</p>
       <div class="od2"><label class="f">Tên khách<input name="name" maxlength="80" autocomplete="off"></label><label class="f">Số điện thoại<input name="phone" maxlength="16" inputmode="tel" autocomplete="off"></label></div>
       <label class="f">Email (khách nhận xác nhận đơn và mã vận đơn)<input name="email" type="email" maxlength="200" autocomplete="off"></label>
       <div id="od-sdt" aria-live="polite"></div>
@@ -2401,19 +2405,20 @@
       <datalist id="od-sp">${sp.map((p) => `<option value="${esc(p.name)}">${money(p.price)}${p.stock === null ? "" : ` · còn ${p.stock}`}</option>`).join("")}</datalist>
       <div class="od2"><label class="f">Phí giao, đồng<input name="ship_fee" type="number" min="0" step="1000" inputmode="numeric"></label><label class="f">Giảm giá, đồng<input name="discount" type="number" min="0" step="1000" inputmode="numeric"></label></div>
       <div class="row od-tra"><label class="chk"><input type="radio" name="tra" value="ck" checked> Chuyển khoản</label><label class="chk"><input type="radio" name="tra" value="cod"> Trả khi nhận hàng</label></div>
-      <label class="f">Ghi chú<input name="note" maxlength="500"></label>
+      ${deu ? keap.oKy(deu) : ""}<label class="f">Ghi chú<input name="note" maxlength="500"></label>
       <p class="od-tong">Khách trả: <b id="od-tong">0đ</b></p><p class="od-loi" id="od-loi" role="alert" hidden></p>`,
       async () => {
         const items = dsMon(), loi = (t) => { $("#od-loi", m).textContent = t; $("#od-loi", m).hidden = false; return false; };
         if (!items.length) return loi("Đơn chưa có món nào.");
         if (items.some((i) => i.price === null)) return loi("Có món chưa điền giá. Hàng tặng thì điền 0.");
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v("email"))) return loi(v("email") ? "Email chưa đúng, anh xem lại." : "Đơn chưa có email. Anh hỏi khách rồi điền vào.");
+        if (deu) { try { const x = await keap.luuKy(deu, { m, cid, v, items }); return x ? loi(x) : undefined; } catch (err) { return loi(loiDon(err)); } }
         const { data, error } = await sb.rpc("td_tao_don", { p_ws: W(), p: { contact_id: cid, name: v("name"), phone: v("phone"), email: v("email"), address: v("address"), note: v("note"), cod: $("[name=tra]:checked", m).value === "cod", ship_fee: Number(v("ship_fee")) || 0, discount: Number(v("discount")) || 0, items } });
         if (error) return loi(loiDon(error));
         toast(`Đã tạo đơn ${data.code}`);
         if (location.hash.startsWith("#/don") || location.hash.startsWith("#/khach/")) route();
         nhanForm(data);
-      }, "Tạo đơn");
+      }, deu ? "Lưu" : "Tạo đơn");
     $(".modal-box", m).classList.add("wide");
     const v = (n) => $(`[name=${n}]`, m).value.trim(), dat = (n, x) => { if (x) $(`[name=${n}]`, m).value = x; };
     const them = (i = {}) => {
@@ -2451,6 +2456,10 @@
     $("#od-them", m).addEventListener("click", () => { them(); $(".od-m:last-child [data-o=n]", m).focus(); });
     m.addEventListener("click", (e) => { const b = e.target.closest("[data-bo]"); if (b) { b.closest(".od-m").remove(); if (!$(".od-m", m)) them(); tong(); } });
     m.addEventListener("input", (e) => { if (e.target.dataset.o === "n") { const p = theoTen(e.target.value), g = $("[data-o=p]", e.target.closest(".od-m")); if (p) g.value = p.price; } tong(); });
+    if (deu?.items?.length) {
+      dat("address", deu.address); dat("note", deu.note); dat("ship_fee", deu.ship_fee); dat("discount", deu.discount); if (deu.cod) $("[name=tra][value=cod]", m).checked = true;
+      $("#od-mon", m).innerHTML = ""; deu.items.forEach((i) => them({ n: i.n, q: i.qty, p: i.price })); tong();
+    }
     if (text) { $("[name=tin]", m).value = text; doc(text); } else if (contact) tra();
   }
 
@@ -2529,6 +2538,7 @@
     const apply = () => { const p = new URLSearchParams(); for (const [k, v] of [["st", $("#st").value], ["gh", $("#gh").value], ["s", $("#s").value]]) if (v) p.set(k, v); location.hash = "#/don?" + p; };
     $("#st").addEventListener("change", apply); $("#gh").addEventListener("change", apply);
     $("#s").addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
+    const ky = await keap.b55(); // máy chủ đã có đơn định kỳ chưa
     // Mỗi đơn chỉ một nút chính là việc cần làm tiếp theo
     const nut = (o) => {
       const cho = o.status === "cho-thanh-toan", b = (a, t, c = "") => `<button class="btn sm ${c}" data-a="${a}">${t}</button>`;
@@ -2539,7 +2549,7 @@
       if (g === "chuan-bi") r.push(b("gui", "Đã gửi đi", "primary"));
       if (g === "dang-giao") r.push(b("giao", "Đã giao", "primary"));
       if (g === "dang-giao" || g === "da-giao") r.push(b("hoan", "Hoàn về"));
-      r.push(b("nhan", "Nhắn khách"), b("sua", "Sửa"));
+      r.push(b("nhan", "Nhắn khách"), b("sua", "Sửa")); if (ky && o.contact_id) r.push(b("lap", "Đặt định kỳ"));
       if (cho && g !== "dang-giao" && g !== "da-giao") r.push(b("huy", "Huỷ đơn"));
       return r.join(" ");
     };
@@ -2571,6 +2581,7 @@
         return route();
       }
       if (a === "nhan") return nhanForm(o);
+      if (a === "lap") return orderForm({ contact: { id: o.contact_id, name: o.name, phone: o.phone, email: o.email }, deu: { items: (o.items || []).length ? o.items : [{ n: o.product, qty: o.qty || 1, price: Math.round((o.amount - o.ship_fee + o.discount) / (o.qty || 1)) }], address: o.address, note: "", ship_fee: o.ship_fee, discount: o.discount, cod: o.pay_method === "cod" } });
       if (a === "goi") return ghi({ ship_status: "chuan-bi" });
       if (a === "giao") return ghi({ ship_status: "da-giao", delivered_at: now });
       if (a === "huy" && confirm(`Huỷ đơn ${o.code}? Hàng được cộng lại vào tồn kho. Mở lại được bất cứ lúc nào.`)) return ghi({ status: "huy" });
@@ -3017,7 +3028,7 @@
   ];
   async function trash() {
     const main = shell("thung-rac", `<h1>Thùng rác</h1><p class="muted">Thứ gì xoá cũng nằm ở đây, bấm "Khôi phục" là quay lại như cũ.</p><div id="list">Đang tải…</div>`);
-    const parts = await Promise.all(TRASH.map(async ([t, label, cols, show]) => {
+    const parts = await Promise.all([...TRASH, ...((await keap.b55()) ? [["td_don_deu", "Đơn định kỳ", "id, items, deleted_at, td_contacts(name)", (r) => `${esc(r.td_contacts?.name || "Khách")} <span class="muted">${esc((r.items || []).map((i) => i.n).join(", "))}</span>`]] : [])].map(async ([t, label, cols, show]) => {
       const rows = await must(sb.from(t).select(cols).eq("workspace_id", W()).not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100));
       return rows.length ? `<h3>${label}</h3><table class="tbl"><tbody>${rows.map((r) => `<tr><td>${show(r)}</td><td class="muted">xoá lúc ${fmtDate(r.deleted_at)}</td><td class="right"><button class="btn sm" data-t="${t}" data-id="${r.id}">Khôi phục</button></td></tr>`).join("")}</tbody></table>` : "";
     }));
@@ -3034,7 +3045,7 @@
 
   // ===== Chatbot (bot.js, máy chạy bot ở kich-ban.js) =====
   const cuaHangUI = window.CuaHangUI({ $, $$, esc, sb, W, shell, must, toast, money, taiAnh, MODE });
-  const keap = window.KeapUI({ $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, money, fmtDate, cname, pill, state, slugify, MODE, SITE, NODES, STATUS, chonNhan, guiNhom, toCampaign, contacts, taiAnh, fn, plain });
+  const keap = window.KeapUI({ $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, money, fmtDate, cname, pill, state, slugify, MODE, SITE, NODES, STATUS, chonNhan, guiNhom, toCampaign, contacts, taiAnh, fn, plain, orderForm });
   const botUI = window.BotUI({ url: SB_URL, $, $$, esc, sb, W, shell, route, must, toast, modal, tagList, taiAnh, fn, MODE });
 
   // ===== Hộp thư chung: Messenger, Zalo, email theo từng khách =====

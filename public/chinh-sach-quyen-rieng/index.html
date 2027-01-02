@@ -90,6 +90,15 @@ ul{padding-left:1.2em}
 <li>Dữ liệu từ Facebook và Zalo không dùng để quảng cáo hay lập hồ sơ về bạn. Mã truy cập Trang hoặc OA được mã hoá trước khi lưu.</li>
 </ul>
 
+<h2 id="xem-trang">Trang bạn đã xem</h2>
+<p>Sau khi bạn đặt hàng, mở đơn hàng của mình, xác nhận nhận thư, hoặc bấm link trong thư của Tuấn, trang có thể hỏi bạn có đồng ý cho shop nhớ những trang bạn xem hay không.</p>
+<ul>
+<li><b>Chỉ ghi khi bạn bấm Đồng ý.</b> Bấm Không thì không ghi. Trình duyệt đã bật "không theo dõi" thì trang không hỏi và không ghi.</li>
+<li>Ghi gì: tên và địa chỉ trang bạn xem ở blog, cửa hàng, trang đăng ký, số lần và lần xem gần nhất, gắn với hồ sơ khách của bạn. Dùng để tư vấn đúng món bạn quan tâm, có thể nhắn hỏi bạn.</li>
+<li>Không ghi: trang học, trang SOS, thư gửi chính mình, trang hoá đơn.</li>
+<li>Chỉ quản trị viên xem được. Trình duyệt của bạn giữ một mã ngẫu nhiên tối đa một năm để nhận ra bạn.</li>
+</ul>
+<p>Đổi ý lúc nào cũng được: <button type="button" id="kx-tat">Thôi ghi trang tôi xem</button> <span id="kx-xong" role="status"></span></p>
 <h2>Chung cho tất cả</h2>
 <p>Blog, trang học, cửa hàng và ứng dụng chạy trên Supabase (cơ sở dữ liệu và máy chủ) và GitHub Pages (trang web, có ghi địa chỉ IP của người truy cập để bảo mật); thư gửi qua Gmail và Amazon SES. Chúng tôi <b>không bán</b> dữ liệu của bạn.</p>
 <p>Tài khoản học được giữ tới khi bạn yêu cầu xoá. Lưu bút và đơn hàng được giữ khi còn cần cho việc hiển thị, giao hàng và sổ sách. Bạn có quyền xem, sửa, xoá dữ liệu của mình hoặc rút lại đồng ý bất cứ lúc nào: viết tới <a href="mailto:luuvantuan@luuvantuan.com">luuvantuan@luuvantuan.com</a> hoặc xem trang <a href="/xoa-du-lieu/">Xoá dữ liệu</a>.</p>
@@ -99,4 +108,6 @@ ul{padding-left:1.2em}
 
 <hr style="border:0;border-top:1px solid #d8e2d6;margin:2em 0 1em">
 <p class="muted">Cập nhật lần cuối: 2/1/2027. Liên hệ: <a href="mailto:luuvantuan@luuvantuan.com">luuvantuan@luuvantuan.com</a></p>
-</main></body></html>
+</main><script src="/xem.js?v=1"></script>
+<script>document.getElementById("kx-tat").addEventListener("click", async (e) => { e.target.disabled = true; const co = window.xemDang(); await window.xemTat(); document.getElementById("kx-xong").textContent = co ? "Đã tắt. Các trang đã ghi không còn hiện với shop." : "Đã tắt trên máy này."; });</script>
+</body></html>

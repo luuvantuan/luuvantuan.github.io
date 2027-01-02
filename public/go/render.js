@@ -419,7 +419,7 @@
           if (j.dien_lai) { don = null; gop(); }
           if (!r.ok || !j.code) throw new Error(j.error || "Chưa đặt được, bạn thử lại nhé.");
           if (!don) keepWho(data.funnel, payload);
-          if (j.token) keepDon(data.funnel, j, Number(data.step));
+          if (j.token) { keepDon(data.funnel, j, Number(data.step)); window.xemNoi?.("don", j.token); }
           if (j.cong === undefined || j.cong > 0) trackLead(data, payload, j.cong ? { ...j, amount: j.cong } : j);
           const next = form.dataset.upsell && data.step < data.total ? stepUrl(data, 1 + skipN(form.dataset.skip)) : "";
           form.outerHTML = payBox(j, form.dataset.msg, next ? `<a class="fb-btn fb-upsell" href="${next}">${esc(form.dataset.upsell)}</a>` : "");

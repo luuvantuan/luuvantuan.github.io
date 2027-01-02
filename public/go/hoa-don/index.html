@@ -10,6 +10,7 @@
 </head>
 <body>
 <div class="ph" id="ph"><p>Đang tải…</p></div>
+<script src="/xem.js?v=1"></script>
 <script src="/go/phieu.js?v=2"></script>
 <script>
 (async () => {
@@ -29,6 +30,7 @@
     ${!paid && j.pay ? `<div class="noprint">${qrBox(j.pay, j.amount, j.code)}</div>` : ""}
     <p class="muted small">Phiếu bán hàng để khách lưu, không phải hoá đơn điện tử VAT.</p>
     <p class="noprint"><button class="fb-btn" onclick="print()">In hoặc lưu PDF</button></p>`);
+  window.xemNoi?.("don", new URLSearchParams(location.search).get("t") || "");
 })();
 </script>
 </body>

@@ -6,6 +6,7 @@
 <title>Xác nhận nhận thư · Lưu Văn Tuấn</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/go/f.css?v=1">
+<script src="/xem.js?v=1"></script>
 </head>
 <body>
 <div class="fb-root fb-sans"><div class="fb-state" id="s"><h2>Xác nhận nhận thư</h2><p id="m">Đang xử lý…</p><p id="act"></p></div></div>
@@ -18,6 +19,7 @@
     try {
       const r = await fetch("https://gncrtwkdjihtwyfnudxw.supabase.co/functions/v1/tu-dong/xac-nhan?t=" + encodeURIComponent(t), { method: "POST" });
       m.textContent = r.ok ? "Cảm ơn bạn đã xác nhận. Thư từ Tuấn sẽ tới hộp thư của bạn." : "Link này không đúng hoặc đã hết hạn.";
+      if (r.ok) window.xemNoi?.("khach", t);
     } catch (e) { m.textContent = "Mạng đang chậm, bạn tải lại trang nhé."; }
     act.innerHTML = "";
   };

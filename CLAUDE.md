@@ -37,6 +37,7 @@ Repo của trang **luuvantuan.com** (Astro, GitHub Pages). Đây là trang riên
 
 ## Tình hình hiện tại (cập nhật 02/01/2027)
 
+- **Ghi trang khách đã xem (02/01/2027, anh đồng ý "ca hai di"):** `public/xem.js`, gắn ở `Base.astro` (trừ trang `khongDo`), `/go/`, `/go/hoa-don/`, `/go/xac-nhan/`, trang quyền riêng tư và shop.luuvantuan.com. Chỉ ghi khách đã có trong danh bạ VÀ bấm Đồng ý; cookie `kx` trên .luuvantuan.com; không ghi trang SOS, thư gửi chính mình, hoá đơn, trang quản trị. Trang mới có dữ liệu riêng tư thì thêm vào danh sách `BO` trong file đó. Đổi file thì tăng `?v=` ở mọi chỗ gắn. Đổi cách ghi thì sửa mục `#xem-trang` ở trang quyền riêng tư.
 - **App Tự động, tính năng kiểu Keap (02/01/2027):** `public/admin/tu-dong/keap.js` (danh sách lưu, trường riêng, bộ thao tác, form điền hộ, mẫu thư, báo cáo mua lại, xếp lại trang Hôm nay), đã lên web, thử bằng dữ liệu giả. Nút Ảnh, Nút bấm trong thư chỉ hiện khi hàm gửi thư bản mới được đưa lên. Chi tiết ở CLAUDE.md và `docs/doi-chieu-keap.md` của repo tu-dong. Sửa `keap.js` thì tăng `?v=` ở cả `public/admin/tu-dong/index.html` và `public/app/index.html`.
 
 ### Tự làm không cần Claude (25/12/2026)
